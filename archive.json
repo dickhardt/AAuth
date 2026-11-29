@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-26T05:54:22.223387+00:00",
+  "timestamp": "2026-11-29T04:33:06.140498+00:00",
   "repo": "dickhardt/AAuth",
   "labels": [
     {
@@ -4512,6 +4512,54 @@
       "updatedAt": "2026-11-26T05:47:36Z",
       "closedAt": null,
       "comments": []
+    },
+    {
+      "number": 301,
+      "id": "I_kwDOQJKwSc8AAAABiqWouA",
+      "title": "AAuth and no agents",
+      "url": "https://github.com/dickhardt/AAuth/issues/301",
+      "state": "OPEN",
+      "author": "adeinega",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "AAuth is fundamentally agent-centric, with its cryptographic and wire-level design anchored at the agent instance level.\n\nOne (particular) issue I see is that it makes perfect sense to use this protocol not only for agents themselves (apps that invoke inference endpoints to make decisions), but also for applications generated/written by agents (no calls to inference endpoints), or say by CI/CD pipelines and so on. If we look closer, many many apps are just as untrustworthy as agents.\n\nBecause of this, the wording should frame AAuth as a more generic (new) authorization protocol.\n\nAs a second suggestion along these lines, in many cases you do not need granularity all the way down to individual app or agent instances. The protocol could therefore provide guidance on how to issue and handle identifiers for all instances of the same application (its class). For instance, aauth:assistant.abc@vendor.example and aauth:assistant.zxc@vendor.example represent two instances (abc and zxc) of the same application (assistant). A user could then delegate access to the assistant class (aauth:assistant@vendor.example) rather than per instance.",
+      "createdAt": "2026-11-26T06:40:57Z",
+      "updatedAt": "2026-11-26T07:34:21Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 302,
+      "id": "I_kwDOQJKwSc8AAAABjQZ7IA",
+      "title": "an AP publishes its metadata at .well-known/aauth-agent.json",
+      "url": "https://github.com/dickhardt/AAuth/issues/302",
+      "state": "OPEN",
+      "author": "adeinega",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "aauth-agent.json sort of implies it's tied to a single agent instance of an agent, while this isn't the case.\n\nI suggest renaming aauth-agent.json to aauth-provider.json.\n\naauth-agent.json might be reused for a single agent instance instead.\n\nHave a look also at #299.",
+      "createdAt": "2026-11-28T07:17:26Z",
+      "updatedAt": "2026-11-28T17:30:03Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 303,
+      "id": "I_kwDOQJKwSc8AAAABja7F0w",
+      "title": "definition of Agent (section 3)",
+      "url": "https://github.com/dickhardt/AAuth/issues/303",
+      "state": "OPEN",
+      "author": "adeinega",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "In Section 3 (Terminology), https://www.ietf.org/archive/id/draft-hardt-oauth-aauth-protocol-11.html#section-3, Agent is currently defined as\n\n> An HTTP client ([RFC9110], Section 3.5) acting on behalf of a person. Identified by an agent identifier URI using the aauth scheme, of the form aauth:local@domain Section 5.2. An agent MAY have a person server, declared via the ps claim in the agent token.\n\n\"acting on behalf of a person\" in it creates a mismatch with other parts of the specification where an agent operates with its own identity.\n\nFor example, with sections [4.2.1 Agent Identity Access](https://www.ietf.org/archive/id/draft-hardt-oauth-aauth-protocol-11.html#name-agent-identity-access) and [4.2.2  Resource-Managed Access (Two-Party)](https://www.ietf.org/archive/id/draft-hardt-oauth-aauth-protocol-11.html#name-resource-managed-access-two), etc.\n\nI understand that all AAuth agents need to define someone as an \"owner\", I mean for all access modes (including those when we don't have a PS on the picture), but the (core) definitions should be sharp and unambiguous.",
+      "createdAt": "2026-11-28T22:40:08Z",
+      "updatedAt": "2026-11-28T22:40:08Z",
+      "closedAt": null,
+      "comments": []
     }
   ],
   "pulls": [
@@ -7717,13 +7765,13 @@
       "labels": [],
       "body": "",
       "createdAt": "2026-11-25T23:08:02Z",
-      "updatedAt": "2026-11-25T23:08:02Z",
+      "updatedAt": "2026-11-28T07:07:05Z",
       "baseRepository": "dickhardt/AAuth",
       "baseRefName": "main",
       "baseRefOid": "e287b1e5d4616b61e5fcda1ac56b1be14f9d8d06",
       "headRepository": "adeinega/AAuth",
       "headRefName": "patch-1",
-      "headRefOid": "2f7ef783f706540aa823f829659f2e63a6dc93b5",
+      "headRefOid": "a77159bddaa935601ff565e89c948bb297373a52",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
