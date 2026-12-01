@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-29T04:33:06.140498+00:00",
+  "timestamp": "2026-12-01T12:57:36.026008+00:00",
   "repo": "dickhardt/AAuth",
   "labels": [
     {
@@ -4560,6 +4560,70 @@
       "updatedAt": "2026-11-28T22:40:08Z",
       "closedAt": null,
       "comments": []
+    },
+    {
+      "number": 304,
+      "id": "I_kwDOQJKwSc8AAAABjwFZlg",
+      "title": "Three cases from an agent pipeline for compliance documentation: organisation as person, sub-agent attribution in the mission log, unattended overnight runs",
+      "url": "https://github.com/dickhardt/AAuth/issues/304",
+      "state": "CLOSED",
+      "author": "FranciscoCascalheira",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "I run a small fleet of agents on the Claude Agent SDK, and I am building Compline, an open-source tool that drafts a hardware manufacturer's EU Cyber Resilience Act technical documentation from its repository. Today the file is generated deterministically; the agent layer around it, which would read the manufacturer's private repository and keep the documentation current, is what I am designing. I read the protocol on `main` and the -12 changes in #298 against that design and could not tell what is intended in three places. Apologies if I missed where this is answered.\n\n**1. The organisation as the person**\n\nThe Terminology defines Person as \"a user or organization\" and calls it \"the legal person\". In our design the person is the manufacturer, but the human who approves the mission is its compliance lead, and the documentation has to be maintained for years, often longer than that human stays. Agent-Person Binding says that when \"an employee leaves an organization\" the binding is revoked and re-established.\n\n- When the person is the organisation, is the binding to the organisation, with the employee only authenticating at the PS? Or is the employee the person, so the binding and the mission end when they leave?\n- If a binding is re-established, does an active mission survive, or must it be terminated and proposed again (Why a Mission Belongs to an Agent)?\n\n**2. Sub-agent attribution in the mission log**\n\nA coordinator would spawn a read-only evidence collector and a writer that opens a pull request. Sub-Agents says they remain individually identifiable for audit, and person and auth token requests carry `subagent_token`. The audit request takes only `mission_s256`, `action`, `description`, `parameters` and `result`.\n\n- Should an audit record for an action a sub-agent performed carry its `subagent_token`, or is the PS expected to attribute it from the tokens it issued?\n- Is a per-sub-agent ceiling (the collector never receives write scope, although the parent's grant includes it) meant to live only in the parent, or also at the PS or in supervision?\n\n**3. Overnight runs while the person is offline**\n\nThe agent would run unattended overnight. Long waits says the PS remembers a decision and applies it on resubmission, and the mission lifecycle has no suspended state, so a long pause means terminating the mission.\n\n- If a resource asks for step-up in the middle of the night and the person is asleep, is the intended behaviour `user_unreachable` and a new mission in the morning, or should the agent be able to declare at mission approval that the person is unreachable during a window, so the PS can apply a standing policy? Or is that entirely the Supervision draft's job?\n\nHappy to turn any of these into worked examples.",
+      "createdAt": "2026-11-30T10:31:12Z",
+      "updatedAt": "2026-11-30T17:25:23Z",
+      "closedAt": "2026-11-30T17:25:23Z",
+      "comments": [
+        {
+          "author": "dickhardt",
+          "authorAssociation": "OWNER",
+          "body": "1 - your example is where the organization would be the identifier from the PS -- and the PS would log which person did the authorization on behalf of the organization.\n\n2 - PS does attribution, currently the parent is what scopes the sub agent\n\n3 - on long running missions -- there ideally would be a supervision service that would respond for the person\n\n@FranciscoCascalheira  Closing this as we are moving to the OIDF repos\n",
+          "createdAt": "2026-11-30T17:25:23Z",
+          "updatedAt": "2026-11-30T17:25:23Z"
+        }
+      ]
+    },
+    {
+      "number": 305,
+      "id": "I_kwDOQJKwSc8AAAABj95s3g",
+      "title": "Add random salt to the mission blob to prevent collisions (s256)",
+      "url": "https://github.com/dickhardt/AAuth/issues/305",
+      "state": "OPEN",
+      "author": "adeinega",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "[In Section 8.2](https://www.ietf.org/archive/id/draft-hardt-oauth-aauth-protocol-11.html#section-8.2), the mission blob relies on second-precision timestamps (`approved_at`, `expires_at`) and mission content to derive `mission_s256`. If the same agent has two identical missions approved within exactly the same second, their mission blobs and `mission_s256` will collide.\n\nThe suggested solution is to require the PR to include a high-entropy random field (say `salt`), generated by the PS, in the mission blob prior to serialization and hashing.",
+      "createdAt": "2026-11-30T23:41:11Z",
+      "updatedAt": "2026-11-30T23:41:11Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 306,
+      "id": "I_kwDOQJKwSc8AAAABkD1O2g",
+      "title": "mission_s256 hurts Crypto Agility",
+      "url": "https://github.com/dickhardt/AAuth/issues/306",
+      "state": "OPEN",
+      "author": "adeinega",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "`mission_s256` is used in many places and it's a required field. Field `s256` is also required in the mission blob.\n\nIt should be possible to switch to SHA-384/SHA-512 and SHA-3 (some deployments even require that).\n\nThe proposed solution is to use something like\n\n```json\n{\n  \"mission_digest\": \"dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk\"\n}\n```\n\nfor SHA-256, and say\n\n```json\n{\n  \"mission_digest\": \"sha-512:dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk...\"\n}\n```\n\nfor sha-512.",
+      "createdAt": "2026-12-01T07:23:53Z",
+      "updatedAt": "2026-12-01T07:35:39Z",
+      "closedAt": null,
+      "comments": [
+        {
+          "author": "adeinega",
+          "authorAssociation": "NONE",
+          "body": "I forgot to add a link to https://www.rfc-editor.org/info/rfc7696/.",
+          "createdAt": "2026-12-01T07:26:13Z",
+          "updatedAt": "2026-12-01T07:26:13Z"
+        }
+      ]
     }
   ],
   "pulls": [
