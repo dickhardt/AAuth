@@ -2163,7 +2163,7 @@ This section profiles HTTP Message Signatures ([@!RFC9421]) for AAuth. Signing r
 
 ### Signature Algorithms {#signature-algorithms}
 
-Every party MUST support `Ed25519` ([@!RFC8032]) and SHOULD support `ES256`. Algorithm identifiers are values from the IANA "JSON Web Signature and Encryption Algorithms" registry [@!IANA.JOSE.Algorithms], carried in the `alg` member of the JWK ([@!RFC7517]).
+Every signer MUST support `Ed25519` ([@!RFC8032]) and SHOULD support `ES256`. Every verifier MUST support both `Ed25519` and `ES256` algorithms. Algorithm identifiers are values from the IANA "JSON Web Signature and Encryption Algorithms" registry [@!IANA.JOSE.Algorithms], carried in the `alg` member of the JWK ([@!RFC7517]).
 
 Every key AAuth conveys or references is subject to the Algorithm Determination rules of the HTTP Signature Keys specification ([@!I-D.hardt-httpbis-signature-key]). In particular:
 
