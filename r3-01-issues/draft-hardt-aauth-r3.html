@@ -18,17 +18,17 @@
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.10.1
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.7
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-hardt-aauth-r3.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1044,11 +1044,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">AAuth-R3</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Hardt</td>
-<td class="center">Expires 24 May 2027</td>
+<td class="center">Expires 7 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1061,12 +1061,12 @@ svg {
 <dd class="internet-draft">draft-hardt-aauth-r3-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-20" class="published">20 November 2026</time>
+<time datetime="2026-12-04" class="published">4 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-24">24 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1107,7 +1107,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 24 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1461,7 +1461,7 @@ svg {
         <h3 id="name-operation-identifier-scope">
 <a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-operation-identifier-scope" class="section-name selfRef">Operation Identifier Scope</a>
         </h3>
-<p id="section-4.2-1">Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in <code>r3_vocabularies</code>. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI <code>operationId</code> within a document, MCP tool names within a server, GraphQL operation names within a schema, AsyncAPI keys of the root <code>operations</code> object within a document). Bare identifiers in <code>r3_operations</code> requests, R3 documents, and <code>r3_granted</code>/<code>r3_per_call</code> claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-1">Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in <code>r3_vocabularies</code>. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI <code>operationId</code> within a document, MCP tool names within a server, GraphQL field names within a root operation type of a schema, AsyncAPI keys of the root <code>operations</code> object within a document). WSDL 1.1 does not, and the WSDL vocabulary applies only to documents in which its identifiers are unique <a href="#wsdl-vocabulary" class="auto internal xref">Section 4.3.6</a>. OData requires entity set names to be unique within an entity container, and a bound action or function is unique by name, binding parameter type, and, for a function, non-binding parameter names, all of which an OData entry carries <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>. Bare identifiers in <code>r3_operations</code> requests, R3 documents, and <code>r3_granted</code>/<code>r3_per_call</code> claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 <p id="section-4.2-2">A resource that aggregates multiple backend services behind a single resource identifier MUST do one of the following: present them as one valid definition at the discovery endpoint (renaming colliding identifiers as needed to satisfy the format's uniqueness rules), or expose the services under separate resource identifiers (in which case the auth token's <code>aud</code> claim distinguishes them). Identical identifiers at <em>different</em> resources are already disambiguated by token binding: an auth token is bound to one resource via <code>aud</code>, and <code>r3_uri</code>/<code>r3_s256</code> pin the exact R3 document the grant was drawn from.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1553,26 +1553,28 @@ svg {
           <h4 id="name-graphql-vocabulary-urnaauth">
 <a href="#section-4.3.4" class="section-number selfRef">4.3.4. </a><a href="#name-graphql-vocabulary-urnaauth" class="section-name selfRef">GraphQL Vocabulary (<code>urn:aauth:vocabulary:graphql</code>)</a>
           </h4>
-<p id="section-4.3.4-1">For resources that expose a GraphQL API, as defined by the September 2025 edition of the GraphQL specification (<span>[<a href="#GraphQL" class="cite xref">GraphQL</a>]</span>). The discovery endpoint is the GraphQL endpoint. Agents discover available operations via GraphQL introspection (<code>__schema</code> query).<a href="#section-4.3.4-1" class="pilcrow">¶</a></p>
-<p id="section-4.3.4-2">Each operation entry contains:<a href="#section-4.3.4-2" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-1">For resources that expose a GraphQL API, as defined by the September 2025 edition of the GraphQL specification (<span>[<a href="#GraphQL" class="cite xref">GraphQL</a>]</span>). The discovery endpoint is the GraphQL endpoint. Agents discover the root operation types and their fields via GraphQL introspection (<code>__schema</code> query).<a href="#section-4.3.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-2">Each operation entry identifies one root field:<a href="#section-4.3.4-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.4-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). The GraphQL operation name. MUST be a named query, mutation, or subscription.<a href="#section-4.3.4-3.1" class="pilcrow">¶</a>
+              <strong><code>type</code></strong> (REQUIRED). The root operation type: one of <code>query</code>, <code>mutation</code>, or <code>subscription</code>.<a href="#section-4.3.4-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.4-3.2">
-              <strong><code>type</code></strong> (REQUIRED). One of <code>query</code>, <code>mutation</code>, or <code>subscription</code>.<a href="#section-4.3.4-3.2" class="pilcrow">¶</a>
+              <strong><code>field</code></strong> (REQUIRED). The name of a field of that root operation type in the resource's schema.<a href="#section-4.3.4-3.2" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.4-4">
+<p id="section-4.3.4-4">The resource validates each entry against its schema: <code>field</code> MUST be a field of the root operation type that <code>type</code> names.<a href="#section-4.3.4-4" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-5">A GraphQL operation the agent executes is identified by its root operation type and every root field it selects, by field name and not by alias, including root fields selected through fragments. One operation can select several root fields. The operation name in the agent's executable document is not an identifier, since it is not part of the schema. An operation matches a claim <a href="#resource-enforcement" class="auto internal xref">Section 9.1</a> only when each root field it selects matches an entry with the same <code>type</code>. If any root field matches neither <code>r3_granted</code> nor <code>r3_per_call</code>, the resource rejects the operation. Otherwise, if any root field matches only <code>r3_per_call</code>, the resource handles the operation as a per-call request <a href="#per-call-proposals" class="auto internal xref">Section 10</a>.<a href="#section-4.3.4-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.4-6">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:graphql",
   "operations": [
-    { "operation": "CreateCalendarEvent", "type": "mutation" },
-    { "operation": "GetCalendarEvents", "type": "query" }
+    { "type": "mutation", "field": "createEvent" },
+    { "type": "query", "field": "events" }
   ]
 }
 
-</pre><a href="#section-4.3.4-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.4-6" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1610,17 +1612,18 @@ svg {
           <h4 id="name-wsdl-vocabulary-urnaauthvoc">
 <a href="#section-4.3.6" class="section-number selfRef">4.3.6. </a><a href="#name-wsdl-vocabulary-urnaauthvoc" class="section-name selfRef">WSDL Vocabulary (<code>urn:aauth:vocabulary:wsdl</code>)</a>
           </h4>
-<p id="section-4.3.6-1">For resources that expose a SOAP web service described by WSDL 1.1 (<span>[<a href="#WSDL" class="cite xref">WSDL</a>]</span>). The discovery endpoint is the WSDL document URL.<a href="#section-4.3.6-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.6-1">For resources that expose a SOAP web service described by WSDL 1.1 (<span>[<a href="#WSDL" class="cite xref">WSDL</a>]</span>). The discovery endpoint is the WSDL document URL. This vocabulary covers WSDL 1.1 only.<a href="#section-4.3.6-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.6-2">Each operation entry contains:<a href="#section-4.3.6-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.6-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). The operation name as defined in the WSDL <code>portType</code> or <code>binding</code>.<a href="#section-4.3.6-3.1" class="pilcrow">¶</a>
+              <strong><code>operation</code></strong> (REQUIRED). The <code>name</code> of an <code>operation</code> in a WSDL <code>portType</code>.<a href="#section-4.3.6-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.6-3.2">
-              <strong><code>service</code></strong> (OPTIONAL). The WSDL service name, for disambiguation when multiple services expose the same operation name.<a href="#section-4.3.6-3.2" class="pilcrow">¶</a>
+              <strong><code>service</code></strong> (OPTIONAL). The <code>name</code> of a WSDL <code>service</code>. When present, the entry identifies only operations of a <code>portType</code> whose <code>binding</code> a <code>port</code> of that service references.<a href="#section-4.3.6-3.2" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.6-4">
+<p id="section-4.3.6-4">WSDL 1.1 does not require operation names to be unique. A <code>portType</code> may contain overloaded operations that share a name, and the ports of one service may be bound to port types that each define an operation of the same name. The vocabulary therefore applies only to a WSDL document in which the identifier of each operation the resource offers through R3, <code>operation</code> together with <code>service</code> where given, identifies exactly one operation. A resource cannot use this vocabulary for any other WSDL document, and MUST NOT advertise it with such a document as the discovery endpoint. The resource rejects an entry whose identifier matches more than one operation.<a href="#section-4.3.6-4" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.6-5">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:wsdl",
   "operations": [
@@ -1628,7 +1631,7 @@ svg {
   ]
 }
 
-</pre><a href="#section-4.3.6-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.6-5" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1641,22 +1644,34 @@ svg {
 <p id="section-4.3.7-2">Each operation entry contains:<a href="#section-4.3.7-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.7-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). An entity set name, a bound function (<code>EntitySet/FunctionName</code>), or a bound action (<code>EntitySet/ActionName</code>).<a href="#section-4.3.7-3.1" class="pilcrow">¶</a>
+              <strong><code>operation</code></strong> (REQUIRED). An entity set name, or the namespace-qualified name of a bound action or bound function.<a href="#section-4.3.7-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.7-3.2">
-              <strong><code>methods</code></strong> (OPTIONAL). An array of HTTP methods for entity set CRUD (e.g., <code>["GET", "POST"]</code>). Omitted for bound functions and actions.<a href="#section-4.3.7-3.2" class="pilcrow">¶</a>
+              <strong><code>binding</code></strong> (REQUIRED for a bound action or function). The type of the operation's binding parameter, as the <code>Type</code> attribute of that parameter gives it in <code>$metadata</code>, such as <code>Calendar.Event</code> or <code>Collection(Calendar.Event)</code>. An entry without <code>binding</code> names an entity set.<a href="#section-4.3.7-3.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-4.3.7-3.3">
+              <strong><code>parameters</code></strong> (REQUIRED for a bound function). An array of the names of the function's non-binding parameters, in any order. An empty array names a function with none. MUST NOT be present for an entity set or a bound action.<a href="#section-4.3.7-3.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-4.3.7-3.4">
+              <strong><code>methods</code></strong> (OPTIONAL). For an entity set, an array of the HTTP methods covered on requests to the entity set and its entities (e.g., <code>["GET", "POST"]</code>). When omitted, the entry covers every method the resource supports for that entity set. MUST NOT be present for a bound action or function.<a href="#section-4.3.7-3.4" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.7-4">
+<p id="section-4.3.7-4">CSDL allows a bound action or function to be overloaded. Bound action overloads differ in binding parameter type, and bound function overloads in binding parameter type or in the set of non-binding parameter names. An entry's <code>operation</code> and <code>binding</code>, with <code>parameters</code> for a function, therefore select exactly one overload.<a href="#section-4.3.7-4" class="pilcrow">¶</a></p>
+<p id="section-4.3.7-5">An issuer narrowing the grant <a href="#auth-token-extensions" class="auto internal xref">Section 9</a> MAY narrow an entity set's <code>methods</code> to a subset of the methods the R3 document's entry covers.<a href="#section-4.3.7-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.7-6">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:odata",
   "operations": [
     { "operation": "Events", "methods": ["GET", "POST", "PATCH"] },
-    { "operation": "Events/SendCancellation" }
+    { "operation": "Calendar.SendCancellation",
+      "binding": "Calendar.Event" },
+    { "operation": "Calendar.FreeSlots",
+      "binding": "Collection(Calendar.Event)",
+      "parameters": ["start", "end"] }
   ]
 }
 
-</pre><a href="#section-4.3.7-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.7-6" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -2106,7 +2121,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
         <h3 id="name-auth-token-delivery">
 <a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-auth-token-delivery" class="section-name selfRef">Auth Token Delivery</a>
         </h3>
-<p id="section-8.2-1">In four-party access the PS verifies the AS's auth token before returning it to the agent (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its <code>r3_uri</code> and <code>r3_s256</code> equal those of the resource token the PS sent, and that every operation in <code>r3_granted</code> and <code>r3_per_call</code> appears in the <code>operations</code> of that R3 document. An auth token that fails either check fails delivery verification, and the PS returns <code>as_unreachable</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes).<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-1">In four-party access the PS verifies the AS's auth token before returning it to the agent (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its <code>r3_uri</code> and <code>r3_s256</code> equal those of the resource token the PS sent, and that every operation in <code>r3_granted</code> and <code>r3_per_call</code> appears in the <code>operations</code> of that R3 document. An OData entity set entry appears there when the document's entry for that entity set covers every method the token's entry covers <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>. An auth token that fails either check fails delivery verification, and the PS returns <code>as_unreachable</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes).<a href="#section-8.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="caching">
@@ -2178,7 +2193,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
           <strong><code>vocabulary</code></strong> (REQUIRED). The vocabulary URI.<a href="#section-9-8.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-8.2">
-          <strong><code>operations</code></strong> (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document.<a href="#section-9-8.2" class="pilcrow">¶</a>
+          <strong><code>operations</code></strong> (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document, and for an OData entity set to a subset of the methods the R3 document's entry covers <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>.<a href="#section-9-8.2" class="pilcrow">¶</a>
 </li>
       </ul>
 <p id="section-9-9">The distinction: <code>r3_granted</code> operations are fully authorized and the resource serves them. <code>r3_per_call</code> operations require the resource to challenge when the agent actually calls. On the challenge the resource builds a <strong>per-call proposal</strong> <a href="#per-call-proposals" class="auto internal xref">Section 10</a> — a content-addressed document carrying the specific parameters of the call — and the issuer evaluates those concrete parameters before issuing a per-call auth token.<a href="#section-9-9" class="pilcrow">¶</a></p>
@@ -2589,6 +2604,12 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 </li>
             <li class="compact" id="section-14-3.1.2.5">Declared the OData annotation terms in vocabulary <code>dev.aauth.R3.V1</code>, alias <code>AAuth</code>: <code>AccessMode</code> is an <code>Edm.String</code> and <code>Budget</code> an <code>Edm.Boolean</code> defaulting to <code>true</code>, both applying to entity sets and bound actions and functions. Issue #248.<a href="#section-14-3.1.2.5" class="pilcrow">¶</a>
 </li>
+            <li class="compact" id="section-14-3.1.2.6">A GraphQL entry names a root operation type and a root field (<code>type</code> and <code>field</code>), validated against the schema, in place of the operation name, which is defined in the agent's executable document and not in the schema. An operation the agent executes matches a grant only when every root field it selects does. Issue #243.<a href="#section-14-3.1.2.6" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.1.2.7">The WSDL vocabulary covers WSDL 1.1 only, and only documents in which each offered operation's identifier, <code>operation</code> with <code>service</code> where given, identifies exactly one operation. A resource cannot use the vocabulary for a document with overloaded operations or with same-named operations it cannot tell apart, and MUST NOT advertise it for one. Issue #244.<a href="#section-14-3.1.2.7" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.1.2.8">OData: an entity set entry without <code>methods</code> covers every method the resource supports for that entity set, and narrowing in <code>r3_granted</code> or <code>r3_per_call</code> means a subset of the methods the R3 document's entry covers. A bound action is identified by its namespace-qualified name and <code>binding</code>, its binding parameter type, and a bound function also by <code>parameters</code>, its non-binding parameter names, so an entry selects one overload. The <code>EntitySet/Name</code> form is removed. Issue #245.<a href="#section-14-3.1.2.8" class="pilcrow">¶</a>
+</li>
           </ul>
 </li>
         <li class="compact" id="section-14-3.2">
@@ -2818,7 +2839,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:graphql</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">GraphQL</td>
-            <td class="text-left" rowspan="1" colspan="1">Operation name</td>
+            <td class="text-left" rowspan="1" colspan="1">Root operation type and root field</td>
             <td class="text-left" rowspan="1" colspan="1">GraphQL introspection</td>
           </tr>
           <tr>
@@ -2835,7 +2856,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:wsdl</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">SOAP/WSDL</td>
-            <td class="text-left" rowspan="1" colspan="1">Operation name</td>
+            <td class="text-left" rowspan="1" colspan="1">Operation name, with service name where given</td>
             <td class="text-left" rowspan="1" colspan="1">WSDL document URL</td>
           </tr>
           <tr>
@@ -2843,7 +2864,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:odata</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">OData</td>
-            <td class="text-left" rowspan="1" colspan="1">Entity set or bound operation</td>
+            <td class="text-left" rowspan="1" colspan="1">Entity set, or bound operation's qualified name and binding type, with non-binding parameter names for a function</td>
             <td class="text-left" rowspan="1" colspan="1">
               <code>$metadata</code> URL</td>
           </tr>

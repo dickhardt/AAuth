@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                        20 November 2026
-Expires: 24 May 2027
+Intended status: Standards Track                         4 December 2026
+Expires: 7 June 2027
 
 
                    AAuth Rich Resource Requests (R3)
@@ -50,7 +50,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 24 May 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -261,12 +261,18 @@ Table of Contents
    resource advertises exactly one discovery endpoint per vocabulary,
    and each underlying format requires operation identifiers to be
    unique within a single definition (OpenAPI operationId within a
-   document, MCP tool names within a server, GraphQL operation names
-   within a schema, AsyncAPI keys of the root operations object within a
-   document).  Bare identifiers in r3_operations requests, R3 documents,
-   and r3_granted/r3_per_call claims therefore resolve unambiguously
-   against that one definition, and no additional qualifier appears in
-   tokens.
+   document, MCP tool names within a server, GraphQL field names within
+   a root operation type of a schema, AsyncAPI keys of the root
+   operations object within a document).  WSDL 1.1 does not, and the
+   WSDL vocabulary applies only to documents in which its identifiers
+   are unique Section 4.3.6.  OData requires entity set names to be
+   unique within an entity container, and a bound action or function is
+   unique by name, binding parameter type, and, for a function, non-
+   binding parameter names, all of which an OData entry carries
+   Section 4.3.7.  Bare identifiers in r3_operations requests, R3
+   documents, and r3_granted/r3_per_call claims therefore resolve
+   unambiguously against that one definition, and no additional
+   qualifier appears in tokens.
 
    A resource that aggregates multiple backend services behind a single
    resource identifier MUST do one of the following: present them as one
@@ -363,20 +369,36 @@ Table of Contents
 
    For resources that expose a GraphQL API, as defined by the September
    2025 edition of the GraphQL specification ([GraphQL]).  The discovery
-   endpoint is the GraphQL endpoint.  Agents discover available
-   operations via GraphQL introspection (__schema query).
+   endpoint is the GraphQL endpoint.  Agents discover the root operation
+   types and their fields via GraphQL introspection (__schema query).
 
-   Each operation entry contains:
+   Each operation entry identifies one root field:
 
-   *  *operation* (REQUIRED).  The GraphQL operation name.  MUST be a
-      named query, mutation, or subscription.
-   *  *type* (REQUIRED).  One of query, mutation, or subscription.
+   *  *type* (REQUIRED).  The root operation type: one of query,
+      mutation, or subscription.
+   *  *field* (REQUIRED).  The name of a field of that root operation
+      type in the resource's schema.
+
+   The resource validates each entry against its schema: field MUST be a
+   field of the root operation type that type names.
+
+   A GraphQL operation the agent executes is identified by its root
+   operation type and every root field it selects, by field name and not
+   by alias, including root fields selected through fragments.  One
+   operation can select several root fields.  The operation name in the
+   agent's executable document is not an identifier, since it is not
+   part of the schema.  An operation matches a claim Section 9.1 only
+   when each root field it selects matches an entry with the same type.
+   If any root field matches neither r3_granted nor r3_per_call, the
+   resource rejects the operation.  Otherwise, if any root field matches
+   only r3_per_call, the resource handles the operation as a per-call
+   request Section 10.
 
    {
      "vocabulary": "urn:aauth:vocabulary:graphql",
      "operations": [
-       { "operation": "CreateCalendarEvent", "type": "mutation" },
-       { "operation": "GetCalendarEvents", "type": "query" }
+       { "type": "mutation", "field": "createEvent" },
+       { "type": "query", "field": "events" }
      ]
    }
 
@@ -416,14 +438,27 @@ Table of Contents
 4.3.6.  WSDL Vocabulary (urn:aauth:vocabulary:wsdl)
 
    For resources that expose a SOAP web service described by WSDL 1.1
-   ([WSDL]).  The discovery endpoint is the WSDL document URL.
+   ([WSDL]).  The discovery endpoint is the WSDL document URL.  This
+   vocabulary covers WSDL 1.1 only.
 
    Each operation entry contains:
 
-   *  *operation* (REQUIRED).  The operation name as defined in the WSDL
-      portType or binding.
-   *  *service* (OPTIONAL).  The WSDL service name, for disambiguation
-      when multiple services expose the same operation name.
+   *  *operation* (REQUIRED).  The name of an operation in a WSDL
+      portType.
+   *  *service* (OPTIONAL).  The name of a WSDL service.  When present,
+      the entry identifies only operations of a portType whose binding a
+      port of that service references.
+
+   WSDL 1.1 does not require operation names to be unique.  A portType
+   may contain overloaded operations that share a name, and the ports of
+   one service may be bound to port types that each define an operation
+   of the same name.  The vocabulary therefore applies only to a WSDL
+   document in which the identifier of each operation the resource
+   offers through R3, operation together with service where given,
+   identifies exactly one operation.  A resource cannot use this
+   vocabulary for any other WSDL document, and MUST NOT advertise it
+   with such a document as the discovery endpoint.  The resource rejects
+   an entry whose identifier matches more than one operation.
 
    {
      "vocabulary": "urn:aauth:vocabulary:wsdl",
@@ -441,18 +476,41 @@ Table of Contents
 
    Each operation entry contains:
 
-   *  *operation* (REQUIRED).  An entity set name, a bound function
-      (EntitySet/FunctionName), or a bound action (EntitySet/
-      ActionName).
-   *  *methods* (OPTIONAL).  An array of HTTP methods for entity set
-      CRUD (e.g., ["GET", "POST"]).  Omitted for bound functions and
-      actions.
+   *  *operation* (REQUIRED).  An entity set name, or the namespace-
+      qualified name of a bound action or bound function.
+   *  *binding* (REQUIRED for a bound action or function).  The type of
+      the operation's binding parameter, as the Type attribute of that
+      parameter gives it in $metadata, such as Calendar.Event or
+      Collection(Calendar.Event).  An entry without binding names an
+      entity set.
+   *  *parameters* (REQUIRED for a bound function).  An array of the
+      names of the function's non-binding parameters, in any order.  An
+      empty array names a function with none.  MUST NOT be present for
+      an entity set or a bound action.
+   *  *methods* (OPTIONAL).  For an entity set, an array of the HTTP
+      methods covered on requests to the entity set and its entities
+      (e.g., ["GET", "POST"]).  When omitted, the entry covers every
+      method the resource supports for that entity set.  MUST NOT be
+      present for a bound action or function.
+
+   CSDL allows a bound action or function to be overloaded.  Bound
+   action overloads differ in binding parameter type, and bound function
+   overloads in binding parameter type or in the set of non-binding
+   parameter names.  An entry's operation and binding, with parameters
+   for a function, therefore select exactly one overload.
+
+   An issuer narrowing the grant Section 9 MAY narrow an entity set's
+   methods to a subset of the methods the R3 document's entry covers.
 
    {
      "vocabulary": "urn:aauth:vocabulary:odata",
      "operations": [
        { "operation": "Events", "methods": ["GET", "POST", "PATCH"] },
-       { "operation": "Events/SendCancellation" }
+       { "operation": "Calendar.SendCancellation",
+         "binding": "Calendar.Event" },
+       { "operation": "Calendar.FreeSlots",
+         "binding": "Collection(Calendar.Event)",
+         "parameters": ["start", "end"] }
      ]
    }
 
@@ -981,10 +1039,12 @@ Table of Contents
    Token Delivery).  When the token carries R3 claims, the PS also
    verifies that its r3_uri and r3_s256 equal those of the resource
    token the PS sent, and that every operation in r3_granted and
-   r3_per_call appears in the operations of that R3 document.  An auth
-   token that fails either check fails delivery verification, and the PS
-   returns as_unreachable ([I-D.hardt-oauth-aauth-protocol], Token
-   Endpoint Error Codes).
+   r3_per_call appears in the operations of that R3 document.  An OData
+   entity set entry appears there when the document's entry for that
+   entity set covers every method the token's entry covers
+   Section 4.3.7.  An auth token that fails either check fails delivery
+   verification, and the PS returns as_unreachable
+   ([I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes).
 
 8.3.  Caching
 
@@ -1060,7 +1120,9 @@ Table of Contents
    *  *vocabulary* (REQUIRED).  The vocabulary URI.
    *  *operations* (REQUIRED).  An array of operations using the
       vocabulary-specific structure.  The issuer MAY narrow the grant to
-      fewer operations than defined in the R3 document.
+      fewer operations than defined in the R3 document, and for an OData
+      entity set to a subset of the methods the R3 document's entry
+      covers Section 4.3.7.
 
    The distinction: r3_granted operations are fully authorized and the
    resource serves them. r3_per_call operations require the resource to
@@ -1555,6 +1617,26 @@ Table of Contents
          dev.aauth.R3.V1, alias AAuth: AccessMode is an Edm.String and
          Budget an Edm.Boolean defaulting to true, both applying to
          entity sets and bound actions and functions.  Issue #248.
+      -  A GraphQL entry names a root operation type and a root field
+         (type and field), validated against the schema, in place of the
+         operation name, which is defined in the agent's executable
+         document and not in the schema.  An operation the agent
+         executes matches a grant only when every root field it selects
+         does.  Issue #243.
+      -  The WSDL vocabulary covers WSDL 1.1 only, and only documents in
+         which each offered operation's identifier, operation with
+         service where given, identifies exactly one operation.  A
+         resource cannot use the vocabulary for a document with
+         overloaded operations or with same-named operations it cannot
+         tell apart, and MUST NOT advertise it for one.  Issue #244.
+      -  OData: an entity set entry without methods covers every method
+         the resource supports for that entity set, and narrowing in
+         r3_granted or r3_per_call means a subset of the methods the R3
+         document's entry covers.  A bound action is identified by its
+         namespace-qualified name and binding, its binding parameter
+         type, and a bound function also by parameters, its non-binding
+         parameter names, so an entry selects one overload.  The
+         EntitySet/Name form is removed.  Issue #245.
    *  draft-hardt-aauth-r3-00
       -  Aligned with AAuth Protocol -11 as published.  A party fetching
          an R3 document signs as a server under the jwks_uri scheme, and
@@ -1883,17 +1965,26 @@ Appendix B.  Vocabulary Summary
    |                             |         |Method          |reflection or|
    |                             |         |                |.proto URL   |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:graphql |GraphQL  |Operation name  |GraphQL      |
-   |                             |         |                |introspection|
+   |urn:aauth:vocabulary:graphql |GraphQL  |Root operation  |GraphQL      |
+   |                             |         |type and root   |introspection|
+   |                             |         |field           |             |
    +-----------------------------+---------+----------------+-------------+
    |urn:aauth:vocabulary:asyncapi|Event-   |Key in          |AsyncAPI spec|
    |                             |driven   |operations      |URL          |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:wsdl    |SOAP/WSDL|Operation name  |WSDL document|
-   |                             |         |                |URL          |
+   |urn:aauth:vocabulary:wsdl    |SOAP/WSDL|Operation name, |WSDL document|
+   |                             |         |with service    |URL          |
+   |                             |         |name where given|             |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:odata   |OData    |Entity set or   |$metadata URL|
-   |                             |         |bound operation |             |
+   |urn:aauth:vocabulary:odata   |OData    |Entity set, or  |$metadata URL|
+   |                             |         |bound           |             |
+   |                             |         |operation's     |             |
+   |                             |         |qualified name  |             |
+   |                             |         |and binding     |             |
+   |                             |         |type, with non- |             |
+   |                             |         |binding         |             |
+   |                             |         |parameter names |             |
+   |                             |         |for a function  |             |
    +-----------------------------+---------+----------------+-------------+
 
                                   Table 6
