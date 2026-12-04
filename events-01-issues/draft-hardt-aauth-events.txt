@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                        20 November 2026
-Expires: 24 May 2027
+Intended status: Standards Track                         4 December 2026
+Expires: 7 June 2027
 
 
                               AAuth Events
@@ -47,7 +47,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 24 May 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -1147,7 +1147,11 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   TBD
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 16.  Document History
 
@@ -1174,6 +1178,8 @@ Table of Contents
          Object, the AsyncAPI 3.0.0 form.  The resource's operations are
          send, since AsyncAPI states action from the perspective of the
          application the document describes.  Issues #271, #246.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
 
    *  draft-hardt-aauth-events-00
 
