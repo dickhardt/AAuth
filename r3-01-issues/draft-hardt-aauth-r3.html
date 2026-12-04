@@ -2579,8 +2579,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 <a href="#section-13" class="section-number selfRef">13. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-13-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-13-1" class="pilcrow">¶</a></p>
-<p id="section-13-2">This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.<a href="#section-13-2" class="pilcrow">¶</a></p>
-<p id="section-13-3">There are currently no known implementations.<a href="#section-13-3" class="pilcrow">¶</a></p>
+<p id="section-13-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-13-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -2609,6 +2608,8 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
             <li class="compact" id="section-14-3.1.2.7">The WSDL vocabulary covers WSDL 1.1 only, and only documents in which each offered operation's identifier, <code>operation</code> with <code>service</code> where given, identifies exactly one operation. A resource cannot use the vocabulary for a document with overloaded operations or with same-named operations it cannot tell apart, and MUST NOT advertise it for one. Issue #244.<a href="#section-14-3.1.2.7" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-14-3.1.2.8">OData: an entity set entry without <code>methods</code> covers every method the resource supports for that entity set, and narrowing in <code>r3_granted</code> or <code>r3_per_call</code> means a subset of the methods the R3 document's entry covers. A bound action is identified by its namespace-qualified name and <code>binding</code>, its binding parameter type, and a bound function also by <code>parameters</code>, its non-binding parameter names, so an entry selects one overload. The <code>EntitySet/Name</code> form is removed. Issue #245.<a href="#section-14-3.1.2.8" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.1.2.9">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-14-3.1.2.9" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2758,10 +2759,6 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 <dt id="I-D.rosomakho-oauth-txn-challenge">[I-D.rosomakho-oauth-txn-challenge]</dt>
         <dd>
 <span class="refAuthor">Rosomakho, Y.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">McGuinness, K.</span>, and <span class="refAuthor">P. Kasselman</span>, <span class="refTitle">"OAuth Transaction Authorization Challenge"</span>, <time datetime="2026-06" class="refDate">June 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-rosomakho-oauth-txn-challenge">https://datatracker.ietf.org/doc/draft-rosomakho-oauth-txn-challenge</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC7942">[RFC7942]</dt>
-        <dd>
-<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7942">https://www.rfc-editor.org/info/rfc7942</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9396">[RFC9396]</dt>
       <dd>

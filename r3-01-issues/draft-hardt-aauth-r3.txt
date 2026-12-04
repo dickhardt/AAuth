@@ -1571,14 +1571,11 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   protocol defined by this specification at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-   There are currently no known implementations.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 14.  Document History
 
@@ -1637,6 +1634,8 @@ Table of Contents
          type, and a bound function also by parameters, its non-binding
          parameter names, so an entry selects one overload.  The
          EntitySet/Name form is removed.  Issue #245.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
    *  draft-hardt-aauth-r3-00
       -  Aligned with AAuth Protocol -11 as published.  A party fetching
          an R3 document signs as a server under the jwks_uri scheme, and
@@ -1882,11 +1881,6 @@ Table of Contents
               Kasselman, "OAuth Transaction Authorization Challenge",
               June 2026, <https://datatracker.ietf.org/doc/draft-
               rosomakho-oauth-txn-challenge>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC9396]  Lodderstedt, T., Richer, J., and B. Campbell, "OAuth 2.0
               Rich Authorization Requests", RFC 9396,
