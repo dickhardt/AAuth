@@ -345,6 +345,8 @@ Members:
 - **`unit`** (REQUIRED). A string identifying what is metered. For currency, the value SHOULD be an ISO 4217 [@ISO4217] alphabetic code. Units are resource-declared; this document establishes no registry of unit values, for the same reason the base protocol establishes no registry of scope values.
 - **`decimals`** (REQUIRED). A non-negative integer giving the scale of `amount`. When `unit` is an ISO 4217 code, `decimals` is NOT constrained to that currency's minor unit; see (#why-explicit-scale).
 
+A recipient MUST ignore members of a budget object it does not recognize.
+
 The object appears alongside `scope` wherever both are present:
 
 ```json
@@ -707,7 +709,7 @@ Rule 3 follows from trailers being droppable in transit ([@!RFC9110], Section 6.
 
 A request whose response never arrives — a dropped connection, an aborted stream — leaves the agent unable to say whether it was metered. No trailer arrives on an aborted stream, and the header that would have carried `cost` is on the response that was lost.
 
-The agent MUST assume the request cost as much as the resource had held for it: `reserved` where it saw one, and otherwise the request's maximum cost as the resource would have bounded it (#overshoot). It carries that assumption until a later response's `remaining` supersedes it, and it SHOULD NOT retry a chargeable request before then.
+The agent MUST assume the request cost as much as the resource had held for it: `reserved` where it saw one, and otherwise the request's maximum cost as the resource would have bounded it (#overshoot). An agent that cannot compute that maximum cost, for example because the resource does not publish its pricing, MUST assume the request cost the full `remaining` it last saw. It carries that assumption until a later response's `remaining` supersedes it, and it SHOULD NOT retry a chargeable request before then.
 
 Assuming the maximum is the conservative direction: an agent that under-assumes plans spending it does not have and discovers the shortfall as a `401` (#exhaustion).
 
@@ -1008,7 +1010,7 @@ The members of `usage` are `day`, `week`, `month`, `year`, and `all_time`, follo
 - **`day`**: since 00:00 UTC today.
 - **`week`**: since Monday 00:00 UTC of the current ISO 8601 week.
 - **`month`**, **`year`**: since the start of the current UTC calendar month or year.
-- **`all_time`** (REQUIRED): everything the resource has metered against budgets under this key.
+- **`all_time`** (REQUIRED unless it exceeds the bound of (#range-limits)): everything the resource has metered against budgets under this key. When it is omitted, the other counters are still reported.
 
 All period boundaries are UTC. This is a definition, not a deployment choice: no timezone appears in metadata or in the response, and every party computes the same figure. The cost is that "today" resets mid-afternoon in Auckland, which Stripe Issuing accepts for the same reason this document does — the counter is decision context, not a bill.
 
@@ -1036,14 +1038,14 @@ The alternative is a per-unit array at every level, which costs every response t
 
 ### The Signed Response {#signed-response}
 
-Signing the usage response is RECOMMENDED. A resource that signs uses an HTTP Sig with a key from the `jwks_uri` in its resource metadata (#budget-units) — the same key material the PS already fetched to verify resource tokens. The signature MUST cover `@status`, `content-type`, and `content-digest`, and MUST be bound to the request by covering the request's `@authority` and `@path` with the `req` parameter ([@!RFC9421]).
+Signing the usage response is RECOMMENDED. A resource that signs uses an HTTP Sig with a key from the `jwks_uri` in its resource metadata (#budget-units) — the same key material the PS already fetched to verify resource tokens. The signature MUST cover `@status`, `content-type`, `content-digest`, and `signature-key`, and MUST be bound to the request by covering the request's `@authority` and `@path` with the `req` parameter ([@!RFC9421]).
 
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
 Content-Digest: sha-256=:...:
 Signature-Input: sig=("@status" "content-type"
-    "content-digest" "@authority";req "@path";req);
+    "content-digest" "signature-key" "@authority";req "@path";req);
     created=1754620001
 Signature: sig=:...signature bytes...:
 Signature-Key: sig=jwks_uri;id="https://inference.example";
@@ -1128,7 +1130,7 @@ Metered inference is the initiating use case for this extension and has a proper
 
 **A TPX provider adds agent support without touching its meter.** A TPX [@?TPX] provider already prices per token, reports cost in each response's `usage`, and enforces a person-granted budget as a hard cap — for human-driven apps holding OAuth grants. Serving agents means accepting AAuth auth tokens carrying `budget` beside those grants: two authorization envelopes over one metering core. Deployed this way, this extension is the AAuth binding of TPX.
 
-Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors (#implementation-status).
+Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors.
 
 # Security Considerations {#security-considerations}
 
@@ -1202,21 +1204,18 @@ This document deliberately establishes no registry of unit values. Units are dec
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in [@RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-## Implementations in Progress {#implementations-in-progress}
-
-**tokenpony** (Infinite Logic PBC) meters LLM inference and implements TPX [@?TPX], an OAuth 2.0 profile carrying the same grant for human-driven apps. That deployment is live, and this extension is being added over the same metering core, with AuthGravity as the person server and Harness News as the agent, in four-party access. TPX is a complete deployment on its own: it needs no person server and nothing from this document, and the two specifications share no wire surface — one meter, two independent authorization envelopes.
-
-**Regent Protocol** is in production at get4agent.com (marketplace resource and provisioning server): allocations, refusals with `required`, the streaming cost-omitted mode, the usage endpoint, and sub-agent delegation. Its open-source resource/PS middleware `regent-httpsig` (Python, Apache-2.0) publishes test vectors.
-
-**The editor** is implementing this extension in several services.
-
-Implementation reports and test vectors are expected from these efforts and will be recorded here.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
 *Note: This section is to be removed before publishing as an RFC.*
+
+- draft-hardt-aauth-budgets-01
+  - Ambiguous Failures: an agent that cannot compute a request's maximum cost, for example because pricing is unpublished, assumes the request cost the full `remaining` it last saw. Issue #250.
+  - The Budget Object: a recipient MUST ignore members of a budget object it does not recognize. Issue #286.
+  - Calendar Counters: `all_time` is REQUIRED unless it exceeds the 15-digit bound of Range Limits; when it is omitted, the other counters are still reported. Issue #287.
+  - The Signed Response: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository, in place of the implementations in progress. Issue #265.
 
 - draft-hardt-aauth-budgets-00
   - Initial submission, written against draft-hardt-oauth-aauth-protocol-11.
