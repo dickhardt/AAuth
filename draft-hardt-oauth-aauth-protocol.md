@@ -604,14 +604,26 @@ A resource MAY handle authorization itself for any request, regardless of whethe
 
 ## Agent Token Required {#requirement-agent-token}
 
-A resource that decides on the agent's identity alone answers a request that did not present an AAuth agent token with `401` and `requirement=agent-token`:
+A resource that decides on the agent's identity alone answers a request that did not present an AAuth agent token, or presented one that lacks a claim the resource requires, with `401` and `requirement=agent-token`:
 
 ```http
 HTTP/1.1 401 Unauthorized
 AAuth-Requirement: requirement=agent-token
 ```
 
-The header carries no parameters. The agent retries, presenting its agent token via the `Signature-Key` header under the `jwt` scheme (#keying-material).
+The agent retries, presenting its agent token via the `Signature-Key` header under the `jwt` scheme (#keying-material).
+
+The `requirement` member takes one parameter:
+
+- `agent-claims` (OPTIONAL): String. One or more claim names, space-delimited. The resource requires an agent token carrying each named claim. The parameter says nothing about a claim's values: the claim's own specification defines them, and a resource that accepts only some of them says which in its metadata (#resource-metadata), in a member named by the claim's name.
+
+```http
+HTTP/1.1 401 Unauthorized
+AAuth-Requirement: requirement=agent-token;
+    agent-claims="https://claims.example/assurance"
+```
+
+Presenting the same agent token again does not satisfy the requirement when it lacks a named claim. The agent obtains an agent token carrying the claim from its agent provider (#agent-token-structure), or surfaces the requirement as an error.
 
 `requirement=agent-token` asks for an AAuth agent token (`typ: aa-agent+jwt`) in particular. An `Accept-Signature-Scheme` challenge ([@!I-D.hardt-httpbis-signature-key]) names schemes, and so would accept any key those schemes can convey; a resource challenging an AAuth agent uses `requirement=agent-token` instead (#scheme-rejection).
 
@@ -3289,6 +3301,7 @@ The following implementations are known:
   - A sub-agent's key MUST differ from its parent's: the agent provider does not issue a sub-agent token with the parent's key, and the PS rejects with `invalid_subagent_token` a `subagent_token` whose `cnf.jwk` is the signing key. Issue #234.
   - Revocation Cascade: for every mission termination reason, not only `revoked`, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission and terminate what it federated. `revoked` is a reason, not a state. Issue #238.
   - A request whose target has a query MUST cover `@query`. Added the OPTIONAL `nonce` signature parameter. The replay cache key adds `nonce` and `@query`. Issue #222.
+  - `requirement=agent-token` takes an OPTIONAL `agent-claims` parameter naming claims the agent token must carry. Issue #145.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.

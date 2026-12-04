@@ -29,6 +29,10 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 - [ ] **AG-2 Present the token the endpoint's requirement names.** (Auth Token Usage, Person Token Usage)
   - -11: once you hold an auth token for a resource, present it on every later request to that resource.
   - -12: present it on the requests the resource authorizes on it. An auth token carries no agent identifier, so where an endpoint answers `requirement=agent-token`, present your agent token there.
+- [ ] **AG-13 Read `agent-claims` on `requirement=agent-token`.** (Agent Token Required)
+  - -11: the challenge carried no parameters.
+  - -12: it MAY carry `agent-claims`, a space-delimited list of claim names your agent token must carry. It says nothing about values; the resource's metadata may say which it accepts, in a member named by the claim.
+  - If your agent token lacks a named claim, presenting it again does not help. Get one carrying the claim from your AP, or surface the requirement as an error.
 
 ## Agent: signing
 

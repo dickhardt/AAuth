@@ -7,7 +7,7 @@ For a resource implemented against draft-hardt-oauth-aauth-protocol-11. Sections
 
 Each item has an ID for tracking. Items marked **(optional)** add capability; everything else is required to conform to -12.
 
-A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, RS-9 to RS-11, and RS-14. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
+A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, RS-9 to RS-11, RS-14, and RS-15. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
 
 ## Key changes
 
@@ -22,6 +22,10 @@ A resource that uses only agent identity access or resource-managed access needs
 - [ ] **RS-1 Check every `_endpoint` value.** Every metadata member whose name ends in `_endpoint` MUST use `https` and MUST NOT contain a query or fragment. -11 named only `authorization_endpoint` among yours; -12 adds `revocation_endpoint` and any extension member, such as Budgets' `usage_endpoint`. (Endpoint and Other URLs)
 - [ ] **RS-2 Ignore unknown metadata members.** When you read a PS's, an AS's, or an AP's metadata, MUST ignore members you don't recognize. Don't reject the document for carrying one. (Metadata Documents)
 - [ ] **RS-3 (optional) Bind your metadata to a Trust Chain.** You MAY bind `aauth-resource.json` and your JWKS to an OpenID Federation Trust Chain per OpenID Federation Well-Known Binding 1.0. (Metadata Documents)
+
+## Agent token requirement
+
+- [ ] **RS-15 (optional) Name the agent token claims you require.** When you require a claim in the agent token, such as one your agent provider vouches for, you MAY answer `requirement=agent-token` with `agent-claims`, a space-delimited list of claim names. Use it also when the agent presented an agent token that lacks one. Say which claim values you accept in your metadata, in a member named by the claim. -11 gave the challenge no parameters. (Agent Token Required)
 
 ## Person identity
 
