@@ -245,7 +245,7 @@ R3 also defines an additional value for the `access_mode` field, registered in t
 
 ## Operation Identifier Scope {#operation-identifier-scope}
 
-Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in `r3_vocabularies`. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI `operationId` within a document, MCP tool names within a server, GraphQL field names within a root operation type of a schema, AsyncAPI keys of the root `operations` object within a document). WSDL 1.1 does not, and the WSDL vocabulary applies only to documents in which its identifiers are unique (#wsdl-vocabulary). Bare identifiers in `r3_operations` requests, R3 documents, and `r3_granted`/`r3_per_call` claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.
+Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in `r3_vocabularies`. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI `operationId` within a document, MCP tool names within a server, GraphQL field names within a root operation type of a schema, AsyncAPI keys of the root `operations` object within a document). WSDL 1.1 does not, and the WSDL vocabulary applies only to documents in which its identifiers are unique (#wsdl-vocabulary). OData requires entity set names to be unique within an entity container, and a bound action or function is unique by name, binding parameter type, and, for a function, non-binding parameter names, all of which an OData entry carries (#odata-vocabulary). Bare identifiers in `r3_operations` requests, R3 documents, and `r3_granted`/`r3_per_call` claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.
 
 A resource that aggregates multiple backend services behind a single resource identifier MUST do one of the following: present them as one valid definition at the discovery endpoint (renaming colliding identifiers as needed to satisfy the format's uniqueness rules), or expose the services under separate resource identifiers (in which case the auth token's `aud` claim distinguishes them). Identical identifiers at *different* resources are already disambiguated by token binding: an auth token is bound to one resource via `aud`, and `r3_uri`/`r3_s256` pin the exact R3 document the grant was drawn from.
 
@@ -381,15 +381,25 @@ For resources that expose an OData service whose model is described in CSDL as d
 
 Each operation entry contains:
 
-- **`operation`** (REQUIRED). An entity set name, a bound function (`EntitySet/FunctionName`), or a bound action (`EntitySet/ActionName`).
-- **`methods`** (OPTIONAL). An array of HTTP methods for entity set CRUD (e.g., `["GET", "POST"]`). Omitted for bound functions and actions.
+- **`operation`** (REQUIRED). An entity set name, or the namespace-qualified name of a bound action or bound function.
+- **`binding`** (REQUIRED for a bound action or function). The type of the operation's binding parameter, as the `Type` attribute of that parameter gives it in `$metadata`, such as `Calendar.Event` or `Collection(Calendar.Event)`. An entry without `binding` names an entity set.
+- **`parameters`** (REQUIRED for a bound function). An array of the names of the function's non-binding parameters, in any order. An empty array names a function with none. MUST NOT be present for an entity set or a bound action.
+- **`methods`** (OPTIONAL). For an entity set, an array of the HTTP methods covered on requests to the entity set and its entities (e.g., `["GET", "POST"]`). When omitted, the entry covers every method the resource supports for that entity set. MUST NOT be present for a bound action or function.
+
+CSDL allows a bound action or function to be overloaded. Bound action overloads differ in binding parameter type, and bound function overloads in binding parameter type or in the set of non-binding parameter names. An entry's `operation` and `binding`, with `parameters` for a function, therefore select exactly one overload.
+
+An issuer narrowing the grant (#auth-token-extensions) MAY narrow an entity set's `methods` to a subset of the methods the R3 document's entry covers.
 
 ```json
 {
   "vocabulary": "urn:aauth:vocabulary:odata",
   "operations": [
     { "operation": "Events", "methods": ["GET", "POST", "PATCH"] },
-    { "operation": "Events/SendCancellation" }
+    { "operation": "Calendar.SendCancellation",
+      "binding": "Calendar.Event" },
+    { "operation": "Calendar.FreeSlots",
+      "binding": "Collection(Calendar.Event)",
+      "parameters": ["start", "end"] }
   ]
 }
 ```
@@ -678,7 +688,7 @@ The agent identifier in step 4 does not come from the resource token. No token a
 
 ## Auth Token Delivery {#r3-auth-token-delivery}
 
-In four-party access the PS verifies the AS's auth token before returning it to the agent ([@!I-D.hardt-oauth-aauth-protocol], Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its `r3_uri` and `r3_s256` equal those of the resource token the PS sent, and that every operation in `r3_granted` and `r3_per_call` appears in the `operations` of that R3 document. An auth token that fails either check fails delivery verification, and the PS returns `as_unreachable` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes).
+In four-party access the PS verifies the AS's auth token before returning it to the agent ([@!I-D.hardt-oauth-aauth-protocol], Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its `r3_uri` and `r3_s256` equal those of the resource token the PS sent, and that every operation in `r3_granted` and `r3_per_call` appears in the `operations` of that R3 document. An OData entity set entry appears there when the document's entry for that entity set covers every method the token's entry covers (#odata-vocabulary). An auth token that fails either check fails delivery verification, and the PS returns `as_unreachable` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes).
 
 ## Caching
 
@@ -739,7 +749,7 @@ R3 extension claims:
 **`r3_granted`** and **`r3_per_call`** use the same vocabulary-specific operation format as the R3 document's `operations` field and the agent's `r3_operations` request:
 
 - **`vocabulary`** (REQUIRED). The vocabulary URI.
-- **`operations`** (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document.
+- **`operations`** (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document, and for an OData entity set to a subset of the methods the R3 document's entry covers (#odata-vocabulary).
 
 The distinction: `r3_granted` operations are fully authorized and the resource serves them. `r3_per_call` operations require the resource to challenge when the agent actually calls. On the challenge the resource builds a **per-call proposal** (#per-call-proposals) — a content-addressed document carrying the specific parameters of the call — and the issuer evaluates those concrete parameters before issuing a per-call auth token.
 
@@ -951,6 +961,7 @@ Everything under `draft-hardt-aauth-r3-00` is a change to the editor's copy, mad
   - Declared the OData annotation terms in vocabulary `dev.aauth.R3.V1`, alias `AAuth`: `AccessMode` is an `Edm.String` and `Budget` an `Edm.Boolean` defaulting to `true`, both applying to entity sets and bound actions and functions. Issue #248.
   - A GraphQL entry names a root operation type and a root field (`type` and `field`), validated against the schema, in place of the operation name, which is defined in the agent's executable document and not in the schema. An operation the agent executes matches a grant only when every root field it selects does. Issue #243.
   - The WSDL vocabulary covers WSDL 1.1 only, and only documents in which each offered operation's identifier, `operation` with `service` where given, identifies exactly one operation. A resource cannot use the vocabulary for a document with overloaded operations or with same-named operations it cannot tell apart, and MUST NOT advertise it for one. Issue #244.
+  - OData: an entity set entry without `methods` covers every method the resource supports for that entity set, and narrowing in `r3_granted` or `r3_per_call` means a subset of the methods the R3 document's entry covers. A bound action is identified by its namespace-qualified name and `binding`, its binding parameter type, and a bound function also by `parameters`, its non-binding parameter names, so an entry selects one overload. The `EntitySet/Name` form is removed. Issue #245.
 - draft-hardt-aauth-r3-00
   - Aligned with AAuth Protocol -11 as published. A party fetching an R3 document signs as a server under the `jwks_uri` scheme, and the entitled PS is the resource token's `ps`, which on a per-call challenge comes from the auth token the request carried, not a person token. The PS renders `display` as resource-asserted content per Consent Presentation. Issuer Processing verifies the resource token and its `presented_token` per Resource Token Verification, and no longer provides for an AS reached other than by a PS-to-AS token request, since the PS is the only caller. A per-call auth token expires no later than the auth token presented on the call, and under `202` its retained result is the pending URL's exception to `410 Gone`. The access-mode ladder rests on a resource verifying a person token or an auth token before issuing a resource token. A runtime requirement may arrive on a `202` as well as a `401`. The JWT claim registrations name a change controller.
   - A person token or auth token satisfies an `agent-token` operation only where the resource does not decide on the agent identifier. Where it does, the resource answers `requirement=agent-token`, and the agent presents its agent token for that call.
@@ -1015,7 +1026,7 @@ RAR and R3 remain complementary. RAR is the OAuth-native way to express structur
 | `urn:aauth:vocabulary:graphql` | GraphQL | Root operation type and root field | GraphQL introspection |
 | `urn:aauth:vocabulary:asyncapi` | Event-driven | Key in `operations` | AsyncAPI spec URL |
 | `urn:aauth:vocabulary:wsdl` | SOAP/WSDL | Operation name, with service name where given | WSDL document URL |
-| `urn:aauth:vocabulary:odata` | OData | Entity set or bound operation | `$metadata` URL |
+| `urn:aauth:vocabulary:odata` | OData | Entity set, or bound operation's qualified name and binding type, with non-binding parameter names for a function | `$metadata` URL |
 
 # Comparison with RAR
 
