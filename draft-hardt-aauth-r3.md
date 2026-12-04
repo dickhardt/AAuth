@@ -245,7 +245,7 @@ R3 also defines an additional value for the `access_mode` field, registered in t
 
 ## Operation Identifier Scope {#operation-identifier-scope}
 
-Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in `r3_vocabularies`. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI `operationId` within a document, MCP tool names within a server, GraphQL operation names within a schema, AsyncAPI keys of the root `operations` object within a document). Bare identifiers in `r3_operations` requests, R3 documents, and `r3_granted`/`r3_per_call` claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.
+Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in `r3_vocabularies`. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI `operationId` within a document, MCP tool names within a server, GraphQL field names within a root operation type of a schema, AsyncAPI keys of the root `operations` object within a document). Bare identifiers in `r3_operations` requests, R3 documents, and `r3_granted`/`r3_per_call` claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.
 
 A resource that aggregates multiple backend services behind a single resource identifier MUST do one of the following: present them as one valid definition at the discovery endpoint (renaming colliding identifiers as needed to satisfy the format's uniqueness rules), or expose the services under separate resource identifiers (in which case the auth token's `aud` claim distinguishes them). Identical identifiers at *different* resources are already disambiguated by token binding: an auth token is bound to one resource via `aud`, and `r3_uri`/`r3_s256` pin the exact R3 document the grant was drawn from.
 
@@ -313,19 +313,23 @@ Each operation entry contains:
 
 ### GraphQL Vocabulary (`urn:aauth:vocabulary:graphql`) {#graphql-vocabulary}
 
-For resources that expose a GraphQL API, as defined by the September 2025 edition of the GraphQL specification ([@!GraphQL]). The discovery endpoint is the GraphQL endpoint. Agents discover available operations via GraphQL introspection (`__schema` query).
+For resources that expose a GraphQL API, as defined by the September 2025 edition of the GraphQL specification ([@!GraphQL]). The discovery endpoint is the GraphQL endpoint. Agents discover the root operation types and their fields via GraphQL introspection (`__schema` query).
 
-Each operation entry contains:
+Each operation entry identifies one root field:
 
-- **`operation`** (REQUIRED). The GraphQL operation name. MUST be a named query, mutation, or subscription.
-- **`type`** (REQUIRED). One of `query`, `mutation`, or `subscription`.
+- **`type`** (REQUIRED). The root operation type: one of `query`, `mutation`, or `subscription`.
+- **`field`** (REQUIRED). The name of a field of that root operation type in the resource's schema.
+
+The resource validates each entry against its schema: `field` MUST be a field of the root operation type that `type` names.
+
+A GraphQL operation the agent executes is identified by its root operation type and every root field it selects, by field name and not by alias, including root fields selected through fragments. One operation can select several root fields. The operation name in the agent's executable document is not an identifier, since it is not part of the schema. An operation matches a claim (#resource-enforcement) only when each root field it selects matches an entry with the same `type`. If any root field matches neither `r3_granted` nor `r3_per_call`, the resource rejects the operation. Otherwise, if any root field matches only `r3_per_call`, the resource handles the operation as a per-call request (#per-call-proposals).
 
 ```json
 {
   "vocabulary": "urn:aauth:vocabulary:graphql",
   "operations": [
-    { "operation": "CreateCalendarEvent", "type": "mutation" },
-    { "operation": "GetCalendarEvents", "type": "query" }
+    { "type": "mutation", "field": "createEvent" },
+    { "type": "query", "field": "events" }
   ]
 }
 ```
@@ -943,6 +947,7 @@ Everything under `draft-hardt-aauth-r3-00` is a change to the editor's copy, mad
   - Every OpenAPI operation offered through R3 MUST have an `operationId`, unique across the document, and the rule covers operations under `webhooks` and `callbacks`. An operation without one is not offered through R3. A resource SHOULD NOT change an advertised `operationId`; a changed one names a different operation, which existing grants do not cover. Issue #255.
   - Verifying an audit record later needs the R3 document's bytes, from a retained copy or from an `r3_uri` whose bytes never change. The audit claims no longer call the record permanent. Issue #247.
   - Declared the OData annotation terms in vocabulary `dev.aauth.R3.V1`, alias `AAuth`: `AccessMode` is an `Edm.String` and `Budget` an `Edm.Boolean` defaulting to `true`, both applying to entity sets and bound actions and functions. Issue #248.
+  - A GraphQL entry names a root operation type and a root field (`type` and `field`), validated against the schema, in place of the operation name, which is defined in the agent's executable document and not in the schema. An operation the agent executes matches a grant only when every root field it selects does. Issue #243.
 - draft-hardt-aauth-r3-00
   - Aligned with AAuth Protocol -11 as published. A party fetching an R3 document signs as a server under the `jwks_uri` scheme, and the entitled PS is the resource token's `ps`, which on a per-call challenge comes from the auth token the request carried, not a person token. The PS renders `display` as resource-asserted content per Consent Presentation. Issuer Processing verifies the resource token and its `presented_token` per Resource Token Verification, and no longer provides for an AS reached other than by a PS-to-AS token request, since the PS is the only caller. A per-call auth token expires no later than the auth token presented on the call, and under `202` its retained result is the pending URL's exception to `410 Gone`. The access-mode ladder rests on a resource verifying a person token or an auth token before issuing a resource token. A runtime requirement may arrive on a `202` as well as a `401`. The JWT claim registrations name a change controller.
   - A person token or auth token satisfies an `agent-token` operation only where the resource does not decide on the agent identifier. Where it does, the resource answers `requirement=agent-token`, and the agent presents its agent token for that call.
@@ -1004,7 +1009,7 @@ RAR and R3 remain complementary. RAR is the OAuth-native way to express structur
 | `urn:aauth:vocabulary:mcp` | MCP server | Tool name | MCP tool discovery |
 | `urn:aauth:vocabulary:openapi` | HTTP/REST | `operationId` | OpenAPI spec URL |
 | `urn:aauth:vocabulary:grpc` | gRPC | `package.Service/Method` | Server reflection or `.proto` URL |
-| `urn:aauth:vocabulary:graphql` | GraphQL | Operation name | GraphQL introspection |
+| `urn:aauth:vocabulary:graphql` | GraphQL | Root operation type and root field | GraphQL introspection |
 | `urn:aauth:vocabulary:asyncapi` | Event-driven | Key in `operations` | AsyncAPI spec URL |
 | `urn:aauth:vocabulary:wsdl` | SOAP/WSDL | Operation name | WSDL document URL |
 | `urn:aauth:vocabulary:odata` | OData | Entity set or bound operation | `$metadata` URL |
