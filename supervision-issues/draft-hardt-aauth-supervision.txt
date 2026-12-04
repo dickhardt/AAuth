@@ -519,10 +519,15 @@ Table of Contents
       requested, a budget no larger than the resource offered
       Section 11.2, an exp earlier than the PS would otherwise issue, or
       for a mission proposal the refined mission Section 10.1.
-   *  deny: The PS refuses the act.  The decision MAY carry a reason, a
-      Markdown string, which the PS passes to the agent where the
-      protocol gives the agent a reason, and for an auth token a
-      suggested_budget Section 11.2.
+   *  deny: The PS refuses the act.  Except at the permission endpoint,
+      it answers the agent 403 with denied
+      ([I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and
+      Mission Endpoint Errors).  The decision MAY carry a reason, a
+      Markdown string.  The PS passes it to the agent as the detail of
+      the denied error body ([I-D.hardt-oauth-aauth-protocol], Error
+      Response Format), or as the reason of a permission: denied
+      response Section 11.3.  For an auth token the decision MAY also
+      carry a suggested_budget Section 11.2.
    *  ask: The SS does not decide, and the PS puts the act to the
       person.  The decision SHOULD carry a summary, a Markdown string
       the PS presents alongside the request; MAY carry a recommendation
@@ -772,8 +777,8 @@ Table of Contents
    person confirms or edits them, and the PS builds the blob from what
    the person approved.
 
-   A deny ends the proposal.  The PS returns the denial to the agent
-   with the reason, if any.
+   A deny ends the proposal.  The PS answers the agent 403 with denied,
+   carrying the reason, if any, as detail.
 
 10.2.  Approved
 
@@ -804,8 +809,10 @@ Table of Contents
    {mission_endpoint}/{mission_s256} with action: update and the agent's
    description.  The SS answers with a decision.  On allow, the PS
    accepts the update, appends it to the mission log, and returns its
-   s256 to the agent.  On ask, the person reviews it at the PS.  The
-   decision MAY narrow nothing: an update is accepted or not.
+   s256 to the agent.  On ask, the person reviews it at the PS.  On
+   deny, the PS answers the agent 403 with denied, and the mission stays
+   active.  The decision MAY narrow nothing: an update is accepted or
+   not.
 
 10.4.  Completion
 
@@ -815,8 +822,8 @@ Table of Contents
    then reports the termination Section 10.5.  On ask, the person
    reviews the summary at the PS, and may question the agent through
    clarification chat there before accepting; the PS reports the outcome
-   in decision.resolved.  On deny, the mission stays active and the
-   agent is told.
+   in decision.resolved.  On deny, the mission stays active and the PS
+   answers the agent 403 with denied.
 
 10.5.  Terminated
 
@@ -855,7 +862,8 @@ Table of Contents
       for a sub-agent, as the agent sent it.
 
    An allow MAY carry exp, a time no later than which the issued token's
-   exp MUST be.
+   exp MUST be.  On deny, the PS answers the agent's person token
+   request with denied.
 
 11.2.  Auth Token
 
@@ -905,11 +913,11 @@ Table of Contents
    allow without budget grants the resource token's budget unchanged, as
    an allow without scope grants the scope requested.
 
+   On deny, the PS answers the agent's auth token request with denied.
    A deny MAY carry suggested_budget ([I-D.hardt-aauth-budgets],
    Declining with Guidance): a budget object with the unit and decimals
    of the resource token's budget and the amount the SS would currently
-   accept.  The PS includes it in the error response it returns to the
-   agent.
+   accept.  The PS includes it in the denied error response.
 
 11.3.  Permission
 
@@ -1283,8 +1291,11 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   There are no known implementations of this specification at the time
-   of writing.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 20.  Document History
 
@@ -1321,6 +1332,12 @@ Table of Contents
       -  Signed Decisions: the signature covers signature-key, as HTTP
          Signature Keys requires of a signed response that carries
          Signature-Key.
+      -  A deny becomes the AAuth Protocol's 403 denied for a mission
+         proposal, update, or completion and for a person token or auth
+         token request, with the reason as the error's detail.  A deny
+         for an update leaves the mission active.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
 
 21.  Acknowledgments
 
