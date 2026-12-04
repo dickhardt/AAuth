@@ -21,17 +21,17 @@
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.10.1
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.7
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-hardt-aauth-supervision.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1047,11 +1047,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">AAuth-Supervision</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Hardt</td>
-<td class="center">Expires 24 May 2027</td>
+<td class="center">Expires 7 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1064,12 +1064,12 @@ svg {
 <dd class="internet-draft">draft-hardt-aauth-supervision-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-20" class="published">20 November 2026</time>
+<time datetime="2026-12-04" class="published">4 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-24">24 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1110,7 +1110,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 24 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1753,10 +1753,10 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <p id="section-9-3">A decision is a <code>200 OK</code> whose body is a JSON object with a <code>decision</code> member of:<a href="#section-9-3" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-9-4.1">
-          <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
+          <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, a <code>budget</code> no larger than the resource offered <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.2">
-          <code>deny</code>: The PS refuses the act. The decision MAY carry a <code>reason</code>, a Markdown string, which the PS passes to the agent where the protocol gives the agent a reason.<a href="#section-9-4.2" class="pilcrow">¶</a>
+          <code>deny</code>: The PS refuses the act. The decision MAY carry a <code>reason</code>, a Markdown string, which the PS passes to the agent where the protocol gives the agent a reason, and for an auth token a <code>suggested_budget</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.3">
           <code>ask</code>: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a <code>summary</code>, a Markdown string the PS presents alongside the request; MAY carry a <code>recommendation</code> of <code>allow</code> or <code>deny</code>; for a mission proposal MAY carry a <code>proposed</code> refinement the PS presents for the person to confirm or edit <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>; and MAY carry <code>apply_options</code>, the reaches the SS offers the person for their answer <a href="#apply" class="auto internal xref">Section 12.2</a>. The PS reports what the person decided in a <code>decision.resolved</code> event <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>.<a href="#section-9-4.3" class="pilcrow">¶</a>
@@ -1835,7 +1835,7 @@ Content-Digest: sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:
 Signature-Key: sig=jwks_uri;id="https://ss.example";
     dwk="aauth-supervisor.json";kid="ss-key-1"
 Signature-Input: sig=("@status" "content-type" "content-digest"
-    "content-digest";req "@authority";req "@path";req);
+    "signature-key" "content-digest";req "@authority";req "@path";req);
     created=1790600030;keyid="ss-key-1"
 Signature: sig=:...:
 
@@ -1847,7 +1847,7 @@ Signature: sig=:...:
 
 </pre><a href="#section-9.4-2" class="pilcrow">¶</a>
 </div>
-<p id="section-9.4-3">The PS asks for the signature with <code>Accept-Signature</code> (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 5.1) on the request, naming the components it wants covered. The signature MUST cover <code>@status</code>, <code>content-type</code>, and <code>content-digest</code>, and SHOULD cover the request's <code>content-digest</code>, <code>@authority</code>, and <code>@path</code> as <code>;req</code> components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its <code>;req</code> components bind it to that poll; the binding to the supervision request is the <code>sdi</code> in the body.<a href="#section-9.4-3" class="pilcrow">¶</a></p>
+<p id="section-9.4-3">The PS asks for the signature with <code>Accept-Signature</code> (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 5.1) on the request, naming the components it wants covered. The signature MUST cover <code>@status</code>, <code>content-type</code>, <code>content-digest</code>, and <code>signature-key</code>, and SHOULD cover the request's <code>content-digest</code>, <code>@authority</code>, and <code>@path</code> as <code>;req</code> components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its <code>;req</code> components bind it to that poll; the binding to the supervision request is the <code>sdi</code> in the body.<a href="#section-9.4-3" class="pilcrow">¶</a></p>
 <p id="section-9.4-4">The PS MUST verify the signature against the key set the SS's metadata names, and MUST verify that the <code>id</code> in the response's <code>Signature-Key</code> is the <code>issuer</code> of the SS it called. A signed response that fails either check is treated as <code>server_error</code>. An unsigned terminal response from an SS that publishes a <code>jwks_uri</code> is likewise treated as <code>server_error</code>.<a href="#section-9.4-4" class="pilcrow">¶</a></p>
 <p id="section-9.4-5">The PS records the exchange, the request as it signed it and the response as it received it, as the log entry for the decision. The response identifies its signer in itself, so the entry can be verified later without knowing which SS was configured at the time.<a href="#section-9.4-5" class="pilcrow">¶</a></p>
 <blockquote id="section-9.4-6">
@@ -2096,7 +2096,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <p id="section-11.1-3">An <code>allow</code> MAY carry <code>exp</code>, a time no later than which the issued token's <code>exp</code> MUST be.<a href="#section-11.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="auth-token">
+<div id="ss-auth-token">
 <section id="section-11.2">
         <h3 id="name-auth-token">
 <a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-auth-token" class="section-name selfRef">Auth Token</a>
@@ -2131,7 +2131,9 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <code>justification</code> (OPTIONAL): The agent's justification, as it sent it.<a href="#section-11.2-2.4" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed <code>scope</code> or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code> and puts the act to the person.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, <code>budget</code>, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed <code>scope</code>, <code>budget</code>, or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code> and puts the act to the person.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-4">The <code>budget</code> member is a budget object (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, The Budget Object), and MAY be present only when the resource token carries <code>budget</code>. Its <code>unit</code> and <code>decimals</code> MUST equal those of the resource token's <code>budget</code>, and its <code>amount</code> MUST NOT exceed the resource token's. The PS applies it as it applies a narrowed <code>scope</code>: it issues the auth token with that <code>budget</code>, or in four-party access sends it as the <code>budget</code> parameter of the PS-to-AS token request (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, PS-to-AS Token Request Extensions). An <code>allow</code> without <code>budget</code> grants the resource token's <code>budget</code> unchanged, as an <code>allow</code> without <code>scope</code> grants the scope requested.<a href="#section-11.2-4" class="pilcrow">¶</a></p>
+<p id="section-11.2-5">A <code>deny</code> MAY carry <code>suggested_budget</code> (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, Declining with Guidance): a budget object with the <code>unit</code> and <code>decimals</code> of the resource token's <code>budget</code> and the <code>amount</code> the SS would currently accept. The PS includes it in the error response it returns to the agent.<a href="#section-11.2-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="permission">
@@ -2200,7 +2202,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
               <code>auth_token.issued</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>sdi</code>, <code>jti</code>, <code>aud</code>, <code>scope</code>, <code>exp</code>, <code>issuer</code>
+              <code>sdi</code>, <code>jti</code>, <code>aud</code>, <code>scope</code>, <code>budget</code>, <code>exp</code>, <code>issuer</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">The PS issued an auth token, or an AS did on the PS's federation, under <code>sdi</code>; <code>issuer</code> is the PS or the AS</td>
           </tr>
@@ -2252,7 +2254,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. <code>interaction.requested</code> is sent for every interaction request the PS carried to the person, of any <code>type</code>; <code>url</code> is present for <code>interaction</code> and <code>payment</code>. The <code>code</code> of a relayed interaction is not forwarded. <code>token_type</code> is <code>agent_token</code> for a revocation from an agent provider and <code>resource_token</code> for a revocation from a resource.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. <code>interaction.requested</code> is sent for every interaction request the PS carried to the person, of any <code>type</code>; <code>url</code> is present for <code>interaction</code> and <code>payment</code>. The <code>code</code> of a relayed interaction is not forwarded. <code>token_type</code> is <code>agent_token</code> for a revocation from an agent provider and <code>resource_token</code> for a revocation from a resource. The <code>budget</code> of <code>auth_token.issued</code> is the <code>budget</code> claim of the auth token issued, and is absent when the token carries none.<a href="#section-12-3" class="pilcrow">¶</a></p>
 <div id="event-decision-resolved">
 <section id="section-12.1">
         <h3 id="name-decision-resolved">
@@ -2595,6 +2597,10 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <li class="compact" id="section-20-2.1.2.7">
               <code>interaction.requested</code> is sent for an interaction request of any <code>type</code>. Issue #285.<a href="#section-20-2.1.2.7" class="pilcrow">¶</a>
 </li>
+            <li class="compact" id="section-20-2.1.2.8">An <code>auth_token</code> <code>allow</code> MAY carry <code>budget</code>, a budget object no larger than the resource token's, which the PS applies to the auth token as it applies a narrowed <code>scope</code>. A <code>deny</code> MAY carry <code>suggested_budget</code> as AAuth Budgets defines it. <code>auth_token.issued</code> carries the <code>budget</code> granted. Issue #259.<a href="#section-20-2.1.2.8" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.9">Signed Decisions: the signature covers <code>signature-key</code>, as HTTP Signature Keys requires of a signed response that carries <code>Signature-Key</code>.<a href="#section-20-2.1.2.9" class="pilcrow">¶</a>
+</li>
           </ul>
 </li>
       </ul>
@@ -2644,6 +2650,10 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <a href="#section-22.2" class="section-number selfRef">22.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
+<dt id="I-D.hardt-aauth-budgets">[I-D.hardt-aauth-budgets]</dt>
+        <dd>
+<span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Budgets"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets">https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="I-D.hardt-aauth-r3">[I-D.hardt-aauth-r3]</dt>
       <dd>
 <span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Rich Resource Requests (R3)"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-aauth-r3">https://datatracker.ietf.org/doc/draft-hardt-aauth-r3</a>&gt;</span>. </dd>
