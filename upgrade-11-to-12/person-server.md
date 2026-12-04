@@ -33,6 +33,10 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -12: no later than the earliest `exp` of the agent tokens the request carried: the one in `Signature-Key` and, when present, the `subagent_token`.
   - Applies to person tokens and to the auth tokens you issue.
 - [ ] **PS-6 Check a federated sub-agent auth token against the sub-agent.** At Auth Token Delivery step 4, compare the auth token's `cnf.jwk` with the `subagent_token`'s `cnf.jwk` in a parent-mediated authorization, not with the parent's signing key. A PS that compared with the parent's key rejected valid tokens as `as_unreachable`. (Auth Token Delivery)
+- [ ] **PS-16 Cascade a parent's agent token revocation to its sub-agents' tokens.** (Revocation Cascade, Parent-Mediated Authorization)
+  - -11: the cascade covered tokens issued to the revoked agent's `sub`. It did not say whether tokens the parent requested for a sub-agent count.
+  - -12: when an AP revokes a parent's agent token, also revoke the person tokens and auth tokens you issued in parent-mediated requests the parent made, though they are bound to the sub-agents' keys. In four-party, revoke the person token at the AS, as for the parent's own.
+  - Record the parent's `sub` with each token you issue in a parent-mediated request, as well as the sub-agent's.
 
 ## Interaction
 

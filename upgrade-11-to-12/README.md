@@ -35,5 +35,6 @@ Each item is a checklist entry. It has an ID (for example `PS-3`), states what t
 - **Metadata.** Readers ignore unrecognized members. Every `_endpoint` member is `https` with no query or fragment.
 - **OpenID Federation.** A deployment MAY bind its metadata and JWKS to an OpenID Federation Trust Chain.
 - **Companion schemes.** The server `jwks_uri` rule covers the requests the protocol defines. AAuth Events uses `self-jwt` at the `event_endpoint`.
+- **Parent agent token revocation.** It also revokes the tokens the PS issued in the parent's parent-mediated requests.
 - **`202` without `Location`.** It is not a pending response. It is the result, such as a held invocation's, and ends polling.
 - **`denied` at once.** The PS, the AS, and the mission endpoint answer `403` `denied` for an immediate refusal on policy, and the PS for a request signed by a sub-agent. At a mission's URL it leaves the mission active.
