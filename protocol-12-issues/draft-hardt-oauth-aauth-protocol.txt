@@ -1507,9 +1507,11 @@ Table of Contents
        be surfaced to operators.  A PS MUST verify that ps names itself;
        an AS MUST verify that ps names the PS that sent the token
        request.
-   4.  If mission_s256 is present, a PS MUST verify the mission is
+   4.  If mission_s256 is present, a PS MUST verify that the mission
+       belongs to the agent that signed the request, and then that it is
        active and that the current time precedes its expires_at where
-       one is set.
+       one is set, per Section 8.8.  In call chaining the ownership
+       check does not apply.
 
 6.7.3.  Resource Challenge Verification
 
@@ -1609,10 +1611,10 @@ Table of Contents
       Section 11.1.1.  Becomes the aud of the issued token.  The PS MUST
       validate it against those requirements.
    *  mission_s256 (OPTIONAL): The mission the agent is operating under
-      Section 8.  The PS MUST verify the mission exists, is active, and
-      belongs to this agent, and MUST reject the request otherwise.
-      When present, the PS includes it in the issued token.  Not sent
-      with upstream_token, which carries the mission itself.
+      Section 8.  The PS MUST verify that the mission exists and belongs
+      to this agent, and then that it is active, per Section 8.8.  When
+      present, the PS includes it in the issued token.  Not sent with
+      upstream_token, which carries the mission itself.
    *  subagent_token (OPTIONAL): A sub-agent's agent token, present when
       a parent agent obtains a person token on behalf of one of its sub-
       agents Section 10.2.  The PS verifies it per Section 5.3.3 without
@@ -1665,7 +1667,8 @@ Table of Contents
 
    Errors use the token endpoint error codes Section 11.9.3;
    invalid_request covers a missing or malformed resource or
-   mission_s256, and denied a refusal on policy.
+   mission_s256, mission_not_found and mission_terminated a mission that
+   fails the checks of Section 8.8, and denied a refusal on policy.
 
    *Which person.* Without upstream_token the PS issues for the person
    bound to the requesting agent Section 13.14.  With it, the PS issues
@@ -2276,8 +2279,8 @@ Table of Contents
      "answer": "Yes, go ahead with the refundable option."
    }
 
-   If the mission is no longer active, the PS returns a mission status
-   error Section 8.8.  The PS SHOULD record all interaction requests and
+   When mission_s256 is present, the PS checks it per Section 8.8 before
+   relaying anything.  The PS SHOULD record all interaction requests and
    responses; within a mission it records them in the mission log.
 
 7.6.3.  Interaction Endpoint Errors
@@ -2362,10 +2365,10 @@ Table of Contents
       reason field with a Markdown string.
 
    If the PS requires user input, it returns a deferred response
-   Section 11.8 and the agent polls until a final response.  If the
-   mission is no longer active, the PS returns a mission status error
-   Section 8.8.  The PS SHOULD record all permission requests and
-   responses; within a mission it records them in the mission log.
+   Section 11.8 and the agent polls until a final response.  When
+   mission_s256 is present, the PS checks it per Section 8.8 before
+   evaluating the request.  The PS SHOULD record all permission requests
+   and responses; within a mission it records them in the mission log.
 
 7.8.  Audit Endpoint
 
@@ -2417,10 +2420,11 @@ Table of Contents
    HTTP/1.1 201 Created
 
    The audit endpoint is fire-and-forget; the agent SHOULD NOT block on
-   the response.  The PS records the entry in the mission log and MAY
-   use audit records to detect anomalous behavior, alert the user, or
-   revoke the mission.  If the mission is no longer active, the PS
-   returns a mission status error Section 8.8.
+   the response.  The PS checks mission_s256 per Section 8.8 before
+   recording anything, so a record from an agent that does not own the
+   mission never reaches its log.  It records the entry in the mission
+   log and MAY use audit records to detect anomalous behavior, alert the
+   user, or revoke the mission.
 
 7.9.  Re-authorization
 
@@ -2934,9 +2938,28 @@ Table of Contents
 
 8.8.  Mission Status Errors
 
-   When an agent makes a request to any PS endpoint with a mission_s256
-   parameter referencing a mission that is no longer active, the PS MUST
-   return an error:
+   These rules apply at every PS endpoint that accepts a mission: the
+   person token endpoint Section 7.1, the auth token endpoint, where the
+   mission is the resource token's mission_s256 Section 6.7.2, the
+   interaction Section 7.6, permission Section 7.7, and audit
+   Section 7.8 endpoints, and a mission's own URL Section 8.7.
+
+   The PS MUST first verify that the mission exists and that the agent
+   that signed the request owns it.  In a parent-mediated request that
+   agent is the parent Section 10.2.3.  If either check fails, the PS
+   MUST return mission_not_found, and MUST make the two cases
+   indistinguishable as at the mission endpoint: the same status, error,
+   body, header set, and observably equivalent timing Section 8.7.  Only
+   then does the PS check that the mission is active.  A non-owner
+   therefore receives mission_not_found and never mission_terminated.
+
+   Call chaining is exempt from the ownership check.  There the mission
+   comes from the upstream_token Section 10.1.1, and the intermediary
+   sends no mission_s256 of its own.  The PS still checks that the
+   mission is active.
+
+   When the mission is no longer active, the PS MUST return
+   mission_terminated:
 
    HTTP/1.1 403 Forbidden
    Content-Type: application/problem+json
@@ -2947,16 +2970,20 @@ Table of Contents
      "termination_reason": "expired"
    }
 
-     +====================+============+=============================+
-     | Error              | Mission    | Meaning                     |
-     |                    | Status     |                             |
-     +====================+============+=============================+
-     | mission_terminated | terminated | The mission is permanently  |
-     |                    |            | ended.  The agent MUST stop |
-     |                    |            | acting on this mission.     |
-     +--------------------+------------+-----------------------------+
+      +====================+========+==============================+
+      | Error              | Status | Meaning                      |
+      +====================+========+==============================+
+      | mission_not_found  | 404    | No such mission, or the      |
+      |                    |        | requesting agent does not    |
+      |                    |        | own it                       |
+      +--------------------+--------+------------------------------+
+      | mission_terminated | 403    | The mission is permanently   |
+      |                    |        | ended, and mission_status is |
+      |                    |        | terminated.  The agent MUST  |
+      |                    |        | stop acting on this mission. |
+      +--------------------+--------+------------------------------+
 
-                                  Table 12
+                                 Table 12
 
    termination_reason is OPTIONAL and carries a value from Section 8.6.
    It is one error rather than one per reason because the reason set is
@@ -4873,6 +4900,7 @@ Initial request (with Prefer: wait=N)
     +-- 402 --> payment required (settle payment, poll Location)
     +-- 403 --> refused — check error field (denied,
     |           user_unreachable, mission_terminated)
+    +-- 404 --> mission_not_found — stop using that mission_s256
     +-- 500 --> server error — start over
     +-- 502 --> as_unreachable — fresh resource token, retry after backoff
     +-- 503 --> back off per Retry-After, retry
@@ -5035,6 +5063,18 @@ Initial request (with Prefer: wait=N)
    |                         |        | channel to reach the user and |
    |                         |        | the agent did not declare the |
    |                         |        | interaction capability.       |
+   +-------------------------+--------+-------------------------------+
+   | mission_not_found       | 404    | PS token endpoints only.  The |
+   |                         |        | mission named by              |
+   |                         |        | mission_s256, or by the       |
+   |                         |        | resource token's              |
+   |                         |        | mission_s256, does not exist  |
+   |                         |        | or the requesting agent does  |
+   |                         |        | not own it Section 8.8        |
+   +-------------------------+--------+-------------------------------+
+   | mission_terminated      | 403    | PS token endpoints only.  The |
+   |                         |        | mission is no longer active   |
+   |                         |        | Section 8.8                   |
    +-------------------------+--------+-------------------------------+
    | as_unreachable          | 502    | PS token endpoint only.  The  |
    |                         |        | PS could not obtain an auth   |
@@ -6408,36 +6448,11 @@ Initial request (with Prefer: wait=N)
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   protocol defined by this specification at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-   The following implementations are known:
-
-   *  *TypeScript* — github.com/aauth-dev/packages-js
-      (https://github.com/aauth-dev/packages-js).  Organization: Hellō.
-      Coverage: agent token issuance, HTTP Message Signatures, resource
-      token exchange, PS token endpoint.  Level of maturity:
-      exploratory.
-   *  *.NET* — github.com/aauth-dev/dotnet-samples (https://github.com/
-      aauth-dev/dotnet-samples) (NuGet: AAuth).  Contact: Dasith
-      Wijesiriwardena.  Coverage: SDK spanning the access modes, the
-      three-party challenge/exchange flow (autonomous and deferred
-      consent), signature verification middleware, resource and auth
-      token builders, and JWKS/metadata discovery, plus Blazor sample
-      apps.  Level of maturity: exploratory.
-   *  *Python* — github.com/christian-posta/aauth-full-demo
-      (https://github.com/christian-posta/aauth-full-demo).  Contact:
-      Christian Posta.  Coverage: agent-to-resource flows with Keycloak
-      as AS.  Level of maturity: exploratory.
-   *  *Java (Keycloak SPI)* — github.com/christian-posta/keycloak-aauth-
-      extension (https://github.com/christian-posta/keycloak-aauth-
-      extension).  Contact: Christian Posta.  Coverage: AAuth access
-      server extension for Keycloak 26.2.5.  Level of maturity:
-      exploratory.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 17.  Document History
 
@@ -6529,6 +6544,15 @@ Initial request (with Prefer: wait=N)
       -  requirement=agent-token takes an OPTIONAL agent-claims
          parameter naming claims the agent token must carry.  Issue
          #145.
+      -  Mission nondisclosure applies at every PS endpoint that accepts
+         a mission: the PS checks ownership before checking that the
+         mission is active, so an agent that does not own the mission
+         receives mission_not_found, never mission_terminated.
+         mission_not_found and mission_terminated are token endpoint
+         errors.  Call chaining is exempt from the ownership check.
+         Issue #226.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
 
    *  draft-hardt-oauth-aauth-protocol-11
 
@@ -6910,11 +6934,6 @@ Initial request (with Prefer: wait=N)
               Mortimore, "System for Cross-domain Identity Management:
               Core Schema", RFC 7643, DOI 10.17487/RFC7643, September
               2015, <https://www.rfc-editor.org/info/rfc7643>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC8628]  Denniss, W., Bradley, J., Jones, M., and H. Tschofenig,
               "OAuth 2.0 Device Authorization Grant", RFC 8628,

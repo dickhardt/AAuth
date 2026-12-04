@@ -3095,7 +3095,7 @@ Content-Type: application/json
 </li>
             <li id="section-6.7.2-2.3">Verify the <code>presented_token</code> from the token request <a href="#ps-token-endpoint" class="auto internal xref">Section 7.2</a> and <a href="#ps-to-as-token-request" class="auto internal xref">Section 9.1.1</a> by its <code>typ</code>: a person token (<code>aa-person+jwt</code>) per <a href="#person-token-verification" class="auto internal xref">Section 7.1.4</a> or an auth token (<code>aa-auth+jwt</code>) per <a href="#auth-token-verification" class="auto internal xref">Section 9.4.3</a>, with two substitutions: <code>aud</code> MUST equal the resource token's <code>iss</code> rather than the verifier's own identifier, and <code>cnf.jwk</code> MUST match the resource token's <code>agent_jkt</code> rather than the key that signed the request. The resource's record check on <code>sub</code> does not apply. A token that fails is rejected with <code>invalid_presented_token</code>, or <code>expired_presented_token</code> when only <code>exp</code> fails. Then verify that the presented token's <code>jti</code> equals <code>presented_jti</code>, that its <code>iss</code> (person token) or <code>ps</code> (auth token) equals the resource token's <code>ps</code>, and that its <code>sub</code>, <code>mission_s256</code>, and <code>tenant</code> match the resource token's exactly, rejecting the resource token with <code>invalid_resource_token</code> on any mismatch or omission. A mismatch against a token that verifies is evidence of tampering and SHOULD be surfaced to operators. A PS MUST verify that <code>ps</code> names itself; an AS MUST verify that <code>ps</code> names the PS that sent the token request.<a href="#section-6.7.2-2.3" class="pilcrow">¶</a>
 </li>
-            <li id="section-6.7.2-2.4">If <code>mission_s256</code> is present, a PS MUST verify the mission is active and that the current time precedes its <code>expires_at</code> where one is set.<a href="#section-6.7.2-2.4" class="pilcrow">¶</a>
+            <li id="section-6.7.2-2.4">If <code>mission_s256</code> is present, a PS MUST verify that the mission belongs to the agent that signed the request, and then that it is active and that the current time precedes its <code>expires_at</code> where one is set, per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. In call chaining the ownership check does not apply.<a href="#section-6.7.2-2.4" class="pilcrow">¶</a>
 </li>
           </ol>
 </section>
@@ -3217,7 +3217,7 @@ Content-Type: application/json
             <code>resource</code> (REQUIRED): The HTTPS URL of the resource the person token is for, conforming to the server identifier requirements <a href="#server-identifiers" class="auto internal xref">Section 11.1.1</a>. Becomes the <code>aud</code> of the issued token. The PS MUST validate it against those requirements.<a href="#section-7.1-4.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.1-4.2">
-            <code>mission_s256</code> (OPTIONAL): The mission the agent is operating under <a href="#missions" class="auto internal xref">Section 8</a>. The PS MUST verify the mission exists, is active, and belongs to this agent, and MUST reject the request otherwise. When present, the PS includes it in the issued token. Not sent with <code>upstream_token</code>, which carries the mission itself.<a href="#section-7.1-4.2" class="pilcrow">¶</a>
+            <code>mission_s256</code> (OPTIONAL): The mission the agent is operating under <a href="#missions" class="auto internal xref">Section 8</a>. The PS MUST verify that the mission exists and belongs to this agent, and then that it is active, per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. When present, the PS includes it in the issued token. Not sent with <code>upstream_token</code>, which carries the mission itself.<a href="#section-7.1-4.2" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.1-4.3">
             <code>subagent_token</code> (OPTIONAL): A sub-agent's agent token, present when a parent agent obtains a person token on behalf of one of its sub-agents <a href="#sub-agents" class="auto internal xref">Section 10.2</a>. The PS verifies it per <a href="#agent-token-verification" class="auto internal xref">Section 5.3.3</a> without step 1, because the parent signs the request, and checks that its <code>parent_agent</code> names the signing agent, its <code>iss</code> is the signing agent's, and its <code>cnf.jwk</code> is not the signing key <a href="#sub-agent-identity" class="auto internal xref">Section 10.2.1</a>, as for an auth token request <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>. The issued token's <code>cnf</code> is the sub-agent's key.<a href="#section-7.1-4.3" class="pilcrow">¶</a>
@@ -3251,7 +3251,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 </pre><a href="#section-7.1-8" class="pilcrow">¶</a>
 </div>
 <p id="section-7.1-9">The PS MAY require user interaction before issuing and return a <code>202 Accepted</code> deferred response with <code>requirement=interaction</code> <a href="#interaction-required" class="auto internal xref">Section 11.6.3</a>. Because a resource MAY serve requests on identity alone, the question put to the person is whether this agent may act at the resource as them, not merely whether it may name them. A PS SHOULD fetch the resource's metadata <a href="#resource-metadata" class="auto internal xref">Section 11.2.4</a> before issuing for a resource the person has not used, and present its <code>name</code>, <code>description</code>, and <code>access_mode</code>.<a href="#section-7.1-9" class="pilcrow">¶</a></p>
-<p id="section-7.1-10">Errors use the token endpoint error codes <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>; <code>invalid_request</code> covers a missing or malformed <code>resource</code> or <code>mission_s256</code>, and <code>denied</code> a refusal on policy.<a href="#section-7.1-10" class="pilcrow">¶</a></p>
+<p id="section-7.1-10">Errors use the token endpoint error codes <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>; <code>invalid_request</code> covers a missing or malformed <code>resource</code> or <code>mission_s256</code>, <code>mission_not_found</code> and <code>mission_terminated</code> a mission that fails the checks of <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>, and <code>denied</code> a refusal on policy.<a href="#section-7.1-10" class="pilcrow">¶</a></p>
 <p id="section-7.1-11"><strong>Which person.</strong> Without <code>upstream_token</code> the PS issues for the person bound to the requesting agent <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>. With it, the PS issues for the person the upstream token was issued for. The upstream token MUST name this PS (as <code>iss</code> in a person token, as <code>ps</code> in an auth token), and its <code>sub</code> is the directed identifier this PS minted for that person at the upstream token's <code>aud</code> <a href="#directed-identifiers" class="auto internal xref">Section 14.1</a>. The PS resolves the person from its own record for that resource and <code>sub</code>; a PS that holds no such record MUST reject the request. When the upstream token carries <code>mission_s256</code>, the PS evaluates the request against that mission <a href="#call-chaining" class="auto internal xref">Section 10.1.1</a> and copies <code>mission_s256</code> into the person token it issues, so the mission's <code>expires_at</code> and termination reach the chain. The intermediary does not send <code>mission_s256</code> of its own.<a href="#section-7.1-11" class="pilcrow">¶</a></p>
 <p id="section-7.1-12"><strong>Retention.</strong> A PS MUST record, for each person token it issues, the <code>jti</code>, the <code>aud</code>, and the <code>exp</code>, and, once it has presented the token to an access server <a href="#ps-to-as-token-request" class="auto internal xref">Section 9.1.1</a>, which one, and MUST keep the record until the token's <code>exp</code> plus clock skew. The record serves revocation <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, not verification. A PS SHOULD rate-limit the number of distinct <code>resource</code> values it accepts from one agent, since each obliges it to derive and retain a directed <code>sub</code>.<a href="#section-7.1-12" class="pilcrow">¶</a></p>
 <p id="section-7.1-13"><strong>Caching.</strong> An agent SHOULD cache a person token for a resource until it expires rather than requesting one per call. A person token is scoped to one resource and, when it carries <code>mission_s256</code>, to one mission, so an agent holds one per combination. Rotating the signing key invalidates all of them, since each binds the key through <code>cnf</code>; the agent SHOULD re-request lazily, on next use of each resource.<a href="#section-7.1-13" class="pilcrow">¶</a></p>
@@ -3794,7 +3794,7 @@ Content-Type: application/json
 
 </pre><a href="#section-7.6.2-6" class="pilcrow">¶</a>
 </div>
-<p id="section-7.6.2-7">If the mission is no longer active, the PS returns a mission status error <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. The PS SHOULD record all interaction requests and responses; within a mission it records them in the mission log.<a href="#section-7.6.2-7" class="pilcrow">¶</a></p>
+<p id="section-7.6.2-7">When <code>mission_s256</code> is present, the PS checks it per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a> before relaying anything. The PS SHOULD record all interaction requests and responses; within a mission it records them in the mission log.<a href="#section-7.6.2-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="interaction-endpoint-errors">
@@ -3898,7 +3898,7 @@ Content-Type: application/json
               <code>denied</code>: The agent MUST NOT proceed. The response MAY include a <code>reason</code> field with a Markdown string.<a href="#section-7.7.2-4.2" class="pilcrow">¶</a>
 </li>
           </ul>
-<p id="section-7.7.2-5">If the PS requires user input, it returns a deferred response <a href="#deferred-responses" class="auto internal xref">Section 11.8</a> and the agent polls until a final response. If the mission is no longer active, the PS returns a mission status error <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. The PS SHOULD record all permission requests and responses; within a mission it records them in the mission log.<a href="#section-7.7.2-5" class="pilcrow">¶</a></p>
+<p id="section-7.7.2-5">If the PS requires user input, it returns a deferred response <a href="#deferred-responses" class="auto internal xref">Section 11.8</a> and the agent polls until a final response. When <code>mission_s256</code> is present, the PS checks it per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a> before evaluating the request. The PS SHOULD record all permission requests and responses; within a mission it records them in the mission log.<a href="#section-7.7.2-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -3967,7 +3967,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 
 </pre><a href="#section-7.8.2-2" class="pilcrow">¶</a>
 </div>
-<p id="section-7.8.2-3">The audit endpoint is fire-and-forget; the agent SHOULD NOT block on the response. The PS records the entry in the mission log and MAY use audit records to detect anomalous behavior, alert the user, or revoke the mission. If the mission is no longer active, the PS returns a mission status error <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>.<a href="#section-7.8.2-3" class="pilcrow">¶</a></p>
+<p id="section-7.8.2-3">The audit endpoint is fire-and-forget; the agent SHOULD NOT block on the response. The PS checks <code>mission_s256</code> per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a> before recording anything, so a record from an agent that does not own the mission never reaches its log. It records the entry in the mission log and MAY use audit records to detect anomalous behavior, alert the user, or revoke the mission.<a href="#section-7.8.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -4391,8 +4391,11 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
         <h3 id="name-mission-status-errors">
 <a href="#section-8.8" class="section-number selfRef">8.8. </a><a href="#name-mission-status-errors" class="section-name selfRef">Mission Status Errors</a>
         </h3>
-<p id="section-8.8-1">When an agent makes a request to any PS endpoint with a <code>mission_s256</code> parameter referencing a mission that is no longer active, the PS MUST return an error:<a href="#section-8.8-1" class="pilcrow">¶</a></p>
-<div class="lang-http sourcecode" id="section-8.8-2">
+<p id="section-8.8-1">These rules apply at every PS endpoint that accepts a mission: the person token endpoint <a href="#person-token-endpoint" class="auto internal xref">Section 7.1</a>, the auth token endpoint, where the mission is the resource token's <code>mission_s256</code> <a href="#resource-token-verification" class="auto internal xref">Section 6.7.2</a>, the interaction <a href="#interaction-endpoint" class="auto internal xref">Section 7.6</a>, permission <a href="#permission-endpoint" class="auto internal xref">Section 7.7</a>, and audit <a href="#audit-endpoint" class="auto internal xref">Section 7.8</a> endpoints, and a mission's own URL <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>.<a href="#section-8.8-1" class="pilcrow">¶</a></p>
+<p id="section-8.8-2">The PS MUST first verify that the mission exists and that the agent that signed the request owns it. In a parent-mediated request that agent is the parent <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>. If either check fails, the PS MUST return <code>mission_not_found</code>, and MUST make the two cases indistinguishable as at the mission endpoint: the same status, error, body, header set, and observably equivalent timing <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>. Only then does the PS check that the mission is active. A non-owner therefore receives <code>mission_not_found</code> and never <code>mission_terminated</code>.<a href="#section-8.8-2" class="pilcrow">¶</a></p>
+<p id="section-8.8-3">Call chaining is exempt from the ownership check. There the mission comes from the <code>upstream_token</code> <a href="#call-chaining" class="auto internal xref">Section 10.1.1</a>, and the intermediary sends no <code>mission_s256</code> of its own. The PS still checks that the mission is active.<a href="#section-8.8-3" class="pilcrow">¶</a></p>
+<p id="section-8.8-4">When the mission is no longer active, the PS MUST return <code>mission_terminated</code>:<a href="#section-8.8-4" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-8.8-5">
 <pre>HTTP/1.1 403 Forbidden
 Content-Type: application/problem+json
 
@@ -4402,30 +4405,35 @@ Content-Type: application/problem+json
   "termination_reason": "expired"
 }
 
-</pre><a href="#section-8.8-2" class="pilcrow">¶</a>
+</pre><a href="#section-8.8-5" class="pilcrow">¶</a>
 </div>
 <table class="center" id="table-12">
           <caption><a href="#table-12" class="selfRef">Table 12</a></caption>
 <thead>
             <tr>
               <th class="text-left" rowspan="1" colspan="1">Error</th>
-              <th class="text-left" rowspan="1" colspan="1">Mission Status</th>
+              <th class="text-left" rowspan="1" colspan="1">Status</th>
               <th class="text-left" rowspan="1" colspan="1">Meaning</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
+                <code>mission_not_found</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">404</td>
+              <td class="text-left" rowspan="1" colspan="1">No such mission, or the requesting agent does not own it</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
                 <code>mission_terminated</code>
 </td>
-              <td class="text-left" rowspan="1" colspan="1">
-                <code>terminated</code>
-</td>
-              <td class="text-left" rowspan="1" colspan="1">The mission is permanently ended. The agent MUST stop acting on this mission.</td>
+              <td class="text-left" rowspan="1" colspan="1">403</td>
+              <td class="text-left" rowspan="1" colspan="1">The mission is permanently ended, and <code>mission_status</code> is <code>terminated</code>. The agent MUST stop acting on this mission.</td>
             </tr>
           </tbody>
         </table>
-<p id="section-8.8-4"><code>termination_reason</code> is OPTIONAL and carries a value from <a href="#mission-management" class="auto internal xref">Section 8.6</a>. It is one error rather than one per reason because the reason set is open: an agent keys its behaviour on <code>mission_terminated</code> and reads the reason for context — <code>expired</code> invites proposing a new mission, <code>revoked</code> does not.<a href="#section-8.8-4" class="pilcrow">¶</a></p>
+<p id="section-8.8-7"><code>termination_reason</code> is OPTIONAL and carries a value from <a href="#mission-management" class="auto internal xref">Section 8.6</a>. It is one error rather than one per reason because the reason set is open: an agent keys its behaviour on <code>mission_terminated</code> and reads the reason for context — <code>expired</code> invites proposing a new mission, <code>revoked</code> does not.<a href="#section-8.8-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -6094,6 +6102,7 @@ Content-Type: application/json
     +-- 402 --&gt; payment required (settle payment, poll Location)
     +-- 403 --&gt; refused — check error field (denied,
     |           user_unreachable, mission_terminated)
+    +-- 404 --&gt; mission_not_found — stop using that mission_s256
     +-- 500 --&gt; server error — start over
     +-- 502 --&gt; as_unreachable — fresh resource token, retry after backoff
     +-- 503 --&gt; back off per Retry-After, retry
@@ -6293,6 +6302,22 @@ Content-Type: application/json
 </td>
                 <td class="text-left" rowspan="1" colspan="1">403</td>
                 <td class="text-left" rowspan="1" colspan="1">Terminal. The PS has no channel to reach the user and the agent did not declare the <code>interaction</code> capability.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <code>mission_not_found</code>
+</td>
+                <td class="text-left" rowspan="1" colspan="1">404</td>
+                <td class="text-left" rowspan="1" colspan="1">PS token endpoints only. The mission named by <code>mission_s256</code>, or by the resource token's <code>mission_s256</code>, does not exist or the requesting agent does not own it <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <code>mission_terminated</code>
+</td>
+                <td class="text-left" rowspan="1" colspan="1">403</td>
+                <td class="text-left" rowspan="1" colspan="1">PS token endpoints only. The mission is no longer active <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>
+</td>
               </tr>
               <tr>
                 <td class="text-left" rowspan="1" colspan="1">
@@ -7657,22 +7682,7 @@ Content-Type: application/json
 <a href="#section-16" class="section-number selfRef">16. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-16-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-16-1" class="pilcrow">¶</a></p>
-<p id="section-16-2">This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.<a href="#section-16-2" class="pilcrow">¶</a></p>
-<p id="section-16-3">The following implementations are known:<a href="#section-16-3" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-16-4.1">
-          <strong>TypeScript</strong> — <a href="https://github.com/aauth-dev/packages-js">github.com/aauth-dev/packages-js</a>. Organization: Hellō. Coverage: agent token issuance, HTTP Message Signatures, resource token exchange, PS token endpoint. Level of maturity: exploratory.<a href="#section-16-4.1" class="pilcrow">¶</a>
-</li>
-        <li class="compact" id="section-16-4.2">
-          <strong>.NET</strong> — <a href="https://github.com/aauth-dev/dotnet-samples">github.com/aauth-dev/dotnet-samples</a> (NuGet: <code>AAuth</code>). Contact: Dasith Wijesiriwardena. Coverage: SDK spanning the access modes, the three-party challenge/exchange flow (autonomous and deferred consent), signature verification middleware, resource and auth token builders, and JWKS/metadata discovery, plus Blazor sample apps. Level of maturity: exploratory.<a href="#section-16-4.2" class="pilcrow">¶</a>
-</li>
-        <li class="compact" id="section-16-4.3">
-          <strong>Python</strong> — <a href="https://github.com/christian-posta/aauth-full-demo">github.com/christian-posta/aauth-full-demo</a>. Contact: Christian Posta. Coverage: agent-to-resource flows with Keycloak as AS. Level of maturity: exploratory.<a href="#section-16-4.3" class="pilcrow">¶</a>
-</li>
-        <li class="compact" id="section-16-4.4">
-          <strong>Java (Keycloak SPI)</strong> — <a href="https://github.com/christian-posta/keycloak-aauth-extension">github.com/christian-posta/keycloak-aauth-extension</a>. Contact: Christian Posta. Coverage: AAuth access server extension for Keycloak 26.2.5. Level of maturity: exploratory.<a href="#section-16-4.4" class="pilcrow">¶</a>
-</li>
-      </ul>
+<p id="section-16-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-16-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -7736,6 +7746,10 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-17-2.1.2.24">
               <code>requirement=agent-token</code> takes an OPTIONAL <code>agent-claims</code> parameter naming claims the agent token must carry. Issue #145.<a href="#section-17-2.1.2.24" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.25">Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives <code>mission_not_found</code>, never <code>mission_terminated</code>. <code>mission_not_found</code> and <code>mission_terminated</code> are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.<a href="#section-17-2.1.2.25" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.26">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-17-2.1.2.26" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -8131,10 +8145,6 @@ Content-Type: application/json
 <dt id="RFC7643">[RFC7643]</dt>
         <dd>
 <span class="refAuthor">Hunt, P., Ed.</span>, <span class="refAuthor">Grizzle, K.</span>, <span class="refAuthor">Wahlstroem, E.</span>, and <span class="refAuthor">C. Mortimore</span>, <span class="refTitle">"System for Cross-domain Identity Management: Core Schema"</span>, <span class="seriesInfo">RFC 7643</span>, <span class="seriesInfo">DOI 10.17487/RFC7643</span>, <time datetime="2015-09" class="refDate">September 2015</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7643">https://www.rfc-editor.org/info/rfc7643</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC7942">[RFC7942]</dt>
-        <dd>
-<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7942">https://www.rfc-editor.org/info/rfc7942</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8628">[RFC8628]</dt>
         <dd>
