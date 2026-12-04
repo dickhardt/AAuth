@@ -69,4 +69,4 @@ A resource that uses only agent identity access or resource-managed access needs
 
 ## If you call downstream resources (call chaining)
 
-- [ ] **RS-12 Apply the agent changes to your downstream requests.** You act as an agent there, so AG-2 to AG-5 of [agent-and-agent-provider.md](agent-and-agent-provider.md) apply: present the token each endpoint asks for, cover the body at the downstream authorization endpoint, cover body components only when there is a body, and poll with the same credential. (Call Chaining)
+- [ ] **RS-12 Apply the agent changes to your downstream requests.** You act as an agent there, so AG-2 to AG-5 and AG-10 to AG-13 of [agent-and-agent-provider.md](agent-and-agent-provider.md) apply: present the token each endpoint asks for, cover the body at the downstream authorization endpoint, cover body components only when there is a body, poll with the same credential, handle `denied` on the initial request, treat a `202` without `Location` as the result, cover `@query`, and read `agent-claims`. (Call Chaining)
