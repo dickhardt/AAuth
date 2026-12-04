@@ -481,9 +481,7 @@ This document is informational and registers no new media types, JWT claim names
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the patterns described in this document at the time of posting of this Internet-Draft, and is based on a proposal described in [@?RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-TBD
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -492,6 +490,7 @@ TBD
 - draft-hardt-aauth-bootstrap-03
   - Two-Key Refresh: the AP rejects a naming JWT whose `jti` it has already accepted, until that JWT's `exp`, so each refresh takes a new durable-key signature. Issue #251.
   - Sub-Agent Tokens: the AP refuses a sub-agent key with the same JWK Thumbprint as the parent's current signing key, matching AAuth Protocol -12. Issue #234.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 - draft-hardt-aauth-bootstrap-02
   - Consistency pass against AAuth Protocol -11. Dropped the BCP 14 boilerplate, which an informational document that uses no keywords does not need. The web enrollment sketch no longer issues agent tokens "directed at" a PS: an agent has one person server, carried in `ps`. The agent-token lifetime bound is the protocol's recommended maximum, not a ceiling. Scheme names are given as prose.
