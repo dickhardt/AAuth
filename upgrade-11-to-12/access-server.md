@@ -49,6 +49,12 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 
 - [ ] **AS-8 End a pending request when its `presented_token` is revoked.** If the request's `presented_token` is revoked while it waits, for example when the PS revokes that person token at you, answer the PS's next poll with polling `revoked`. The same holds for a `subagent_token` you hold a revocation for. -11 listed only the resource token, the upstream token, and the agent token. (Polling Error Codes, Presenting a Revoked Token)
 
+## Signatures
+
+- [ ] **AS-12 Require `@query`, and key a replay cache on `nonce` and `@query`.** (Covered Components, Signature Parameters, Freshness and Replay)
+  - When the request target has a query, require `@query` in the covered components. -11 had no `@query` requirement.
+  - If you keep a replay cache, key it by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, with `nonce` and `@query` empty when absent. MUST NOT require `nonce`.
+
 ## Interactions you host
 
 - [ ] **AS-9 Record the decision at your interaction URL.** If you host an interaction, record the person's approve or deny decision through an authenticated channel of your own. -11 put that channel at the PS, even for interactions the PS only relays. The code alone MUST NOT authorize the decision. (Interaction Code Format)

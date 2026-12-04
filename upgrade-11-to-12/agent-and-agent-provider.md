@@ -34,6 +34,10 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 
 - [ ] **AG-3 Cover the body at the authorization endpoint.** On a request with a body to a resource's `authorization_endpoint`, cover `content-digest` and `content-type`, as on PS and AS requests. -11 did not require them there. (Covered Components)
 - [ ] **AG-4 Cover body components only when there is a body.** When a resource lists a body component in `additional_signature_components`, such as `content-digest` or `content-type`, cover it only on requests that carry a body. A bodyless `GET` poll does not cover it. -11 required every listed component on every request. (Resource Metadata)
+- [ ] **AG-12 Cover `@query`, and add `nonce` for repeated requests.** (Covered Components, Signature Parameters, Freshness and Replay)
+  - -11: the base components were `@method`, `@authority`, `@path`, and `signature-key`. `@path` excludes the query. "This profile defines no nonce mechanism."
+  - -12: when the request target has a query, MUST also cover `@query`.
+  - SHOULD include a `nonce` signature parameter, a random value, when you send more than one request with the same `@method`, `@authority`, `@path`, and `@query` within one second. A `nonce` MUST NOT repeat for the same key within the signature validity window. You no longer need to wait for the next second.
 
 ## Agent: polling
 

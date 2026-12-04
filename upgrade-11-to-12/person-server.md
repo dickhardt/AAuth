@@ -59,6 +59,9 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 ## Signatures
 
 - [ ] **PS-12 Prefer `revoked_jwt` over `expired_jwt`.** When a token in `Signature-Key` has expired and you still hold a revocation for it, answer `revoked_jwt`. -11 limited `revoked_jwt` to unexpired tokens. (Verification (Server), Presenting a Revoked Token)
+- [ ] **PS-19 Require `@query`, and key a replay cache on `nonce` and `@query`.** (Covered Components, Signature Parameters, Freshness and Replay)
+  - When the request target has a query, require `@query` in the covered components, and cover it on requests you sign to an AS. -11 had no `@query` requirement.
+  - If you keep a replay cache, key it by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, with `nonce` and `@query` empty when absent. MUST NOT require `nonce`.
 
 ## Missions
 

@@ -7,7 +7,7 @@ For a resource implemented against draft-hardt-oauth-aauth-protocol-11. Sections
 
 Each item has an ID for tracking. Items marked **(optional)** add capability; everything else is required to conform to -12.
 
-A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, and RS-9 to RS-11. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
+A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, RS-9 to RS-11, and RS-14. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
 
 ## Key changes
 
@@ -42,6 +42,11 @@ A resource that uses only agent identity access or resource-managed access needs
 
 - [ ] **RS-7 Require body components only on requests with a body.** A component you list in `additional_signature_components` that describes a body, such as `content-digest` or `content-type`, applies only to requests that carry a body. Don't reject a bodyless poll for omitting it. -11 applied the list to every request. (Resource Metadata)
 - [ ] **RS-8 Prefer `revoked_jwt` over `expired_jwt`.** When a person token or auth token in `Signature-Key` has expired and you still hold a revocation for it, answer `revoked_jwt`. -11 limited `revoked_jwt` to unexpired tokens. (Verification (Server), Presenting a Revoked Token)
+- [ ] **RS-14 Require `@query`, and key a replay cache on `nonce` and `@query`.** (Covered Components, Signature Parameters, Freshness and Replay)
+  - -11: no `@query` requirement. A replay cache was keyed by `(signing-key-thumbprint, created, @method, @authority, @path)`, so `GET /items?page=1` and `?page=2` in the same second collided.
+  - -12: when the request target has a query, require `@query` in the covered components. Answer a request without it with `invalid_input` and `required_input`.
+  - If you keep a replay cache, key it by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, with `nonce` and `@query` empty when absent.
+  - MUST NOT require `nonce`.
 
 ## Pending requests
 

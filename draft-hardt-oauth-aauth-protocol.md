@@ -2277,6 +2277,8 @@ The signature MUST cover the following derived components and header fields:
 - `@path`: The request path ([@!RFC9421], Section 2.2.6)
 - `signature-key`: The Signature-Key header value
 
+When the request target has a query, the signature MUST also cover `@query` ([@!RFC9421], Section 2.2.7).
+
 On a request carrying a body to a PS or AS endpoint, to a resource's authorization endpoint (#authorization-endpoint-request), or to any revocation endpoint (#token-revocation), the signature MUST additionally cover:
 
 - `content-digest`: The Content-Digest header value ([@!RFC9530])
@@ -2298,9 +2300,10 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYWdlbnQrand0Iiwi
 
 #### Signature Parameters
 
-The `Signature-Input` header ([@!RFC9421], Section 4.1) MUST include:
+The `Signature-Input` header ([@!RFC9421], Section 4.1) carries these signature parameters ([@!RFC9421], Section 2.3):
 
-- `created`: Signature creation timestamp as an Integer (Unix time). The agent MUST set this to the current time.
+- `created` (REQUIRED): Signature creation timestamp as an Integer (Unix time). The agent MUST set this to the current time.
+- `nonce` (OPTIONAL): A random value. An agent SHOULD include `nonce` when it sends more than one request with the same `@method`, `@authority`, `@path`, and `@query` within one second. A `nonce` MUST NOT repeat for the same signing key within the signature validity window. Verifiers MUST NOT require `nonce`.
 
 Agents MUST NOT include the `alg` signature parameter, and verifiers MUST ignore it if present, per [@!RFC9421], Section 3.3.7; the algorithm is determined from the key (#signature-algorithms).
 
@@ -2338,7 +2341,7 @@ A resource that also serves clients outside AAuth MAY accept further schemes and
 
 The `created` parameter is the primary replay defense: a captured signature becomes unusable once the validity window closes. `expires` is OPTIONAL; servers MUST honor it when present and MUST reject requests where `expires` is in the past.
 
-Within the validity window, a verifier MAY maintain a short-lived cache keyed by `(signing-key-thumbprint, created, @method, @authority, @path)` for the duration of the window, rejecting duplicate tuples. PSes and ASes are NOT required to maintain replay caches for resource tokens (#resource-tokens), which are consumed in a single token request. This profile defines no nonce mechanism.
+Within the validity window, a verifier MAY maintain a short-lived cache keyed by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, where `nonce` and `@query` are empty when absent, rejecting duplicate tuples. PSes and ASes are NOT required to maintain replay caches for resource tokens (#resource-tokens), which are consumed in a single token request.
 
 A verifier that first sees a signed artifact after a delay, such as a batch pipeline or store-and-forward, uses the signed `created` as the signing-time anchor: it verifies that the presented token was valid at `created`, and applies its own policy for how much `created`-to-verification skew it accepts. A replay cache at such a verifier MUST span the skew it accepts.
 
@@ -3285,6 +3288,7 @@ The following implementations are known:
   - Revocation Cascade: revoking a parent agent's agent token revokes the person tokens and auth tokens the PS issued in the parent's parent-mediated requests, although they are bound to sub-agent keys. Issue #233.
   - A sub-agent's key MUST differ from its parent's: the agent provider does not issue a sub-agent token with the parent's key, and the PS rejects with `invalid_subagent_token` a `subagent_token` whose `cnf.jwk` is the signing key. Issue #234.
   - Revocation Cascade: for every mission termination reason, not only `revoked`, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission and terminate what it federated. `revoked` is a reason, not a state. Issue #238.
+  - A request whose target has a query MUST cover `@query`. Added the OPTIONAL `nonce` signature parameter. The replay cache key adds `nonce` and `@query`. Issue #222.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.
@@ -3604,7 +3608,7 @@ AAuth diverges from RFC 9728 on two points. It uses `issuer` as the primary iden
 
 ### Why These Covered Components {#why-covered-components}
 
-The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. `@method` prevents a captured signature from being replayed with a different method; `@authority` prevents cross-host replay; `@path` binds it to the endpoint; `signature-key` prevents key substitution.
+The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. `@method` prevents a captured signature from being replayed with a different method; `@authority` prevents cross-host replay; `@path` binds it to the endpoint; `signature-key` prevents key substitution. `@path` excludes the query, so `@query` is mandated when there is one: it binds the query, and it keeps requests that differ only in their query apart in the replay cache (#freshness-and-replay).
 
 `content-digest` and `content-type` are mandated at PS and AS endpoints because their request bodies carry members that decide what is authorized (`justification`, `mission_s256`, `resource`, the mission proposal itself), and every such endpoint takes a JSON body of known shape, so a digest costs the sender nothing. Resources serve arbitrary APIs, including bodyless requests and streamed uploads, so they declare what they need through `additional_signature_components` instead. A resource's authorization endpoint and revocation endpoint are the exceptions because this document defines them, not the resource's API: the authorization endpoint's body carries `scope` and `account`, which decide what is authorized, and the revocation endpoint's body selects a token and adds to retained state.
 
