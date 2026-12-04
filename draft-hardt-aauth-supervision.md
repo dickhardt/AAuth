@@ -715,7 +715,7 @@ This specification registers the following well-known URI per [@!RFC8615]:
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-There are no known implementations of this specification at the time of writing.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -732,6 +732,7 @@ There are no known implementations of this specification at the time of writing.
   - An `auth_token` `allow` MAY carry `budget`, a budget object no larger than the resource token's, which the PS applies to the auth token as it applies a narrowed `scope`. A `deny` MAY carry `suggested_budget` as AAuth Budgets defines it. `auth_token.issued` carries the `budget` granted. Issue #259.
   - Signed Decisions: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
   - A `deny` becomes the AAuth Protocol's `403` `denied` for a mission proposal, update, or completion and for a person token or auth token request, with the `reason` as the error's `detail`. A `deny` for an update leaves the mission active.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 # Acknowledgments
 
