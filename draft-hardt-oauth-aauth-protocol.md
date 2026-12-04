@@ -701,7 +701,7 @@ AAuth-Requirement: requirement=auth-token; resource-token="eyJ..."
 }
 ```
 
-The agent obtains an auth token exactly as in the `401` case, then polls the pending URL with signed `GET` requests, presenting the auth token via `Signature-Key` once it holds one. The resource executes the held invocation on the first poll that presents a valid auth token and answers with the invocation's response.
+The agent obtains an auth token exactly as in the `401` case, then polls the pending URL with signed `GET` requests, presenting the auth token via `Signature-Key` once it holds one. The resource executes the held invocation on the first poll that presents a valid auth token and answers with the invocation's response. An invocation whose response is a `202` without `Location` has completed: that response is its result, and it ends polling (#pending-response).
 
 Completion consumes the pending record. The resource MUST retain the record, with the invocation's result, at least until the auth token's `exp`, and MUST answer a repeated presentation of the same auth token at the pending URL from that result rather than executing again: a response can be lost in transit, and the agent cannot otherwise tell "not executed" from "executed, response lost". The record is keyed by the auth token's `jti`. If the resource token expires before the agent obtains an auth token, the resource MAY include a fresh one in the `AAuth-Requirement` header of a later poll response.
 
@@ -2476,7 +2476,7 @@ The agent directs the user itself when it has no PS, or when the PS returns `int
 - **Browser redirect**: The agent opens the URL in the user's browser.
 - **Display code**: The agent displays the `url` and `code` for the user to enter manually. The agent MAY also render the constructed URL as a QR code.
 
-After directing the user, the agent polls the `Location` URL with GET requests, respecting the `Retry-After` interval. A `202` response means the request is still pending. A non-`202` response is terminal: `200` indicates success, `403` denial, and `408` timeout.
+After directing the user, the agent polls the `Location` URL with GET requests, respecting the `Retry-After` interval. A `202` with `Location` means the request is still pending (#pending-response). Any other response is terminal: `200` indicates success, `403` denial, and `408` timeout.
 
 ~~~ ascii-art
 Agent                        User                         Server
@@ -2560,7 +2560,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 }
 ```
 
-### Pending Response
+### Pending Response {#pending-response}
 
 When the server cannot resolve the request within the wait period:
 
@@ -2583,6 +2583,8 @@ Headers:
 - `Cache-Control: no-store` (REQUIRED).
 - `AAuth-Requirement` (OPTIONAL): Present when user interaction or approval is required (#requirement-responses).
 
+A `202` without `Location` is not a pending response. It is the response to the request, such as a held invocation's result (#deferred-auth-token), and ends polling.
+
 Body fields:
 
 - `status` (REQUIRED): `"pending"` while the request is waiting. `"interacting"` when the user has arrived at the interaction endpoint. Agents MUST treat unrecognized `status` values as `"pending"` and continue polling.
@@ -2597,13 +2599,14 @@ The agent MUST respect `Retry-After` values. If a `Retry-After` header is not pr
 
 ### Deferred Response State Machine
 
-The following state machine applies to any AAuth endpoint that returns `202 Accepted`. A non-`202` response terminates polling.
+The following state machine applies to any AAuth endpoint that returns `202 Accepted`. A non-`202` response, or a `202` without `Location` (#pending-response), terminates polling.
 
 ```
 Initial request (with Prefer: wait=N)
     |
     +-- 200 --> done — process response body
     +-- 202 --> note Location URL, check requirement/code
+    |           (no Location: done — response is the result)
     +-- 400 --> invalid request — check error field, fix and retry
     +-- 401 --> invalid signature — check credentials;
     |           obtain auth token if resource challenge
@@ -2619,6 +2622,7 @@ Initial request (with Prefer: wait=N)
                +-- 200 --> done — process response body
                +-- 202 --> continue polling (check status/clarification)
                |           status=interacting → stop prompting user
+               |           no Location: done — response is the result
                +-- 403 --> denied or abandoned — surface to user
                +-- 408 --> expired — MAY initiate a fresh request
                +-- 410 --> gone — MUST NOT retry
@@ -3273,6 +3277,7 @@ The following implementations are known:
   - Removed JWT Type Registrations. Issue #214.
   - The introduction, the agent provider rationale, and the resource adoption path agree with the normative text. Issues #208, #212, #241.
   - `denied` (403) is a token endpoint and mission endpoint error for an immediate refusal on policy, including a token request signed by a sub-agent, and the PS relays an AS's `denied`. At a mission's URL, `denied` leaves the mission active. The deferred response state machine has a `403` branch for the initial request. Issues #229, #235, #236.
+  - A `202` without `Location` is not a pending response: it is the response to the request, such as a held invocation's result, and ends polling. Issue #231.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.

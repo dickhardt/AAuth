@@ -46,6 +46,7 @@ A resource that uses only agent identity access or resource-managed access needs
 ## Pending requests
 
 - [ ] **RS-9 Require the same credential on polls.** A poll of your pending URL is signed under the same agent identity, and presents the same type of credential, as the request that received the `202`: the agent token, person token, or auth token it carried. On a deferred `requirement=auth-token`, the poll presents the auth token instead, as before. (Pending URL Security, Deferred Delivery)
+- [ ] **RS-13 Send a held invocation's `202` result as it is.** When the invocation you hold under deferred delivery answers `202` without `Location`, return it on the poll. The agent reads a `202` without `Location` as the result and stops polling. Every pending `202` you send carries `Location`, as before. (Pending Response, Deferred Delivery)
 
 ## Interactions you host
 

@@ -42,6 +42,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - At the PS, that is your agent token. At a resource, it is the type of token you presented on the request that received the `202`.
   - One exception stands: on a deferred `requirement=auth-token`, poll with the auth token once you hold it.
   - -11 said only that the server verifies your identity on every poll.
+- [ ] **AG-11 Treat a `202` without `Location` as the result.** It is not a pending response. On a poll, it is the held invocation's result: stop polling and process it. A `202` with `Location` is still pending. -11 said only that a non-`202` ends polling, so a bare `202` result could not be told from pending. (Pending Response, Deferred Response State Machine, Deferred Delivery)
 
 ## Agent: sub-agents
 
