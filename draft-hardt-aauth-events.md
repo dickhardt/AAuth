@@ -691,7 +691,7 @@ This specification registers the following claims in the IANA "JSON Web Token Cl
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-TBD
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -704,6 +704,7 @@ TBD
   - Subscribe tokens SHOULD NOT outlive the agent token the AP issued for the same key. Issue #269.
   - The subscribe token security scheme is required only of a resource that publishes an AsyncAPI document and offers a subscription that requires only a subscribe token. Issue #270.
   - An operation's `security` references the scheme with a Reference Object, the AsyncAPI 3.0.0 form. The resource's operations are `send`, since AsyncAPI states `action` from the perspective of the application the document describes. Issues #271, #246.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 - draft-hardt-aauth-events-00
   - The event token carries `body_s256`, the SHA-256 hash of the delivery body, REQUIRED when there is a body. The AP delivers the body unchanged, and the agent verifies it before acting, since it cannot verify the resource's HTTP signature. The subscribe token carries a REQUIRED `jti`. An event token whose `aud` does not name the subscribing agent is answered `401` with `Signature-Error: error=invalid_jwt`. A resource applies egress admission before fetching the AP's metadata or posting to its `event_endpoint`. Privacy Considerations state that subscribing discloses the agent identifier and AP to the resource, which departs from the protocol, and that delivery shows the AP which resources its agents subscribe at. Protected subscriptions require a person token or auth token because they bind to a person. Dropped the JWT type table: IANA has no such registry, and the media type registrations carry the `typ` values.
