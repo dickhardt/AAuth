@@ -1130,7 +1130,7 @@ Metered inference is the initiating use case for this extension and has a proper
 
 **A TPX provider adds agent support without touching its meter.** A TPX [@?TPX] provider already prices per token, reports cost in each response's `usage`, and enforces a person-granted budget as a hard cap — for human-driven apps holding OAuth grants. Serving agents means accepting AAuth auth tokens carrying `budget` beside those grants: two authorization envelopes over one metering core. Deployed this way, this extension is the AAuth binding of TPX.
 
-Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors (#implementation-status).
+Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors.
 
 # Security Considerations {#security-considerations}
 
@@ -1204,17 +1204,7 @@ This document deliberately establishes no registry of unit values. Units are dec
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in [@RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-## Implementations in Progress {#implementations-in-progress}
-
-**tokenpony** (Infinite Logic PBC) meters LLM inference and implements TPX [@?TPX], an OAuth 2.0 profile carrying the same grant for human-driven apps. That deployment is live, and this extension is being added over the same metering core, with AuthGravity as the person server and Harness News as the agent, in four-party access. TPX is a complete deployment on its own: it needs no person server and nothing from this document, and the two specifications share no wire surface — one meter, two independent authorization envelopes.
-
-**Regent Protocol** is in production at get4agent.com (marketplace resource and provisioning server): allocations, refusals with `required`, the streaming cost-omitted mode, the usage endpoint, and sub-agent delegation. Its open-source resource/PS middleware `regent-httpsig` (Python, Apache-2.0) publishes test vectors.
-
-**The editor** is implementing this extension in several services.
-
-Implementation reports and test vectors are expected from these efforts and will be recorded here.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -1225,6 +1215,7 @@ Implementation reports and test vectors are expected from these efforts and will
   - The Budget Object: a recipient MUST ignore members of a budget object it does not recognize. Issue #286.
   - Calendar Counters: `all_time` is REQUIRED unless it exceeds the 15-digit bound of Range Limits; when it is omitted, the other counters are still reported. Issue #287.
   - The Signed Response: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository, in place of the implementations in progress. Issue #265.
 
 - draft-hardt-aauth-budgets-00
   - Initial submission, written against draft-hardt-oauth-aauth-protocol-11.
