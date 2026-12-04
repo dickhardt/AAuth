@@ -35,6 +35,7 @@ Each item is a checklist entry. It has an ID (for example `PS-3`), states what t
 - **Metadata.** Readers ignore unrecognized members. Every `_endpoint` member is `https` with no query or fragment.
 - **OpenID Federation.** A deployment MAY bind its metadata and JWKS to an OpenID Federation Trust Chain.
 - **Companion schemes.** The server `jwks_uri` rule covers the requests the protocol defines. AAuth Events uses `self-jwt` at the `event_endpoint`.
+- **Mission termination cascade.** For every termination reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission.
 - **Distinct sub-agent keys.** An AP does not issue a sub-agent token with the parent's key. The PS rejects a `subagent_token` whose `cnf.jwk` is the signing key with `invalid_subagent_token`.
 - **Parent agent token revocation.** It also revokes the tokens the PS issued in the parent's parent-mediated requests.
 - **`202` without `Location`.** It is not a pending response. It is the result, such as a held invocation's, and ends polling.
