@@ -72,3 +72,4 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -12: that rule covers the requests the protocol defines. A companion specification MAY define the scheme for its own requests, and AAuth Events uses `self-jwt` for event delivery.
   - Step 4's "scheme this profile does not use" applies at the protocol's endpoints, not at `event_endpoint`.
 - [ ] **AP-4 (optional) Bind your metadata to a Trust Chain.** You MAY bind `aauth-agent.json` and your JWKS to an OpenID Federation Trust Chain per OpenID Federation Well-Known Binding 1.0. (Metadata Documents)
+- [ ] **AP-5 Refuse a sub-agent key equal to the parent's.** MUST NOT issue a sub-agent token whose `cnf.jwk` has the same JWK Thumbprint as the parent's current signing key. A parent supplies the sub-agent's public key, and could submit its own by mistake. -11 had no such check. (Sub-Agent Identity)

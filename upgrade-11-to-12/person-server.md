@@ -37,6 +37,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -11: the cascade covered tokens issued to the revoked agent's `sub`. It did not say whether tokens the parent requested for a sub-agent count.
   - -12: when an AP revokes a parent's agent token, also revoke the person tokens and auth tokens you issued in parent-mediated requests the parent made, though they are bound to the sub-agents' keys. In four-party, revoke the person token at the AS, as for the parent's own.
   - Record the parent's `sub` with each token you issue in a parent-mediated request, as well as the sub-agent's.
+- [ ] **PS-17 Reject a `subagent_token` that carries the parent's key.** At the person token endpoint and the auth token endpoint, reject with `invalid_subagent_token` a `subagent_token` whose `cnf.jwk` has the same JWK Thumbprint as the key that signed the request. -11 had no such check. (Sub-Agent Identity, Parent-Mediated Authorization)
 
 ## Interaction
 
@@ -81,6 +82,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 Token endpoint (Token Endpoint Error Codes):
 
 - **Add:** `denied` (403), for a refusal on policy and for a request signed by a sub-agent (PS-15).
+- **Widened:** `invalid_subagent_token` covers a `subagent_token` whose `cnf.jwk` is the signing key (PS-17).
 
 - **Relay:** an AS may now answer `invalid_agent_token` or `expired_agent_token` for the `agent_token` you sent. Relay them like any AS terminal error. They are never your own codes: an agent token in `Signature-Key` that fails is `401` with `Signature-Error`.
 
