@@ -42,3 +42,4 @@ Each item is a checklist entry. It has an ID (for example `PS-3`), states what t
 - **Parent agent token revocation.** It also revokes the tokens the PS issued in the parent's parent-mediated requests.
 - **`202` without `Location`.** It is not a pending response. It is the result, such as a held invocation's, and ends polling.
 - **`denied` at once.** The PS, the AS, and the mission endpoint answer `403` `denied` for an immediate refusal on policy, and the PS for a request signed by a sub-agent. At a mission's URL it leaves the mission active.
+- **Mission nondisclosure everywhere.** Every PS endpoint that accepts a mission checks ownership first, and answers a non-owner `404` `mission_not_found`, never `mission_terminated`. Call chaining is exempt.

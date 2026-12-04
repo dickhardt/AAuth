@@ -75,6 +75,12 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -12: for every termination reason, such as `completed`, `superseded`, or `administrative`, SHOULD revoke the person tokens and auth tokens you issued under the mission, and terminate what you federated by revoking the person token at the AS.
   - Only tokens carrying that mission's `s256` are affected. Tokens under a mission past `expires_at` have already expired.
   - Record the `mission_s256` of each token you issue, so the cascade can find them.
+- [ ] **PS-20 Check mission ownership before status at every endpoint.** (Mission Status Errors, Mission Endpoint Errors, Resource Token Verification)
+  - -11: the nondisclosure rule was stated at the mission endpoint only. Other endpoints that accept `mission_s256` answered `mission_terminated` for an inactive mission and set no order of checks.
+  - -12: at the person token, auth token, interaction, permission, and audit endpoints, first verify that the mission exists and the signing agent owns it (the parent, in a parent-mediated request). Otherwise answer `404` `mission_not_found`, the same in status, error, body, headers, and observable timing whether the mission is unknown or another agent's. Only then answer `403` `mission_terminated` for an inactive mission.
+  - At the auth token endpoint the mission is the resource token's `mission_s256`.
+  - Don't record an audit record, or anything else, in the log of a mission the agent does not own.
+  - Call chaining is exempt from the ownership check: the mission comes from the `upstream_token`. Still check that it is active.
 
 ## Refusals
 
@@ -91,6 +97,7 @@ Token endpoint (Token Endpoint Error Codes):
 
 - **Add:** `denied` (403), for a refusal on policy and for a request signed by a sub-agent (PS-15).
 - **Widened:** `invalid_subagent_token` covers a `subagent_token` whose `cnf.jwk` is the signing key (PS-17).
+- **Add:** `mission_not_found` (404) and `mission_terminated` (403), at your token endpoints (PS-20).
 
 - **Relay:** an AS may now answer `invalid_agent_token` or `expired_agent_token` for the `agent_token` you sent. Relay them like any AS terminal error. They are never your own codes: an agent token in `Signature-Key` that fails is `401` with `Signature-Error`.
 

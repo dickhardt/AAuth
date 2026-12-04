@@ -826,7 +826,7 @@ Verify the resource token per (#common-verification), with `typ` `aa-resource+jw
 1. Verify `aud` matches the recipient's own identifier (the PS in three-party, or the AS in four-party).
 2. Verify `agent_jkt` matches the JWK Thumbprint of the key used to sign the HTTP request. For a parent-mediated sub-agent authorization (#sub-agents), verify it against the `subagent_token`'s `cnf.jwk` instead, since the parent signs the request.
 3. Verify the `presented_token` from the token request (#ps-token-endpoint) and (#ps-to-as-token-request) by its `typ`: a person token (`aa-person+jwt`) per (#person-token-verification) or an auth token (`aa-auth+jwt`) per (#auth-token-verification), with two substitutions: `aud` MUST equal the resource token's `iss` rather than the verifier's own identifier, and `cnf.jwk` MUST match the resource token's `agent_jkt` rather than the key that signed the request. The resource's record check on `sub` does not apply. A token that fails is rejected with `invalid_presented_token`, or `expired_presented_token` when only `exp` fails. Then verify that the presented token's `jti` equals `presented_jti`, that its `iss` (person token) or `ps` (auth token) equals the resource token's `ps`, and that its `sub`, `mission_s256`, and `tenant` match the resource token's exactly, rejecting the resource token with `invalid_resource_token` on any mismatch or omission. A mismatch against a token that verifies is evidence of tampering and SHOULD be surfaced to operators. A PS MUST verify that `ps` names itself; an AS MUST verify that `ps` names the PS that sent the token request.
-4. If `mission_s256` is present, a PS MUST verify the mission is active and that the current time precedes its `expires_at` where one is set.
+4. If `mission_s256` is present, a PS MUST verify that the mission belongs to the agent that signed the request, and then that it is active and that the current time precedes its `expires_at` where one is set, per (#mission-status-errors). In call chaining the ownership check does not apply.
 
 ### Resource Challenge Verification
 
@@ -868,7 +868,7 @@ The agent MUST make a signed POST with an HTTP Sig (#http-message-signatures-pro
 **Request parameters:**
 
 - `resource` (REQUIRED): The HTTPS URL of the resource the person token is for, conforming to the server identifier requirements (#server-identifiers). Becomes the `aud` of the issued token. The PS MUST validate it against those requirements.
-- `mission_s256` (OPTIONAL): The mission the agent is operating under (#missions). The PS MUST verify the mission exists, is active, and belongs to this agent, and MUST reject the request otherwise. When present, the PS includes it in the issued token. Not sent with `upstream_token`, which carries the mission itself.
+- `mission_s256` (OPTIONAL): The mission the agent is operating under (#missions). The PS MUST verify that the mission exists and belongs to this agent, and then that it is active, per (#mission-status-errors). When present, the PS includes it in the issued token. Not sent with `upstream_token`, which carries the mission itself.
 - `subagent_token` (OPTIONAL): A sub-agent's agent token, present when a parent agent obtains a person token on behalf of one of its sub-agents (#sub-agents). The PS verifies it per (#agent-token-verification) without step 1, because the parent signs the request, and checks that its `parent_agent` names the signing agent, its `iss` is the signing agent's, and its `cnf.jwk` is not the signing key (#sub-agent-identity), as for an auth token request (#parent-mediated-authorization). The issued token's `cnf` is the sub-agent's key.
 - `upstream_token` (OPTIONAL): The person token or auth token the calling agent presented to the requester, present when a resource acting as an agent needs a person token for a downstream resource (#call-chaining). The PS MUST verify it per (#upstream-token-verification).
 
@@ -898,7 +898,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 
 The PS MAY require user interaction before issuing and return a `202 Accepted` deferred response with `requirement=interaction` (#interaction-required). Because a resource MAY serve requests on identity alone, the question put to the person is whether this agent may act at the resource as them, not merely whether it may name them. A PS SHOULD fetch the resource's metadata (#resource-metadata) before issuing for a resource the person has not used, and present its `name`, `description`, and `access_mode`.
 
-Errors use the token endpoint error codes (#token-endpoint-error-codes); `invalid_request` covers a missing or malformed `resource` or `mission_s256`, and `denied` a refusal on policy.
+Errors use the token endpoint error codes (#token-endpoint-error-codes); `invalid_request` covers a missing or malformed `resource` or `mission_s256`, `mission_not_found` and `mission_terminated` a mission that fails the checks of (#mission-status-errors), and `denied` a refusal on policy.
 
 **Which person.** Without `upstream_token` the PS issues for the person bound to the requesting agent (#agent-person-binding). With it, the PS issues for the person the upstream token was issued for. The upstream token MUST name this PS (as `iss` in a person token, as `ps` in an auth token), and its `sub` is the directed identifier this PS minted for that person at the upstream token's `aud` (#directed-identifiers). The PS resolves the person from its own record for that resource and `sub`; a PS that holds no such record MUST reject the request. When the upstream token carries `mission_s256`, the PS evaluates the request against that mission (#call-chaining) and copies `mission_s256` into the person token it issues, so the mission's `expires_at` and termination reach the chain. The intermediary does not send `mission_s256` of its own.
 
@@ -1243,7 +1243,7 @@ Content-Type: application/json
 }
 ```
 
-If the mission is no longer active, the PS returns a mission status error (#mission-status-errors). The PS SHOULD record all interaction requests and responses; within a mission it records them in the mission log.
+When `mission_s256` is present, the PS checks it per (#mission-status-errors) before relaying anything. The PS SHOULD record all interaction requests and responses; within a mission it records them in the mission log.
 
 ### Interaction Endpoint Errors {#interaction-endpoint-errors}
 
@@ -1303,7 +1303,7 @@ The `permission` field is one of:
 - `granted`: The agent MAY proceed with the action.
 - `denied`: The agent MUST NOT proceed. The response MAY include a `reason` field with a Markdown string.
 
-If the PS requires user input, it returns a deferred response (#deferred-responses) and the agent polls until a final response. If the mission is no longer active, the PS returns a mission status error (#mission-status-errors). The PS SHOULD record all permission requests and responses; within a mission it records them in the mission log.
+If the PS requires user input, it returns a deferred response (#deferred-responses) and the agent polls until a final response. When `mission_s256` is present, the PS checks it per (#mission-status-errors) before evaluating the request. The PS SHOULD record all permission requests and responses; within a mission it records them in the mission log.
 
 ## Audit Endpoint {#audit-endpoint}
 
@@ -1349,7 +1349,7 @@ The PS returns `201 Created` to acknowledge the record:
 HTTP/1.1 201 Created
 ```
 
-The audit endpoint is fire-and-forget; the agent SHOULD NOT block on the response. The PS records the entry in the mission log and MAY use audit records to detect anomalous behavior, alert the user, or revoke the mission. If the mission is no longer active, the PS returns a mission status error (#mission-status-errors).
+The audit endpoint is fire-and-forget; the agent SHOULD NOT block on the response. The PS checks `mission_s256` per (#mission-status-errors) before recording anything, so a record from an agent that does not own the mission never reaches its log. It records the entry in the mission log and MAY use audit records to detect anomalous behavior, alert the user, or revoke the mission.
 
 ## Re-authorization {#re-authorization}
 
@@ -1620,7 +1620,13 @@ A PS SHOULD rate-limit and security-log repeated failures, and SHOULD NOT retain
 
 ## Mission Status Errors {#mission-status-errors}
 
-When an agent makes a request to any PS endpoint with a `mission_s256` parameter referencing a mission that is no longer active, the PS MUST return an error:
+These rules apply at every PS endpoint that accepts a mission: the person token endpoint (#person-token-endpoint), the auth token endpoint, where the mission is the resource token's `mission_s256` (#resource-token-verification), the interaction (#interaction-endpoint), permission (#permission-endpoint), and audit (#audit-endpoint) endpoints, and a mission's own URL (#mission-endpoint-errors).
+
+The PS MUST first verify that the mission exists and that the agent that signed the request owns it. In a parent-mediated request that agent is the parent (#parent-mediated-authorization). If either check fails, the PS MUST return `mission_not_found`, and MUST make the two cases indistinguishable as at the mission endpoint: the same status, error, body, header set, and observably equivalent timing (#mission-endpoint-errors). Only then does the PS check that the mission is active. A non-owner therefore receives `mission_not_found` and never `mission_terminated`.
+
+Call chaining is exempt from the ownership check. There the mission comes from the `upstream_token` (#call-chaining), and the intermediary sends no `mission_s256` of its own. The PS still checks that the mission is active.
+
+When the mission is no longer active, the PS MUST return `mission_terminated`:
 
 ```http
 HTTP/1.1 403 Forbidden
@@ -1633,9 +1639,10 @@ Content-Type: application/problem+json
 }
 ```
 
-| Error | Mission Status | Meaning |
-|-------|---------------|---------|
-| `mission_terminated` | `terminated` | The mission is permanently ended. The agent MUST stop acting on this mission. |
+| Error | Status | Meaning |
+|-------|--------|---------|
+| `mission_not_found` | 404 | No such mission, or the requesting agent does not own it |
+| `mission_terminated` | 403 | The mission is permanently ended, and `mission_status` is `terminated`. The agent MUST stop acting on this mission. |
 
 `termination_reason` is OPTIONAL and carries a value from (#mission-management). It is one error rather than one per reason because the reason set is open: an agent keys its behaviour on `mission_terminated` and reads the reason for context — `expired` invites proposing a new mission, `revoked` does not.
 
@@ -2632,6 +2639,7 @@ Initial request (with Prefer: wait=N)
     +-- 402 --> payment required (settle payment, poll Location)
     +-- 403 --> refused — check error field (denied,
     |           user_unreachable, mission_terminated)
+    +-- 404 --> mission_not_found — stop using that mission_s256
     +-- 500 --> server error — start over
     +-- 502 --> as_unreachable — fresh resource token, retry after backoff
     +-- 503 --> back off per Retry-After, retry
@@ -2689,6 +2697,8 @@ Other RFC 9457 members (`type`, `title`, `status`, `instance`) MAY be present wi
 | `clock_skew` | 400 | A token carried as a request parameter has an `iat` further ahead of the verifier's clock than the signature validity window (#common-verification). A fresh token from the same issuer carries the same skew, so the agent does not refresh; it MAY present the same token again once its `iat` is within the window, using the response's `Date` header to judge, or surfaces the error. |
 | `denied` | 403 | Terminal. The PS or the AS refuses the request on policy, or the PS rejects a token request signed by a sub-agent (#single-level-depth). A PS relays an AS's `denied` (#auth-token-delivery). |
 | `user_unreachable` | 403 | Terminal. The PS has no channel to reach the user and the agent did not declare the `interaction` capability. |
+| `mission_not_found` | 404 | PS token endpoints only. The mission named by `mission_s256`, or by the resource token's `mission_s256`, does not exist or the requesting agent does not own it (#mission-status-errors) |
+| `mission_terminated` | 403 | PS token endpoints only. The mission is no longer active (#mission-status-errors) |
 | `as_unreachable` | 502 | PS token endpoint only. The PS could not obtain an auth token from the access server named by the resource token's `aud`: connection failure, timeout, a malformed response, or an auth token that fails delivery verification (#auth-token-delivery). The agent MAY retry with a fresh resource token after a backoff. Distinct from an AS denial, which the PS relays. |
 | `server_error` | 500 | Internal error |
 
@@ -3302,6 +3312,7 @@ The following implementations are known:
   - Revocation Cascade: for every mission termination reason, not only `revoked`, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission and terminate what it federated. `revoked` is a reason, not a state. Issue #238.
   - A request whose target has a query MUST cover `@query`. Added the OPTIONAL `nonce` signature parameter. The replay cache key adds `nonce` and `@query`. Issue #222.
   - `requirement=agent-token` takes an OPTIONAL `agent-claims` parameter naming claims the agent token must carry. Issue #145.
+  - Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives `mission_not_found`, never `mission_terminated`. `mission_not_found` and `mission_terminated` are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.

@@ -70,6 +70,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -12: the PS answers `403` `denied` at once when it, or an AS it federates with, refuses on policy. Treat it as terminal for that request and surface it, as on a poll.
   - At a mission's URL, `denied` for an update or a completion leaves the mission active. Keep working on the mission. Only `mission_terminated` tells you to stop.
   - A sub-agent that calls the PS itself gets `denied`. Its parent makes the request (Parent-Mediated Authorization).
+- [ ] **AG-14 Handle `mission_not_found` at every PS endpoint.** The person token, auth token, interaction, permission, and audit endpoints answer `404` `mission_not_found` when the mission is unknown or not yours, before any `mission_terminated`. -11 defined it at the mission endpoint only. Stop using that `mission_s256`. (Mission Status Errors, Deferred Response State Machine)
 
 ## Agent provider
 
