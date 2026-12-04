@@ -282,7 +282,7 @@ An SS answers a supervision request in one of four ways. Three are decisions: th
 A decision is a `200 OK` whose body is a JSON object with a `decision` member of:
 
 - `allow`: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a `scope` narrower than requested, a `budget` no larger than the resource offered (#ss-auth-token), an `exp` earlier than the PS would otherwise issue, or for a mission proposal the refined mission (#ss-mission-proposal).
-- `deny`: The PS refuses the act. The decision MAY carry a `reason`, a Markdown string, which the PS passes to the agent where the protocol gives the agent a reason, and for an auth token a `suggested_budget` (#ss-auth-token).
+- `deny`: The PS refuses the act. Except at the permission endpoint, it answers the agent `403` with `denied` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a `reason`, a Markdown string. The PS passes it to the agent as the `detail` of the `denied` error body ([@!I-D.hardt-oauth-aauth-protocol], Error Response Format), or as the `reason` of a `permission: denied` response (#ss-permission). For an auth token the decision MAY also carry a `suggested_budget` (#ss-auth-token).
 - `ask`: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a `summary`, a Markdown string the PS presents alongside the request; MAY carry a `recommendation` of `allow` or `deny`; for a mission proposal MAY carry a `proposed` refinement the PS presents for the person to confirm or edit (#ss-mission-proposal); and MAY carry `apply_options`, the reaches the SS offers the person for their answer (#apply). The PS reports what the person decided in a `decision.resolved` event (#event-decision-resolved).
 
 ```http
@@ -441,7 +441,7 @@ The PS assembles the mission blob from these, computes `s256`, issues the person
 
 An `ask` MAY carry the same members under `proposed`. The PS presents them to the person as the supervisor's proposed refinement, the person confirms or edits them, and the PS builds the blob from what the person approved.
 
-A `deny` ends the proposal. The PS returns the denial to the agent with the `reason`, if any.
+A `deny` ends the proposal. The PS answers the agent `403` with `denied`, carrying the `reason`, if any, as `detail`.
 
 ## Approved
 
@@ -467,11 +467,11 @@ The SS answers `201 Created`. From here the SS has the exact bytes every later `
 
 ## Update
 
-The PS forwards the agent's update to `{mission_endpoint}/{mission_s256}` with `action: update` and the agent's `description`. The SS answers with a decision. On `allow`, the PS accepts the update, appends it to the mission log, and returns its `s256` to the agent. On `ask`, the person reviews it at the PS. The decision MAY narrow nothing: an update is accepted or not.
+The PS forwards the agent's update to `{mission_endpoint}/{mission_s256}` with `action: update` and the agent's `description`. The SS answers with a decision. On `allow`, the PS accepts the update, appends it to the mission log, and returns its `s256` to the agent. On `ask`, the person reviews it at the PS. On `deny`, the PS answers the agent `403` with `denied`, and the mission stays active. The decision MAY narrow nothing: an update is accepted or not.
 
 ## Completion
 
-The PS forwards the agent's completion proposal with `action: completion` and the agent's `summary`. On `allow`, the PS terminates the mission with reason `completed` and returns `200 OK` to the agent, and then reports the termination (#ss-mission-terminated). On `ask`, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in `decision.resolved`. On `deny`, the mission stays active and the agent is told.
+The PS forwards the agent's completion proposal with `action: completion` and the agent's `summary`. On `allow`, the PS terminates the mission with reason `completed` and returns `200 OK` to the agent, and then reports the termination (#ss-mission-terminated). On `ask`, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in `decision.resolved`. On `deny`, the mission stays active and the PS answers the agent `403` with `denied`.
 
 ## Terminated {#ss-mission-terminated}
 
@@ -502,7 +502,7 @@ The decision endpoint carries an act under the person's authority, with or witho
 - `upstream_token` (OPTIONAL): Present when the request is part of a call chain, as the agent sent it.
 - `subagent_token` (OPTIONAL): Present when a parent agent requests for a sub-agent, as the agent sent it.
 
-An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` MUST be.
+An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` MUST be. On `deny`, the PS answers the agent's person token request with `denied`.
 
 ## Auth Token {#ss-auth-token}
 
@@ -530,9 +530,9 @@ An `allow` MAY carry `scope`, a scope narrower than the resource token requested
 
 The `budget` member is a budget object ([@?I-D.hardt-aauth-budgets], The Budget Object), and MAY be present only when the resource token carries `budget`. Its `unit` and `decimals` MUST equal those of the resource token's `budget`, and its `amount` MUST NOT exceed the resource token's. The PS applies it as it applies a narrowed `scope`: it issues the auth token with that `budget`, or in four-party access sends it as the `budget` parameter of the PS-to-AS token request ([@?I-D.hardt-aauth-budgets], PS-to-AS Token Request Extensions). An `allow` without `budget` grants the resource token's `budget` unchanged, as an `allow` without `scope` grants the scope requested.
 
-A `deny` MAY carry `suggested_budget` ([@?I-D.hardt-aauth-budgets], Declining with Guidance): a budget object with the `unit` and `decimals` of the resource token's `budget` and the `amount` the SS would currently accept. The PS includes it in the error response it returns to the agent.
+On `deny`, the PS answers the agent's auth token request with `denied`. A `deny` MAY carry `suggested_budget` ([@?I-D.hardt-aauth-budgets], Declining with Guidance): a budget object with the `unit` and `decimals` of the resource token's `budget` and the `amount` the SS would currently accept. The PS includes it in the `denied` error response.
 
-## Permission
+## Permission {#ss-permission}
 
 ```json
 {
@@ -731,6 +731,7 @@ There are no known implementations of this specification at the time of writing.
   - `interaction.requested` is sent for an interaction request of any `type`. Issue #285.
   - An `auth_token` `allow` MAY carry `budget`, a budget object no larger than the resource token's, which the PS applies to the auth token as it applies a narrowed `scope`. A `deny` MAY carry `suggested_budget` as AAuth Budgets defines it. `auth_token.issued` carries the `budget` granted. Issue #259.
   - Signed Decisions: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
+  - A `deny` becomes the AAuth Protocol's `403` `denied` for a mission proposal, update, or completion and for a person token or auth token request, with the `reason` as the error's `detail`. A `deny` for an update leaves the mission active.
 
 # Acknowledgments
 
