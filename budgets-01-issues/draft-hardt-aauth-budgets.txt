@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                        23 November 2026
-Expires: 27 May 2027
+Intended status: Standards Track                         4 December 2026
+Expires: 7 June 2027
 
 
                              AAuth Budgets
@@ -51,7 +51,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 27 May 2027.
+   This Internet-Draft will expire on 7 June 2027.
 
 Copyright Notice
 
@@ -140,7 +140,6 @@ Table of Contents
      21.3.  AAuth Capability Value Registry
      21.4.  No Budget Unit Registry
    22. Implementation Status
-     22.1.  Implementations in Progress
    23. Document History
    24. Acknowledgments
    25. References
@@ -2155,7 +2154,7 @@ Table of Contents
 
    Neither envelope displaces the other.  A person driving an app and an
    agent acting for that person are different situations, and a provider
-   serving both has one meter under two front doors Section 22.
+   serving both has one meter under two front doors.
 
 19.  Security Considerations
 
@@ -2322,34 +2321,11 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   protocol defined by this specification at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-22.1.  Implementations in Progress
-
-   *tokenpony* (Infinite Logic PBC) meters LLM inference and implements
-   TPX [TPX], an OAuth 2.0 profile carrying the same grant for human-
-   driven apps.  That deployment is live, and this extension is being
-   added over the same metering core, with AuthGravity as the person
-   server and Harness News as the agent, in four-party access.  TPX is a
-   complete deployment on its own: it needs no person server and nothing
-   from this document, and the two specifications share no wire surface
-   — one meter, two independent authorization envelopes.
-
-   *Regent Protocol* is in production at get4agent.com (marketplace
-   resource and provisioning server): allocations, refusals with
-   required, the streaming cost-omitted mode, the usage endpoint, and
-   sub-agent delegation.  Its open-source resource/PS middleware regent-
-   httpsig (Python, Apache-2.0) publishes test vectors.
-
-   *The editor* is implementing this extension in several services.
-
-   Implementation reports and test vectors are expected from these
-   efforts and will be recorded here.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 23.  Document History
 
@@ -2369,6 +2345,9 @@ Table of Contents
       -  The Signed Response: the signature covers signature-key, as
          HTTP Signature Keys requires of a signed response that carries
          Signature-Key.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository, in place of the
+         implementations in progress.  Issue #265.
 
    *  draft-hardt-aauth-budgets-00
 
@@ -2455,11 +2434,6 @@ Table of Contents
 
    [ODRL]     W3C, "ODRL Vocabulary and Expression 2.2", 2018,
               <https://www.w3.org/TR/odrl-vocab/>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC9396]  Lodderstedt, T., Richer, J., and B. Campbell, "OAuth 2.0
               Rich Authorization Requests", RFC 9396,
