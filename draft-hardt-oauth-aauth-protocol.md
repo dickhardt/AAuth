@@ -3274,14 +3274,7 @@ The `aauth` URI scheme follows the pattern established by the `acct` scheme ([@R
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in [@RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-The following implementations are known:
-
-- **TypeScript** — [github.com/aauth-dev/packages-js](https://github.com/aauth-dev/packages-js). Organization: Hellō. Coverage: agent token issuance, HTTP Message Signatures, resource token exchange, PS token endpoint. Level of maturity: exploratory.
-- **.NET** — [github.com/aauth-dev/dotnet-samples](https://github.com/aauth-dev/dotnet-samples) (NuGet: `AAuth`). Contact: Dasith Wijesiriwardena. Coverage: SDK spanning the access modes, the three-party challenge/exchange flow (autonomous and deferred consent), signature verification middleware, resource and auth token builders, and JWKS/metadata discovery, plus Blazor sample apps. Level of maturity: exploratory.
-- **Python** — [github.com/christian-posta/aauth-full-demo](https://github.com/christian-posta/aauth-full-demo). Contact: Christian Posta. Coverage: agent-to-resource flows with Keycloak as AS. Level of maturity: exploratory.
-- **Java (Keycloak SPI)** — [github.com/christian-posta/keycloak-aauth-extension](https://github.com/christian-posta/keycloak-aauth-extension). Contact: Christian Posta. Coverage: AAuth access server extension for Keycloak 26.2.5. Level of maturity: exploratory.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -3313,6 +3306,7 @@ The following implementations are known:
   - A request whose target has a query MUST cover `@query`. Added the OPTIONAL `nonce` signature parameter. The replay cache key adds `nonce` and `@query`. Issue #222.
   - `requirement=agent-token` takes an OPTIONAL `agent-claims` parameter naming claims the agent token must carry. Issue #145.
   - Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives `mission_not_found`, never `mission_terminated`. `mission_not_found` and `mission_terminated` are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.
