@@ -19,17 +19,17 @@
 <!-- Generator version information:
   xml2rfc 3.35.0
     Python 3.14.10
-    ConfigArgParse 1.10.1
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.14.7
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.9.4
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-hardt-oauth-aauth-protocol.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1045,11 +1045,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">AAuth-Protocol</td>
-<td class="right">November 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Hardt</td>
-<td class="center">Expires 24 May 2027</td>
+<td class="center">Expires 7 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-hardt-oauth-aauth-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-11-20" class="published">20 November 2026</time>
+<time datetime="2026-12-04" class="published">4 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-05-24">24 May 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1110,7 +1110,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 24 May 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2770,15 +2770,29 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
         <h3 id="name-agent-token-required">
 <a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-agent-token-required" class="section-name selfRef">Agent Token Required</a>
         </h3>
-<p id="section-6.1-1">A resource that decides on the agent's identity alone answers a request that did not present an AAuth agent token with <code>401</code> and <code>requirement=agent-token</code>:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
+<p id="section-6.1-1">A resource that decides on the agent's identity alone answers a request that did not present an AAuth agent token, or presented one that lacks a claim the resource requires, with <code>401</code> and <code>requirement=agent-token</code>:<a href="#section-6.1-1" class="pilcrow">¶</a></p>
 <div class="lang-http sourcecode" id="section-6.1-2">
 <pre>HTTP/1.1 401 Unauthorized
 AAuth-Requirement: requirement=agent-token
 
 </pre><a href="#section-6.1-2" class="pilcrow">¶</a>
 </div>
-<p id="section-6.1-3">The header carries no parameters. The agent retries, presenting its agent token via the <code>Signature-Key</code> header under the <code>jwt</code> scheme <a href="#keying-material" class="auto internal xref">Section 11.3.2</a>.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
-<p id="section-6.1-4"><code>requirement=agent-token</code> asks for an AAuth agent token (<code>typ: aa-agent+jwt</code>) in particular. An <code>Accept-Signature-Scheme</code> challenge (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>) names schemes, and so would accept any key those schemes can convey; a resource challenging an AAuth agent uses <code>requirement=agent-token</code> instead <a href="#scheme-rejection" class="auto internal xref">Section 11.3.4.1</a>.<a href="#section-6.1-4" class="pilcrow">¶</a></p>
+<p id="section-6.1-3">The agent retries, presenting its agent token via the <code>Signature-Key</code> header under the <code>jwt</code> scheme <a href="#keying-material" class="auto internal xref">Section 11.3.2</a>.<a href="#section-6.1-3" class="pilcrow">¶</a></p>
+<p id="section-6.1-4">The <code>requirement</code> member takes one parameter:<a href="#section-6.1-4" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-6.1-5.1">
+            <code>agent-claims</code> (OPTIONAL): String. One or more claim names, space-delimited. The resource requires an agent token carrying each named claim. The parameter says nothing about a claim's values: the claim's own specification defines them, and a resource that accepts only some of them says which in its metadata <a href="#resource-metadata" class="auto internal xref">Section 11.2.4</a>, in a member named by the claim's name.<a href="#section-6.1-5.1" class="pilcrow">¶</a>
+</li>
+        </ul>
+<div class="lang-http sourcecode" id="section-6.1-6">
+<pre>HTTP/1.1 401 Unauthorized
+AAuth-Requirement: requirement=agent-token;
+    agent-claims="https://claims.example/assurance"
+
+</pre><a href="#section-6.1-6" class="pilcrow">¶</a>
+</div>
+<p id="section-6.1-7">Presenting the same agent token again does not satisfy the requirement when it lacks a named claim. The agent obtains an agent token carrying the claim from its agent provider <a href="#agent-token-structure" class="auto internal xref">Section 5.3.1</a>, or surfaces the requirement as an error.<a href="#section-6.1-7" class="pilcrow">¶</a></p>
+<p id="section-6.1-8"><code>requirement=agent-token</code> asks for an AAuth agent token (<code>typ: aa-agent+jwt</code>) in particular. An <code>Accept-Signature-Scheme</code> challenge (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>) names schemes, and so would accept any key those schemes can convey; a resource challenging an AAuth agent uses <code>requirement=agent-token</code> instead <a href="#scheme-rejection" class="auto internal xref">Section 11.3.4.1</a>.<a href="#section-6.1-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="resource-managed-auth">
@@ -2878,7 +2892,7 @@ AAuth-Requirement: requirement=auth-token; resource-token="eyJ..."
 
 </pre><a href="#section-6.5.1-2" class="pilcrow">¶</a>
 </div>
-<p id="section-6.5.1-3">The agent obtains an auth token exactly as in the <code>401</code> case, then polls the pending URL with signed <code>GET</code> requests, presenting the auth token via <code>Signature-Key</code> once it holds one. The resource executes the held invocation on the first poll that presents a valid auth token and answers with the invocation's response.<a href="#section-6.5.1-3" class="pilcrow">¶</a></p>
+<p id="section-6.5.1-3">The agent obtains an auth token exactly as in the <code>401</code> case, then polls the pending URL with signed <code>GET</code> requests, presenting the auth token via <code>Signature-Key</code> once it holds one. The resource executes the held invocation on the first poll that presents a valid auth token and answers with the invocation's response. An invocation whose response is a <code>202</code> without <code>Location</code> has completed: that response is its result, and it ends polling <a href="#pending-response" class="auto internal xref">Section 11.8.2</a>.<a href="#section-6.5.1-3" class="pilcrow">¶</a></p>
 <p id="section-6.5.1-4">Completion consumes the pending record. The resource MUST retain the record, with the invocation's result, at least until the auth token's <code>exp</code>, and MUST answer a repeated presentation of the same auth token at the pending URL from that result rather than executing again: a response can be lost in transit, and the agent cannot otherwise tell "not executed" from "executed, response lost". The record is keyed by the auth token's <code>jti</code>. If the resource token expires before the agent obtains an auth token, the resource MAY include a fresh one in the <code>AAuth-Requirement</code> header of a later poll response.<a href="#section-6.5.1-4" class="pilcrow">¶</a></p>
 <p id="section-6.5.1-5">Which delivery to use is the resource's choice, per invocation. The <code>401</code> needs no state and works on any transport; the <code>202</code> suits a resource that can hold the invocation. Agents MUST support both.<a href="#section-6.5.1-5" class="pilcrow">¶</a></p>
 </section>
@@ -3206,7 +3220,7 @@ Content-Type: application/json
             <code>mission_s256</code> (OPTIONAL): The mission the agent is operating under <a href="#missions" class="auto internal xref">Section 8</a>. The PS MUST verify the mission exists, is active, and belongs to this agent, and MUST reject the request otherwise. When present, the PS includes it in the issued token. Not sent with <code>upstream_token</code>, which carries the mission itself.<a href="#section-7.1-4.2" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.1-4.3">
-            <code>subagent_token</code> (OPTIONAL): A sub-agent's agent token, present when a parent agent obtains a person token on behalf of one of its sub-agents <a href="#sub-agents" class="auto internal xref">Section 10.2</a>. The PS verifies it per <a href="#agent-token-verification" class="auto internal xref">Section 5.3.3</a> without step 1, because the parent signs the request, and checks that its <code>parent_agent</code> names the signing agent and its <code>iss</code> is the signing agent's <a href="#sub-agent-identity" class="auto internal xref">Section 10.2.1</a>, as for an auth token request <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>. The issued token's <code>cnf</code> is the sub-agent's key.<a href="#section-7.1-4.3" class="pilcrow">¶</a>
+            <code>subagent_token</code> (OPTIONAL): A sub-agent's agent token, present when a parent agent obtains a person token on behalf of one of its sub-agents <a href="#sub-agents" class="auto internal xref">Section 10.2</a>. The PS verifies it per <a href="#agent-token-verification" class="auto internal xref">Section 5.3.3</a> without step 1, because the parent signs the request, and checks that its <code>parent_agent</code> names the signing agent, its <code>iss</code> is the signing agent's, and its <code>cnf.jwk</code> is not the signing key <a href="#sub-agent-identity" class="auto internal xref">Section 10.2.1</a>, as for an auth token request <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>. The issued token's <code>cnf</code> is the sub-agent's key.<a href="#section-7.1-4.3" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.1-4.4">
             <code>upstream_token</code> (OPTIONAL): The person token or auth token the calling agent presented to the requester, present when a resource acting as an agent needs a person token for a downstream resource <a href="#call-chaining" class="auto internal xref">Section 10.1.1</a>. The PS MUST verify it per <a href="#upstream-token-verification" class="auto internal xref">Section 9.4.5</a>.<a href="#section-7.1-4.4" class="pilcrow">¶</a>
@@ -3237,7 +3251,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 </pre><a href="#section-7.1-8" class="pilcrow">¶</a>
 </div>
 <p id="section-7.1-9">The PS MAY require user interaction before issuing and return a <code>202 Accepted</code> deferred response with <code>requirement=interaction</code> <a href="#interaction-required" class="auto internal xref">Section 11.6.3</a>. Because a resource MAY serve requests on identity alone, the question put to the person is whether this agent may act at the resource as them, not merely whether it may name them. A PS SHOULD fetch the resource's metadata <a href="#resource-metadata" class="auto internal xref">Section 11.2.4</a> before issuing for a resource the person has not used, and present its <code>name</code>, <code>description</code>, and <code>access_mode</code>.<a href="#section-7.1-9" class="pilcrow">¶</a></p>
-<p id="section-7.1-10">Errors use the token endpoint error codes <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>; <code>invalid_request</code> covers a missing or malformed <code>resource</code> or <code>mission_s256</code>.<a href="#section-7.1-10" class="pilcrow">¶</a></p>
+<p id="section-7.1-10">Errors use the token endpoint error codes <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>; <code>invalid_request</code> covers a missing or malformed <code>resource</code> or <code>mission_s256</code>, and <code>denied</code> a refusal on policy.<a href="#section-7.1-10" class="pilcrow">¶</a></p>
 <p id="section-7.1-11"><strong>Which person.</strong> Without <code>upstream_token</code> the PS issues for the person bound to the requesting agent <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>. With it, the PS issues for the person the upstream token was issued for. The upstream token MUST name this PS (as <code>iss</code> in a person token, as <code>ps</code> in an auth token), and its <code>sub</code> is the directed identifier this PS minted for that person at the upstream token's <code>aud</code> <a href="#directed-identifiers" class="auto internal xref">Section 14.1</a>. The PS resolves the person from its own record for that resource and <code>sub</code>; a PS that holds no such record MUST reject the request. When the upstream token carries <code>mission_s256</code>, the PS evaluates the request against that mission <a href="#call-chaining" class="auto internal xref">Section 10.1.1</a> and copies <code>mission_s256</code> into the person token it issues, so the mission's <code>expires_at</code> and termination reach the chain. The intermediary does not send <code>mission_s256</code> of its own.<a href="#section-7.1-11" class="pilcrow">¶</a></p>
 <p id="section-7.1-12"><strong>Retention.</strong> A PS MUST record, for each person token it issues, the <code>jti</code>, the <code>aud</code>, and the <code>exp</code>, and, once it has presented the token to an access server <a href="#ps-to-as-token-request" class="auto internal xref">Section 9.1.1</a>, which one, and MUST keep the record until the token's <code>exp</code> plus clock skew. The record serves revocation <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, not verification. A PS SHOULD rate-limit the number of distinct <code>resource</code> values it accepts from one agent, since each obliges it to derive and retain a directed <code>sub</code>.<a href="#section-7.1-12" class="pilcrow">¶</a></p>
 <p id="section-7.1-13"><strong>Caching.</strong> An agent SHOULD cache a person token for a resource until it expires rather than requesting one per call. A person token is scoped to one resource and, when it carries <code>mission_s256</code>, to one mission, so an agent holds one per combination. Rotating the signing key invalidates all of them, since each binds the key through <code>cnf</code>; the agent SHOULD re-request lazily, on next use of each resource.<a href="#section-7.1-13" class="pilcrow">¶</a></p>
@@ -4058,7 +4072,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 </pre><a href="#section-8.1-3" class="pilcrow">¶</a>
 </div>
 <p id="section-8.1-4"><strong><code>resources</code></strong> (OPTIONAL). An array of HTTPS URLs conforming to the Server Identifier requirements <a href="#server-identifiers" class="auto internal xref">Section 11.1.1</a>. The PS presents them to the person alongside the description, and issues a person token for each it approves in the approval response <a href="#mission-approval" class="auto internal xref">Section 8.2</a>, sparing the agent a separate request per resource. An agent MAY still obtain person tokens for other resources later <a href="#person-token-endpoint" class="auto internal xref">Section 7.1</a>, subject to the PS's policy; the list is not a limit on the mission.<a href="#section-8.1-4" class="pilcrow">¶</a></p>
-<p id="section-8.1-5">The PS MAY return a <code>202 Accepted</code> deferred response <a href="#deferred-responses" class="auto internal xref">Section 11.8</a> if human review, clarification, or approval is needed. During this phase, the PS and user may engage in clarification chat <a href="#clarification-chat" class="auto internal xref">Section 7.5</a> with the agent to refine the mission scope, ask questions about the agent's intent, or negotiate which tools are needed. The PS or user may also modify the description — the approved mission MAY differ from the original proposal.<a href="#section-8.1-5" class="pilcrow">¶</a></p>
+<p id="section-8.1-5">The PS MAY return a <code>202 Accepted</code> deferred response <a href="#deferred-responses" class="auto internal xref">Section 11.8</a> if human review, clarification, or approval is needed. A PS that refuses the proposal answers <code>denied</code> <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>. During this phase, the PS and user may engage in clarification chat <a href="#clarification-chat" class="auto internal xref">Section 7.5</a> with the agent to refine the mission scope, ask questions about the agent's intent, or negotiate which tools are needed. The PS or user may also modify the description — the approved mission MAY differ from the original proposal.<a href="#section-8.1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="mission-approval">
@@ -4207,7 +4221,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
             <code>description</code> (REQUIRED): A Markdown string describing what changed.<a href="#section-8.4-3.2" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-8.4-4">The PS MAY accept the update on its own, or return a <code>202 Accepted</code> deferred response while the person reviews it. On acceptance it appends the update to the mission log and returns its <code>s256</code> — the unpadded base64url SHA-256 digest of the update's bytes as the PS persists them — together with those bytes as <code>update</code>, base64url-encoded without padding, so the sequence of accepted updates is verifiable, not merely stored:<a href="#section-8.4-4" class="pilcrow">¶</a></p>
+<p id="section-8.4-4">The PS MAY accept the update on its own, refuse it with <code>denied</code> <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>, or return a <code>202 Accepted</code> deferred response while the person reviews it. A refused update leaves the mission active. On acceptance it appends the update to the mission log and returns its <code>s256</code> — the unpadded base64url SHA-256 digest of the update's bytes as the PS persists them — together with those bytes as <code>update</code>, base64url-encoded without padding, so the sequence of accepted updates is verifiable, not merely stored:<a href="#section-8.4-4" class="pilcrow">¶</a></p>
 <div class="lang-json sourcecode" id="section-8.4-5">
 <pre>{
   "s256": "Q2h1Y2sgSW50ZWdyaXR5IENoZWNr...",
@@ -4250,7 +4264,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
             <code>summary</code> (REQUIRED): A Markdown string summarizing what the agent accomplished.<a href="#section-8.5-3.2" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-8.5-4">The PS presents the summary to the person, returning a deferred response while they review. The person either accepts — the PS terminates the mission with reason <code>completed</code> and returns <code>200 OK</code> — or responds with follow-up questions via clarification chat <a href="#clarification-chat" class="auto internal xref">Section 7.5</a>, leaving the mission active. This is the most common mission lifecycle path.<a href="#section-8.5-4" class="pilcrow">¶</a></p>
+<p id="section-8.5-4">The PS presents the summary to the person, returning a deferred response while they review. The person either accepts — the PS terminates the mission with reason <code>completed</code> and returns <code>200 OK</code> — or responds with follow-up questions via clarification chat <a href="#clarification-chat" class="auto internal xref">Section 7.5</a>, leaving the mission active. If the person declines without a question, the pending URL answers <code>403</code> <code>denied</code> and the mission remains active. This is the most common mission lifecycle path.<a href="#section-8.5-4" class="pilcrow">¶</a></p>
 <p id="section-8.5-5">The agent proposes completion; it does not declare it. Only the person's acceptance terminates the mission.<a href="#section-8.5-5" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -4314,7 +4328,8 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
           </tbody>
         </table>
 <p id="section-8.6-6">A termination reason MUST NOT be exposed as a mission state or used to permit a later transition.<a href="#section-8.6-6" class="pilcrow">¶</a></p>
-<p id="section-8.6-7">Reading a mission's status, terminating one, and querying delegation are operations for parties other than the owning agent, and belong at the <code>mission_control_endpoint</code> <a href="#ps-metadata" class="auto internal xref">Section 11.2.2</a>. They will be defined in a companion specification <a href="#related-specifications" class="auto internal xref">Section 1.5</a>, along with the administrative principals that invoke them.<a href="#section-8.6-7" class="pilcrow">¶</a></p>
+<p id="section-8.6-7">Whatever the reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission <a href="#revocation-cascade" class="auto internal xref">Section 11.12.4</a>.<a href="#section-8.6-7" class="pilcrow">¶</a></p>
+<p id="section-8.6-8">Reading a mission's status, terminating one, and querying delegation are operations for parties other than the owning agent, and belong at the <code>mission_control_endpoint</code> <a href="#ps-metadata" class="auto internal xref">Section 11.2.2</a>. They will be defined in a companion specification <a href="#related-specifications" class="auto internal xref">Section 1.5</a>, along with the administrative principals that invoke them.<a href="#section-8.6-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="mission-endpoint-errors">
@@ -4348,6 +4363,14 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
             </tr>
             <tr>
               <td class="text-left" rowspan="1" colspan="1">
+                <code>denied</code>
+</td>
+              <td class="text-left" rowspan="1" colspan="1">403</td>
+              <td class="text-left" rowspan="1" colspan="1">The PS or the person refused the proposal, update, or completion <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>
+</td>
+            </tr>
+            <tr>
+              <td class="text-left" rowspan="1" colspan="1">
                 <code>mission_terminated</code>
 </td>
               <td class="text-left" rowspan="1" colspan="1">403</td>
@@ -4356,10 +4379,11 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
             </tr>
           </tbody>
         </table>
-<p id="section-8.7-2">A PS MUST return the same status, error, body, header set, and observably equivalent timing whether the mission does not exist or the authenticated agent does not own it, and MUST NOT disclose anything about a mission before authorization succeeds. Note that the natural arrangement — checking ownership only after a successful lookup — leaks the difference in timing.<a href="#section-8.7-2" class="pilcrow">¶</a></p>
-<p id="section-8.7-3">The distinction matters because <code>mission_s256</code> travels in auth tokens to resources. Without this rule, a resource operator running an agent could POST a mission reference it had observed and learn from the response whether that mission was still live, reading mission status through a side channel instead of through the control plane, where the read would be authorized.<a href="#section-8.7-3" class="pilcrow">¶</a></p>
-<p id="section-8.7-4">A terminated mission is deliberately distinguishable: the agent that owns it already knows it exists, and needs <code>termination_reason</code> to decide whether to propose a new mission.<a href="#section-8.7-4" class="pilcrow">¶</a></p>
-<p id="section-8.7-5">A PS SHOULD rate-limit and security-log repeated failures, and SHOULD NOT retain raw mission references from failed requests longer than abuse correlation requires.<a href="#section-8.7-5" class="pilcrow">¶</a></p>
+<p id="section-8.7-2">The PS answers <code>denied</code> at once, or on a poll of the pending URL after a deferred response <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>. A <code>denied</code> for an update or a completion ends that request only: the mission remains active, and the agent MUST NOT treat it as <code>mission_terminated</code>.<a href="#section-8.7-2" class="pilcrow">¶</a></p>
+<p id="section-8.7-3">A PS MUST return the same status, error, body, header set, and observably equivalent timing whether the mission does not exist or the authenticated agent does not own it, and MUST NOT disclose anything about a mission before authorization succeeds. Note that the natural arrangement — checking ownership only after a successful lookup — leaks the difference in timing.<a href="#section-8.7-3" class="pilcrow">¶</a></p>
+<p id="section-8.7-4">The distinction matters because <code>mission_s256</code> travels in auth tokens to resources. Without this rule, a resource operator running an agent could POST a mission reference it had observed and learn from the response whether that mission was still live, reading mission status through a side channel instead of through the control plane, where the read would be authorized.<a href="#section-8.7-4" class="pilcrow">¶</a></p>
+<p id="section-8.7-5">A terminated mission is deliberately distinguishable: the agent that owns it already knows it exists, and needs <code>termination_reason</code> to decide whether to propose a new mission.<a href="#section-8.7-5" class="pilcrow">¶</a></p>
+<p id="section-8.7-6">A PS SHOULD rate-limit and security-log repeated failures, and SHOULD NOT retain raw mission references from failed requests longer than abuse correlation requires.<a href="#section-8.7-6" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="mission-status-errors">
@@ -4532,7 +4556,7 @@ WWW-Authenticate: Payment id="x7Tg2pLq", method="stripe",
 </li>
           </ol>
 <p id="section-9.1.3-3">After verification, the PS returns the auth token to the agent. The agent presents the auth token to the resource via the <code>Signature-Key</code> header <a href="#auth-token-usage" class="auto internal xref">Section 9.4.2</a>. The resource verifies the auth token against the AS's JWKS <a href="#auth-token-verification" class="auto internal xref">Section 9.4.3</a>.<a href="#section-9.1.3-3" class="pilcrow">¶</a></p>
-<p id="section-9.1.3-4">When the AS answers with a well-formed terminal error, the PS relays it: the response to the agent carries the AS's <code>error</code> value and status in the PS's own problem+json body <a href="#error-response-format" class="auto internal xref">Section 11.9.2</a>, so that an AS denial and a federation failure are distinguishable. When the PS cannot obtain a verifiable auth token at all — the AS is unreachable, times out, returns a malformed response, or returns an auth token that fails the verification above — the PS returns <code>as_unreachable</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>. Either outcome reaches the agent on its pending request when the token request was deferred.<a href="#section-9.1.3-4" class="pilcrow">¶</a></p>
+<p id="section-9.1.3-4">When the AS answers with a well-formed terminal error, such as <code>denied</code>, the PS relays it: the response to the agent carries the AS's <code>error</code> value and status in the PS's own problem+json body <a href="#error-response-format" class="auto internal xref">Section 11.9.2</a>, so that an AS denial and a federation failure are distinguishable. When the PS cannot obtain a verifiable auth token at all — the AS is unreachable, times out, returns a malformed response, or returns an auth token that fails the verification above — the PS returns <code>as_unreachable</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>. Either outcome reaches the agent on its pending request when the token request was deferred.<a href="#section-9.1.3-4" class="pilcrow">¶</a></p>
 <p id="section-9.1.3-5">The agent receives the auth token from its trusted PS, so signature verification is not strictly required. However, agents SHOULD verify the auth token's signature to detect errors early. The agent the token is bound to MUST verify that <code>aud</code> and <code>cnf</code> match its own values. In a parent-mediated authorization that is the sub-agent, which makes the check on the token the parent relays to it.<a href="#section-9.1.3-5" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -4666,7 +4690,7 @@ Content-Type: application/json
               <strong>AS needs identity claims to decide</strong>: Return <code>202</code> with <code>requirement=claims</code>.<a href="#section-9.3.2-2.7" class="pilcrow">¶</a>
 </li>
             <li id="section-9.3.2-2.8">
-              <strong>Insufficient trust for requested scope</strong>: Return <code>403</code>.<a href="#section-9.3.2-2.8" class="pilcrow">¶</a>
+              <strong>Insufficient trust for requested scope</strong>: Return <code>403</code> with <code>denied</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>.<a href="#section-9.3.2-2.8" class="pilcrow">¶</a>
 </li>
           </ol>
 <p id="section-9.3.2-3">The AS is not required to follow this order. The decision logic is entirely at the AS's discretion based on resource policy.<a href="#section-9.3.2-3" class="pilcrow">¶</a></p>
@@ -4921,7 +4945,8 @@ An auth token carries no agent identifier and no delegation chain. <code>cnf</co
 
 </pre><a href="#section-10.2.1-3" class="pilcrow">¶</a>
 </div>
-<p id="section-10.2.1-4">Acquisition of a sub-agent token from the agent provider is platform-dependent and is described in <span>[<a href="#I-D.hardt-aauth-bootstrap" class="cite xref">I-D.hardt-aauth-bootstrap</a>]</span>, parallel to top-level agent token acquisition.<a href="#section-10.2.1-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.1-4">The sub-agent's key MUST differ from its parent's. An agent provider MUST NOT issue a sub-agent token whose <code>cnf.jwk</code> has the same JWK Thumbprint (<span>[<a href="#RFC7638" class="cite xref">RFC7638</a>]</span>) as the parent's current signing key. A PS MUST reject with <code>invalid_subagent_token</code> a <code>subagent_token</code> whose <code>cnf.jwk</code> has the same JWK Thumbprint as the key that signed the request.<a href="#section-10.2.1-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.1-5">Acquisition of a sub-agent token from the agent provider is platform-dependent and is described in <span>[<a href="#I-D.hardt-aauth-bootstrap" class="cite xref">I-D.hardt-aauth-bootstrap</a>]</span>, parallel to top-level agent token acquisition.<a href="#section-10.2.1-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="single-level-depth">
@@ -4931,7 +4956,7 @@ An auth token carries no agent identifier and no delegation chain. <code>cnf</co
           </h4>
 <p id="section-10.2.2-1">Delegation is at most one level deep: a top-level agent may have sub-agents, but a sub-agent MUST NOT have sub-agents of its own. Two rules enforce this:<a href="#section-10.2.2-1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-10.2.2-2.1">A PS MUST reject a token request signed by an agent whose agent token has a <code>parent_agent</code> claim — a sub-agent cannot request authorization on its own behalf or on behalf of a further sub-agent.<a href="#section-10.2.2-2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-10.2.2-2.1">A PS MUST reject a token request signed by an agent whose agent token has a <code>parent_agent</code> claim with <code>denied</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a> — a sub-agent cannot request authorization on its own behalf or on behalf of a further sub-agent.<a href="#section-10.2.2-2.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-10.2.2-2.2">An agent provider MUST NOT issue a sub-agent token whose parent (<code>parent_agent</code>) is itself a sub-agent.<a href="#section-10.2.2-2.2" class="pilcrow">¶</a>
 </li>
@@ -4957,7 +4982,7 @@ An auth token carries no agent identifier and no delegation chain. <code>cnf</co
 <ul class="compact">
 <li class="compact" id="section-10.2.3-2.4.2.1">It verifies the HTTP Message Signature against the parent's <code>cnf.jwk</code>.<a href="#section-10.2.3-2.4.2.1" class="pilcrow">¶</a>
 </li>
-                <li class="compact" id="section-10.2.3-2.4.2.2">It verifies the <code>subagent_token</code> per <a href="#agent-token-verification" class="auto internal xref">Section 5.3.3</a> without step 1, and that its <code>parent_agent</code> names the parent — the agent that signed the request. Step 1 does not apply because the parent signs; the next check ties the <code>subagent_token</code>'s key to the resource token instead.<a href="#section-10.2.3-2.4.2.2" class="pilcrow">¶</a>
+                <li class="compact" id="section-10.2.3-2.4.2.2">It verifies the <code>subagent_token</code> per <a href="#agent-token-verification" class="auto internal xref">Section 5.3.3</a> without step 1, that its <code>parent_agent</code> names the parent — the agent that signed the request — and that its <code>cnf.jwk</code> is not the parent's key <a href="#sub-agent-identity" class="auto internal xref">Section 10.2.1</a>. Step 1 does not apply because the parent signs; the next check ties the <code>subagent_token</code>'s key to the resource token instead.<a href="#section-10.2.3-2.4.2.2" class="pilcrow">¶</a>
 </li>
                 <li class="compact" id="section-10.2.3-2.4.2.3">It verifies the <code>resource_token</code> is bound to the sub-agent's key: <code>agent_jkt</code> matches the <code>subagent_token</code>'s <code>cnf.jwk</code>, not the signing key <a href="#resource-token-verification" class="auto internal xref">Section 6.7.2</a>.<a href="#section-10.2.3-2.4.2.3" class="pilcrow">¶</a>
 </li>
@@ -4969,7 +4994,7 @@ An auth token carries no agent identifier and no delegation chain. <code>cnf</co
 </li>
           </ol>
 <p id="section-10.2.3-3">The sub-agent relationship is recorded by the PS, which issued both tokens and holds the <code>parent_agent</code> binding. It does not appear in the tokens the resource sees.<a href="#section-10.2.3-3" class="pilcrow">¶</a></p>
-<p id="section-10.2.3-4">Because every sub-agent authorization passes through the parent, the parent retains control — it can refuse, attenuate, or rate-limit — and revocation propagates naturally: revoking the parent's grant causes the next sub-agent authorization to fail, while existing auth tokens expire normally (≤1 hour).<a href="#section-10.2.3-4" class="pilcrow">¶</a></p>
+<p id="section-10.2.3-4">Because every sub-agent authorization passes through the parent, the parent retains control — it can refuse, attenuate, or rate-limit — and revocation propagates naturally: revoking the parent's grant causes the next sub-agent authorization to fail, while existing auth tokens expire normally (≤1 hour). Revoking the parent's agent token also revokes the person tokens and auth tokens the PS issued in the parent's parent-mediated requests <a href="#revocation-cascade" class="auto internal xref">Section 11.12.4</a>.<a href="#section-10.2.3-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -5477,18 +5502,19 @@ An auth token carries no agent identifier and no delegation chain. <code>cnf</co
                 <code>signature-key</code>: The Signature-Key header value<a href="#section-11.3.3.1-2.4" class="pilcrow">¶</a>
 </li>
             </ul>
-<p id="section-11.3.3.1-3">On a request carrying a body to a PS or AS endpoint, to a resource's authorization endpoint <a href="#authorization-endpoint-request" class="auto internal xref">Section 6.6</a>, or to any revocation endpoint <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, the signature MUST additionally cover:<a href="#section-11.3.3.1-3" class="pilcrow">¶</a></p>
+<p id="section-11.3.3.1-3">When the request target has a query, the signature MUST also cover <code>@query</code> (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 2.2.7).<a href="#section-11.3.3.1-3" class="pilcrow">¶</a></p>
+<p id="section-11.3.3.1-4">On a request carrying a body to a PS or AS endpoint, to a resource's authorization endpoint <a href="#authorization-endpoint-request" class="auto internal xref">Section 6.6</a>, or to any revocation endpoint <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, the signature MUST additionally cover:<a href="#section-11.3.3.1-4" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-11.3.3.1-4.1">
-                <code>content-digest</code>: The Content-Digest header value (<span>[<a href="#RFC9530" class="cite xref">RFC9530</a>]</span>)<a href="#section-11.3.3.1-4.1" class="pilcrow">¶</a>
+<li class="compact" id="section-11.3.3.1-5.1">
+                <code>content-digest</code>: The Content-Digest header value (<span>[<a href="#RFC9530" class="cite xref">RFC9530</a>]</span>)<a href="#section-11.3.3.1-5.1" class="pilcrow">¶</a>
 </li>
-              <li class="compact" id="section-11.3.3.1-4.2">
-                <code>content-type</code>: The Content-Type header value<a href="#section-11.3.3.1-4.2" class="pilcrow">¶</a>
+              <li class="compact" id="section-11.3.3.1-5.2">
+                <code>content-type</code>: The Content-Type header value<a href="#section-11.3.3.1-5.2" class="pilcrow">¶</a>
 </li>
             </ul>
-<p id="section-11.3.3.1-5">A resource declares any further components it requires through <code>additional_signature_components</code> <a href="#resource-metadata" class="auto internal xref">Section 11.2.4</a>. Servers MAY require further covered components; the agent learns of them from server metadata or from an <code>invalid_input</code> error response that includes <code>required_input</code>. See <a href="#why-covered-components" class="auto internal xref">Appendix C.2.4</a>.<a href="#section-11.3.3.1-5" class="pilcrow">¶</a></p>
-<p id="section-11.3.3.1-6">The following example shows a fully bound request carrying a session token. Token and key values are placeholders.<a href="#section-11.3.3.1-6" class="pilcrow">¶</a></p>
-<div class="lang-http sourcecode" id="section-11.3.3.1-7">
+<p id="section-11.3.3.1-6">A resource declares any further components it requires through <code>additional_signature_components</code> <a href="#resource-metadata" class="auto internal xref">Section 11.2.4</a>. Servers MAY require further covered components; the agent learns of them from server metadata or from an <code>invalid_input</code> error response that includes <code>required_input</code>. See <a href="#why-covered-components" class="auto internal xref">Appendix C.2.4</a>.<a href="#section-11.3.3.1-6" class="pilcrow">¶</a></p>
+<p id="section-11.3.3.1-7">The following example shows a fully bound request carrying a session token. Token and key values are placeholders.<a href="#section-11.3.3.1-7" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-11.3.3.1-8">
 <pre>GET /api/documents HTTP/1.1
 Host: resource.example
 Authorization: AAuth session-token-placeholder
@@ -5497,7 +5523,7 @@ Signature-Input: sig=("@method" "@authority" "@path"
 Signature: sig=:BASE64URL-SIGNATURE-PLACEHOLDER:
 Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYWdlbnQrand0Iiwia2lkIjoiYXAta2V5LTEifQ.PLACEHOLDER.PLACEHOLDER"
 
-</pre><a href="#section-11.3.3.1-7" class="pilcrow">¶</a>
+</pre><a href="#section-11.3.3.1-8" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -5506,10 +5532,13 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYWdlbnQrand0Iiwi
             <h5 id="name-signature-parameters">
 <a href="#section-11.3.3.2" class="section-number selfRef">11.3.3.2. </a><a href="#name-signature-parameters" class="section-name selfRef">Signature Parameters</a>
             </h5>
-<p id="section-11.3.3.2-1">The <code>Signature-Input</code> header (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 4.1) MUST include:<a href="#section-11.3.3.2-1" class="pilcrow">¶</a></p>
+<p id="section-11.3.3.2-1">The <code>Signature-Input</code> header (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 4.1) carries these signature parameters (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 2.3):<a href="#section-11.3.3.2-1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-11.3.3.2-2.1">
-                <code>created</code>: Signature creation timestamp as an Integer (Unix time). The agent MUST set this to the current time.<a href="#section-11.3.3.2-2.1" class="pilcrow">¶</a>
+                <code>created</code> (REQUIRED): Signature creation timestamp as an Integer (Unix time). The agent MUST set this to the current time.<a href="#section-11.3.3.2-2.1" class="pilcrow">¶</a>
+</li>
+              <li class="compact" id="section-11.3.3.2-2.2">
+                <code>nonce</code> (OPTIONAL): A random value. An agent SHOULD include <code>nonce</code> when it sends more than one request with the same <code>@method</code>, <code>@authority</code>, <code>@path</code>, and <code>@query</code> within one second. A <code>nonce</code> MUST NOT repeat for the same signing key within the signature validity window. Verifiers MUST NOT require <code>nonce</code>.<a href="#section-11.3.3.2-2.2" class="pilcrow">¶</a>
 </li>
             </ul>
 <p id="section-11.3.3.2-3">Agents MUST NOT include the <code>alg</code> signature parameter, and verifiers MUST ignore it if present, per <span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 3.3.7; the algorithm is determined from the key <a href="#signature-algorithms" class="auto internal xref">Section 11.3.1</a>.<a href="#section-11.3.3.2-3" class="pilcrow">¶</a></p>
@@ -5541,7 +5570,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYWdlbnQrand0Iiwi
 </li>
           </ol>
 <p id="section-11.3.4-3">An <code>Accept-Signature-Alg</code> header names exactly the algorithms the server accepts. A server MAY omit either <code>Accept-Signature-*</code> header where enumerating what it accepts to an unauthenticated caller is judged a disclosure risk.<a href="#section-11.3.4-3" class="pilcrow">¶</a></p>
-<p id="section-11.3.4-4">This profile uses <code>401</code> for every signature failure, where the HTTP Signature Keys specification uses <code>400</code> for most of them <a href="#why-401-signature-failures" class="auto internal xref">Appendix C.2.5</a>. A <code>403</code> response denies access after the signature verified. Per (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>), such a response MUST NOT include a <code>Signature-Error</code>, <code>Accept-Signature-Scheme</code>, or <code>Accept-Signature-Alg</code> header. This applies to the AAuth errors returned with <code>403</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a> and <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>.<a href="#section-11.3.4-4" class="pilcrow">¶</a></p>
+<p id="section-11.3.4-4">This profile uses <code>401</code> for every signature failure, where the HTTP Signature Keys specification uses <code>400</code> for most of them <a href="#why-401-signature-failures" class="auto internal xref">Appendix C.2.5</a>. A <code>403</code> response denies access after the signature verified. Per (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>), such a response MUST NOT include a <code>Signature-Error</code>, <code>Accept-Signature-Scheme</code>, or <code>Accept-Signature-Alg</code> header. This applies to the AAuth errors returned with <code>403</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>, <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>, and <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>.<a href="#section-11.3.4-4" class="pilcrow">¶</a></p>
 <div id="scheme-rejection">
 <section id="section-11.3.4.1">
             <h5 id="name-signature-key-scheme-reject">
@@ -5564,7 +5593,7 @@ Accept-Signature-Scheme: jwt
 <a href="#section-11.3.4.2" class="section-number selfRef">11.3.4.2. </a><a href="#name-freshness-and-replay" class="section-name selfRef">Freshness and Replay</a>
             </h5>
 <p id="section-11.3.4.2-1">The <code>created</code> parameter is the primary replay defense: a captured signature becomes unusable once the validity window closes. <code>expires</code> is OPTIONAL; servers MUST honor it when present and MUST reject requests where <code>expires</code> is in the past.<a href="#section-11.3.4.2-1" class="pilcrow">¶</a></p>
-<p id="section-11.3.4.2-2">Within the validity window, a verifier MAY maintain a short-lived cache keyed by <code>(signing-key-thumbprint, created, @method, @authority, @path)</code> for the duration of the window, rejecting duplicate tuples. PSes and ASes are NOT required to maintain replay caches for resource tokens <a href="#resource-tokens" class="auto internal xref">Section 6</a>, which are consumed in a single token request. This profile defines no nonce mechanism.<a href="#section-11.3.4.2-2" class="pilcrow">¶</a></p>
+<p id="section-11.3.4.2-2">Within the validity window, a verifier MAY maintain a short-lived cache keyed by <code>(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)</code>, where <code>nonce</code> and <code>@query</code> are empty when absent, rejecting duplicate tuples. PSes and ASes are NOT required to maintain replay caches for resource tokens <a href="#resource-tokens" class="auto internal xref">Section 6</a>, which are consumed in a single token request.<a href="#section-11.3.4.2-2" class="pilcrow">¶</a></p>
 <p id="section-11.3.4.2-3">A verifier that first sees a signed artifact after a delay, such as a batch pipeline or store-and-forward, uses the signed <code>created</code> as the signing-time anchor: it verifies that the presented token was valid at <code>created</code>, and applies its own policy for how much <code>created</code>-to-verification skew it accepts. A replay cache at such a verifier MUST span the skew it accepts.<a href="#section-11.3.4.2-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -5868,7 +5897,7 @@ Retry-After: 0
                 <strong>Display code</strong>: The agent displays the <code>url</code> and <code>code</code> for the user to enter manually. The agent MAY also render the constructed URL as a QR code.<a href="#section-11.6.3.2-4.2" class="pilcrow">¶</a>
 </li>
             </ul>
-<p id="section-11.6.3.2-5">After directing the user, the agent polls the <code>Location</code> URL with GET requests, respecting the <code>Retry-After</code> interval. A <code>202</code> response means the request is still pending. A non-<code>202</code> response is terminal: <code>200</code> indicates success, <code>403</code> denial, and <code>408</code> timeout.<a href="#section-11.6.3.2-5" class="pilcrow">¶</a></p>
+<p id="section-11.6.3.2-5">After directing the user, the agent polls the <code>Location</code> URL with GET requests, respecting the <code>Retry-After</code> interval. A <code>202</code> with <code>Location</code> means the request is still pending <a href="#pending-response" class="auto internal xref">Section 11.8.2</a>. Any other response is terminal: <code>200</code> indicates success, <code>403</code> denial, and <code>408</code> timeout.<a href="#section-11.6.3.2-5" class="pilcrow">¶</a></p>
 <div class="lang-ascii-art sourcecode" id="section-11.6.3.2-6">
 <pre>Agent                        User                         Server
   |                            |                             |
@@ -6028,13 +6057,14 @@ Content-Type: application/json
               <code>AAuth-Requirement</code> (OPTIONAL): Present when user interaction or approval is required <a href="#requirement-responses" class="auto internal xref">Section 11.6</a>.<a href="#section-11.8.2-4.4" class="pilcrow">¶</a>
 </li>
           </ul>
-<p id="section-11.8.2-5">Body fields:<a href="#section-11.8.2-5" class="pilcrow">¶</a></p>
+<p id="section-11.8.2-5">A <code>202</code> without <code>Location</code> is not a pending response. It is the response to the request, such as a held invocation's result <a href="#deferred-auth-token" class="auto internal xref">Section 6.5.1</a>, and ends polling.<a href="#section-11.8.2-5" class="pilcrow">¶</a></p>
+<p id="section-11.8.2-6">Body fields:<a href="#section-11.8.2-6" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-11.8.2-6.1">
-              <code>status</code> (REQUIRED): <code>"pending"</code> while the request is waiting. <code>"interacting"</code> when the user has arrived at the interaction endpoint. Agents MUST treat unrecognized <code>status</code> values as <code>"pending"</code> and continue polling.<a href="#section-11.8.2-6.1" class="pilcrow">¶</a>
+<li class="compact" id="section-11.8.2-7.1">
+              <code>status</code> (REQUIRED): <code>"pending"</code> while the request is waiting. <code>"interacting"</code> when the user has arrived at the interaction endpoint. Agents MUST treat unrecognized <code>status</code> values as <code>"pending"</code> and continue polling.<a href="#section-11.8.2-7.1" class="pilcrow">¶</a>
 </li>
           </ul>
-<p id="section-11.8.2-7">Additional body fields may be present depending on the <code>AAuth-Requirement</code> value, for example <code>clarification</code> and <code>timeout</code> with <code>requirement=clarification</code>, or <code>required_claims</code> with <code>requirement=claims</code>.<a href="#section-11.8.2-7" class="pilcrow">¶</a></p>
+<p id="section-11.8.2-8">Additional body fields may be present depending on the <code>AAuth-Requirement</code> value, for example <code>clarification</code> and <code>timeout</code> with <code>requirement=clarification</code>, or <code>required_claims</code> with <code>requirement=claims</code>.<a href="#section-11.8.2-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="polling-with-get">
@@ -6051,16 +6081,19 @@ Content-Type: application/json
           <h4 id="name-deferred-response-state-mac">
 <a href="#section-11.8.4" class="section-number selfRef">11.8.4. </a><a href="#name-deferred-response-state-mac" class="section-name selfRef">Deferred Response State Machine</a>
           </h4>
-<p id="section-11.8.4-1">The following state machine applies to any AAuth endpoint that returns <code>202 Accepted</code>. A non-<code>202</code> response terminates polling.<a href="#section-11.8.4-1" class="pilcrow">¶</a></p>
+<p id="section-11.8.4-1">The following state machine applies to any AAuth endpoint that returns <code>202 Accepted</code>. A non-<code>202</code> response, or a <code>202</code> without <code>Location</code> <a href="#pending-response" class="auto internal xref">Section 11.8.2</a>, terminates polling.<a href="#section-11.8.4-1" class="pilcrow">¶</a></p>
 <div class="alignLeft art-text artwork" id="section-11.8.4-2">
 <pre>Initial request (with Prefer: wait=N)
     |
     +-- 200 --&gt; done — process response body
     +-- 202 --&gt; note Location URL, check requirement/code
+    |           (no Location: done — response is the result)
     +-- 400 --&gt; invalid request — check error field, fix and retry
     +-- 401 --&gt; invalid signature — check credentials;
     |           obtain auth token if resource challenge
     +-- 402 --&gt; payment required (settle payment, poll Location)
+    +-- 403 --&gt; refused — check error field (denied,
+    |           user_unreachable, mission_terminated)
     +-- 500 --&gt; server error — start over
     +-- 502 --&gt; as_unreachable — fresh resource token, retry after backoff
     +-- 503 --&gt; back off per Retry-After, retry
@@ -6070,6 +6103,7 @@ Content-Type: application/json
                +-- 200 --&gt; done — process response body
                +-- 202 --&gt; continue polling (check status/clarification)
                |           status=interacting → stop prompting user
+               |           no Location: done — response is the result
                +-- 403 --&gt; denied or abandoned — surface to user
                +-- 408 --&gt; expired — MAY initiate a fresh request
                +-- 410 --&gt; gone — MUST NOT retry
@@ -6222,7 +6256,7 @@ Content-Type: application/json
                   <code>invalid_subagent_token</code>
 </td>
                 <td class="text-left" rowspan="1" colspan="1">400</td>
-                <td class="text-left" rowspan="1" colspan="1">Sub-agent token malformed, signature verification failed, its <code>parent_agent</code> does not name the parent, or its <code>iss</code> is not the parent's: the signing agent at the PS, <code>agent_token</code> at the AS <a href="#sub-agents" class="auto internal xref">Section 10.2</a>
+                <td class="text-left" rowspan="1" colspan="1">Sub-agent token malformed, signature verification failed, its <code>parent_agent</code> does not name the parent, or its <code>iss</code> is not the parent's: the signing agent at the PS, <code>agent_token</code> at the AS <a href="#sub-agents" class="auto internal xref">Section 10.2</a>. At the PS, also when its <code>cnf.jwk</code> is the key that signed the request <a href="#sub-agent-identity" class="auto internal xref">Section 10.2.1</a>
 </td>
               </tr>
               <tr>
@@ -6248,6 +6282,13 @@ Content-Type: application/json
               </tr>
               <tr>
                 <td class="text-left" rowspan="1" colspan="1">
+                  <code>denied</code>
+</td>
+                <td class="text-left" rowspan="1" colspan="1">403</td>
+                <td class="text-left" rowspan="1" colspan="1">Terminal. The PS or the AS refuses the request on policy, or the PS rejects a token request signed by a sub-agent <a href="#single-level-depth" class="auto internal xref">Section 10.2.2</a>. A PS relays an AS's <code>denied</code> <a href="#auth-token-delivery" class="auto internal xref">Section 9.1.3</a>.</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">
                   <code>user_unreachable</code>
 </td>
                 <td class="text-left" rowspan="1" colspan="1">403</td>
@@ -6269,9 +6310,10 @@ Content-Type: application/json
               </tr>
             </tbody>
           </table>
-<p id="section-11.9.3-2">Token-specific codes exist only for tokens carried as request parameters, and follow the pattern <code>&lt;invalid|expired|revoked&gt;_&lt;parameter&gt;_token</code>. The token in the <code>Signature-Key</code> header has no codes in this table: when it fails, the response is <code>401</code> with <code>Signature-Error</code> <a href="#verification" class="auto internal xref">Section 11.3.4</a>.<a href="#section-11.9.3-2" class="pilcrow">¶</a></p>
-<p id="section-11.9.3-3">Example:<a href="#section-11.9.3-3" class="pilcrow">¶</a></p>
-<div class="lang-http sourcecode" id="section-11.9.3-4">
+<p id="section-11.9.3-2"><code>denied</code> is one code wherever a request is refused on policy: at once, as here and at the mission endpoint <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>, or on a poll after a deferred response <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>.<a href="#section-11.9.3-2" class="pilcrow">¶</a></p>
+<p id="section-11.9.3-3">Token-specific codes exist only for tokens carried as request parameters, and follow the pattern <code>&lt;invalid|expired|revoked&gt;_&lt;parameter&gt;_token</code>. The token in the <code>Signature-Key</code> header has no codes in this table: when it fails, the response is <code>401</code> with <code>Signature-Error</code> <a href="#verification" class="auto internal xref">Section 11.3.4</a>.<a href="#section-11.9.3-3" class="pilcrow">¶</a></p>
+<p id="section-11.9.3-4">Example:<a href="#section-11.9.3-4" class="pilcrow">¶</a></p>
+<div class="lang-http sourcecode" id="section-11.9.3-5">
 <pre>HTTP/1.1 400 Bad Request
 Content-Type: application/problem+json
 
@@ -6281,7 +6323,7 @@ Content-Type: application/problem+json
     resource token from the resource and retry."
 }
 
-</pre><a href="#section-11.9.3-4" class="pilcrow">¶</a>
+</pre><a href="#section-11.9.3-5" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -6305,7 +6347,8 @@ Content-Type: application/problem+json
                   <code>denied</code>
 </td>
                 <td class="text-left" rowspan="1" colspan="1">403</td>
-                <td class="text-left" rowspan="1" colspan="1">User or approver explicitly denied the request</td>
+                <td class="text-left" rowspan="1" colspan="1">The person, or the server on policy, refused the request <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>
+</td>
               </tr>
               <tr>
                 <td class="text-left" rowspan="1" colspan="1">
@@ -6588,16 +6631,16 @@ Content-Type: application/json
               <strong>Resource revokes a resource token it issued</strong>: The resource calls the revocation endpoint of the party named in the token's <code>aud</code>, and in four-party that of the <code>ps</code> as well. The recipient MUST NOT issue an auth token against that resource token, rejects a token request naming it with <code>revoked_resource_token</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>, and SHOULD terminate a pending request it started for it, which the agent reads as <code>revoked</code> <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>. The recipient records the <code>(iss, jti)</code> whether or not it has seen the token, and MAY discard the entry once the current time is past the <code>exp</code> the revocation named plus clock skew.<a href="#section-11.12.4-1.5" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.12.4-1.6">
-              <strong>PS revokes a mission</strong>: The PS marks the mission as revoked. All subsequent token requests referencing that mission's <code>s256</code> are denied. The PS SHOULD revoke outstanding auth tokens issued under the mission.<a href="#section-11.12.4-1.6" class="pilcrow">¶</a>
+              <strong>PS terminates a mission</strong>: The PS terminates the mission with a termination reason <a href="#mission-management" class="auto internal xref">Section 8.6</a>, such as <code>revoked</code> or <code>completed</code>. All subsequent token requests referencing that mission's <code>s256</code> are rejected with <code>mission_terminated</code> <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. For every reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission, and terminate what it federated by the four-party path above. Only tokens carrying that mission's <code>s256</code> are affected. Tokens issued under a mission that reached its <code>expires_at</code> have already expired <a href="#mission-approval" class="auto internal xref">Section 8.2</a>.<a href="#section-11.12.4-1.6" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.12.4-1.7">
-              <strong>Agent provider revokes an agent token it issued</strong>: The agent provider calls the PS's revocation endpoint. The PS MUST deny subsequent requests presenting that agent token, and SHOULD revoke the person tokens and auth tokens it issued for that agent, and terminate what it federated by the four-party path above. The cascade is by agent identity: the PS revokes every person token and auth token it issued to that agent's <code>sub</code>, whichever agent token the agent presented when it asked. The revocation does not alter the agent-person binding <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>. An agent token the same provider issues later is verified on its own terms. The PS answers the agent provider with an empty <code>200</code> once its cascade is terminal.<a href="#section-11.12.4-1.7" class="pilcrow">¶</a>
+              <strong>Agent provider revokes an agent token it issued</strong>: The agent provider calls the PS's revocation endpoint. The PS MUST deny subsequent requests presenting that agent token, and SHOULD revoke the person tokens and auth tokens it issued for that agent, and terminate what it federated by the four-party path above. The cascade is by agent identity: the PS revokes every person token and auth token it issued to that agent's <code>sub</code>, whichever agent token the agent presented when it asked. For a parent agent, that includes the tokens the PS issued in parent-mediated requests the parent made <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>, although they are bound to its sub-agents' keys: the parent requested them. The revocation does not alter the agent-person binding <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>. An agent token the same provider issues later is verified on its own terms. The PS answers the agent provider with an empty <code>200</code> once its cascade is terminal.<a href="#section-11.12.4-1.7" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.12.4-1.8">
               <strong>Agent provider stops issuing agent tokens</strong>: Existing agent tokens expire naturally.<a href="#section-11.12.4-1.8" class="pilcrow">¶</a>
 </li>
           </ul>
-<p id="section-11.12.4-2"><strong>Records.</strong> The parties that cascade retain what they issued. A PS records, for each agent token it accepts, that token's <code>(iss, jti)</code> and the <code>sub</code> it carried, until the agent token's <code>exp</code> plus clock skew. A PS records each person token it issues <a href="#person-token-endpoint" class="auto internal xref">Section 7.1</a>, and for each auth token it issued or federated against that person token, the <code>jti</code>, the resource it was for, and the <code>exp</code>. An AS records the same for each auth token it issues, along with the <code>presented_jti</code> it was issued against. A person token issued with an <code>upstream_token</code> is recorded with the upstream token's <code>(iss, jti)</code>, so a revocation of the earlier person token walks the chain from the PS's own records; an AS records nothing of the chain. An entry MAY be discarded once the current time is past the token's <code>exp</code> plus clock skew.<a href="#section-11.12.4-2" class="pilcrow">¶</a></p>
+<p id="section-11.12.4-2"><strong>Records.</strong> The parties that cascade retain what they issued. A PS records, for each agent token it accepts, that token's <code>(iss, jti)</code> and the <code>sub</code> it carried, until the agent token's <code>exp</code> plus clock skew. A PS records each person token it issues <a href="#person-token-endpoint" class="auto internal xref">Section 7.1</a>, and for each auth token it issued or federated against that person token, the <code>jti</code>, the resource it was for, and the <code>exp</code>. For a token issued in a parent-mediated request, the PS records the parent's <code>sub</code> as well as the sub-agent's. For a token issued under a mission, it records the <code>mission_s256</code>. An AS records the same for each auth token it issues, along with the <code>presented_jti</code> it was issued against. A person token issued with an <code>upstream_token</code> is recorded with the upstream token's <code>(iss, jti)</code>, so a revocation of the earlier person token walks the chain from the PS's own records; an AS records nothing of the chain. An entry MAY be discarded once the current time is past the token's <code>exp</code> plus clock skew.<a href="#section-11.12.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="presenting-a-revoked-token">
@@ -7678,6 +7721,22 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-17-2.1.2.17">The introduction, the agent provider rationale, and the resource adoption path agree with the normative text. Issues #208, #212, #241.<a href="#section-17-2.1.2.17" class="pilcrow">¶</a>
 </li>
+            <li class="compact normal" id="section-17-2.1.2.18">
+              <code>denied</code> (403) is a token endpoint and mission endpoint error for an immediate refusal on policy, including a token request signed by a sub-agent, and the PS relays an AS's <code>denied</code>. At a mission's URL, <code>denied</code> leaves the mission active. The deferred response state machine has a <code>403</code> branch for the initial request. Issues #229, #235, #236.<a href="#section-17-2.1.2.18" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.19">A <code>202</code> without <code>Location</code> is not a pending response: it is the response to the request, such as a held invocation's result, and ends polling. Issue #231.<a href="#section-17-2.1.2.19" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.20">Revocation Cascade: revoking a parent agent's agent token revokes the person tokens and auth tokens the PS issued in the parent's parent-mediated requests, although they are bound to sub-agent keys. Issue #233.<a href="#section-17-2.1.2.20" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.21">A sub-agent's key MUST differ from its parent's: the agent provider does not issue a sub-agent token with the parent's key, and the PS rejects with <code>invalid_subagent_token</code> a <code>subagent_token</code> whose <code>cnf.jwk</code> is the signing key. Issue #234.<a href="#section-17-2.1.2.21" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.22">Revocation Cascade: for every mission termination reason, not only <code>revoked</code>, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission and terminate what it federated. <code>revoked</code> is a reason, not a state. Issue #238.<a href="#section-17-2.1.2.22" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.23">A request whose target has a query MUST cover <code>@query</code>. Added the OPTIONAL <code>nonce</code> signature parameter. The replay cache key adds <code>nonce</code> and <code>@query</code>. Issue #222.<a href="#section-17-2.1.2.23" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.24">
+              <code>requirement=agent-token</code> takes an OPTIONAL <code>agent-claims</code> parameter naming claims the agent token must carry. Issue #145.<a href="#section-17-2.1.2.24" class="pilcrow">¶</a>
+</li>
           </ul>
 </li>
         <li class="normal" id="section-17-2.2">
@@ -8393,7 +8452,7 @@ Content-Type: application/json
           <h4 id="name-why-these-covered-component">
 <a href="#appendix-C.2.4" class="section-number selfRef">C.2.4. </a><a href="#name-why-these-covered-component" class="section-name selfRef">Why These Covered Components</a>
           </h4>
-<p id="appendix-C.2.4-1">The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. <code>@method</code> prevents a captured signature from being replayed with a different method; <code>@authority</code> prevents cross-host replay; <code>@path</code> binds it to the endpoint; <code>signature-key</code> prevents key substitution.<a href="#appendix-C.2.4-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.2.4-1">The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. <code>@method</code> prevents a captured signature from being replayed with a different method; <code>@authority</code> prevents cross-host replay; <code>@path</code> binds it to the endpoint; <code>signature-key</code> prevents key substitution. <code>@path</code> excludes the query, so <code>@query</code> is mandated when there is one: it binds the query, and it keeps requests that differ only in their query apart in the replay cache <a href="#freshness-and-replay" class="auto internal xref">Section 11.3.4.2</a>.<a href="#appendix-C.2.4-1" class="pilcrow">¶</a></p>
 <p id="appendix-C.2.4-2"><code>content-digest</code> and <code>content-type</code> are mandated at PS and AS endpoints because their request bodies carry members that decide what is authorized (<code>justification</code>, <code>mission_s256</code>, <code>resource</code>, the mission proposal itself), and every such endpoint takes a JSON body of known shape, so a digest costs the sender nothing. Resources serve arbitrary APIs, including bodyless requests and streamed uploads, so they declare what they need through <code>additional_signature_components</code> instead. A resource's authorization endpoint and revocation endpoint are the exceptions because this document defines them, not the resource's API: the authorization endpoint's body carries <code>scope</code> and <code>account</code>, which decide what is authorized, and the revocation endpoint's body selects a token and adds to retained state.<a href="#appendix-C.2.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>
