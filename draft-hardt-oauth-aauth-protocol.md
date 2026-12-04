@@ -886,7 +886,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 
 The PS MAY require user interaction before issuing and return a `202 Accepted` deferred response with `requirement=interaction` (#interaction-required). Because a resource MAY serve requests on identity alone, the question put to the person is whether this agent may act at the resource as them, not merely whether it may name them. A PS SHOULD fetch the resource's metadata (#resource-metadata) before issuing for a resource the person has not used, and present its `name`, `description`, and `access_mode`.
 
-Errors use the token endpoint error codes (#token-endpoint-error-codes); `invalid_request` covers a missing or malformed `resource` or `mission_s256`.
+Errors use the token endpoint error codes (#token-endpoint-error-codes); `invalid_request` covers a missing or malformed `resource` or `mission_s256`, and `denied` a refusal on policy.
 
 **Which person.** Without `upstream_token` the PS issues for the person bound to the requesting agent (#agent-person-binding). With it, the PS issues for the person the upstream token was issued for. The upstream token MUST name this PS (as `iss` in a person token, as `ps` in an auth token), and its `sub` is the directed identifier this PS minted for that person at the upstream token's `aud` (#directed-identifiers). The PS resolves the person from its own record for that resource and `sub`; a PS that holds no such record MUST reject the request. When the upstream token carries `mission_s256`, the PS evaluates the request against that mission (#call-chaining) and copies `mission_s256` into the person token it issues, so the mission's `expires_at` and termination reach the chain. The intermediary does not send `mission_s256` of its own.
 
@@ -1408,7 +1408,7 @@ The proposal includes a Markdown description of what the agent intends to accomp
 
 **`resources`** (OPTIONAL). An array of HTTPS URLs conforming to the Server Identifier requirements (#server-identifiers). The PS presents them to the person alongside the description, and issues a person token for each it approves in the approval response (#mission-approval), sparing the agent a separate request per resource. An agent MAY still obtain person tokens for other resources later (#person-token-endpoint), subject to the PS's policy; the list is not a limit on the mission.
 
-The PS MAY return a `202 Accepted` deferred response (#deferred-responses) if human review, clarification, or approval is needed. During this phase, the PS and user may engage in clarification chat (#clarification-chat) with the agent to refine the mission scope, ask questions about the agent's intent, or negotiate which tools are needed. The PS or user may also modify the description — the approved mission MAY differ from the original proposal.
+The PS MAY return a `202 Accepted` deferred response (#deferred-responses) if human review, clarification, or approval is needed. A PS that refuses the proposal answers `denied` (#mission-endpoint-errors). During this phase, the PS and user may engage in clarification chat (#clarification-chat) with the agent to refine the mission scope, ask questions about the agent's intent, or negotiate which tools are needed. The PS or user may also modify the description — the approved mission MAY differ from the original proposal.
 
 ## Mission Approval {#mission-approval}
 
@@ -1521,7 +1521,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 - `action` (REQUIRED): `update`.
 - `description` (REQUIRED): A Markdown string describing what changed.
 
-The PS MAY accept the update on its own, or return a `202 Accepted` deferred response while the person reviews it. On acceptance it appends the update to the mission log and returns its `s256` — the unpadded base64url SHA-256 digest of the update's bytes as the PS persists them — together with those bytes as `update`, base64url-encoded without padding, so the sequence of accepted updates is verifiable, not merely stored:
+The PS MAY accept the update on its own, refuse it with `denied` (#mission-endpoint-errors), or return a `202 Accepted` deferred response while the person reviews it. A refused update leaves the mission active. On acceptance it appends the update to the mission log and returns its `s256` — the unpadded base64url SHA-256 digest of the update's bytes as the PS persists them — together with those bytes as `update`, base64url-encoded without padding, so the sequence of accepted updates is verifiable, not merely stored:
 
 ```json
 {
@@ -1558,7 +1558,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 - `action` (REQUIRED): `completion`.
 - `summary` (REQUIRED): A Markdown string summarizing what the agent accomplished.
 
-The PS presents the summary to the person, returning a deferred response while they review. The person either accepts — the PS terminates the mission with reason `completed` and returns `200 OK` — or responds with follow-up questions via clarification chat (#clarification-chat), leaving the mission active. This is the most common mission lifecycle path.
+The PS presents the summary to the person, returning a deferred response while they review. The person either accepts — the PS terminates the mission with reason `completed` and returns `200 OK` — or responds with follow-up questions via clarification chat (#clarification-chat), leaving the mission active. If the person declines without a question, the pending URL answers `403` `denied` and the mission remains active. This is the most common mission lifecycle path.
 
 The agent proposes completion; it does not declare it. Only the person's acceptance terminates the mission.
 
@@ -1591,7 +1591,10 @@ Reading a mission's status, terminating one, and querying delegation are operati
 |-------|--------|---------|
 | `invalid_request` | 400 | The `{mission_s256}` path segment is malformed, or `action` is missing or unrecognized |
 | `mission_not_found` | 404 | No such mission, or it is not this agent's |
+| `denied` | 403 | The PS or the person refused the proposal, update, or completion (#token-endpoint-error-codes) |
 | `mission_terminated` | 403 | This agent's mission, permanently ended (#mission-status-errors) |
+
+The PS answers `denied` at once, or on a poll of the pending URL after a deferred response (#polling-error-codes). A `denied` for an update or a completion ends that request only: the mission remains active, and the agent MUST NOT treat it as `mission_terminated`.
 
 A PS MUST return the same status, error, body, header set, and observably equivalent timing whether the mission does not exist or the authenticated agent does not own it, and MUST NOT disclose anything about a mission before authorization succeeds. Note that the natural arrangement — checking ownership only after a successful lookup — leaks the difference in timing.
 
@@ -1715,7 +1718,7 @@ When the AS issues an auth token (`200` response), the PS MUST verify the auth t
 
 After verification, the PS returns the auth token to the agent. The agent presents the auth token to the resource via the `Signature-Key` header (#auth-token-usage). The resource verifies the auth token against the AS's JWKS (#auth-token-verification).
 
-When the AS answers with a well-formed terminal error, the PS relays it: the response to the agent carries the AS's `error` value and status in the PS's own problem+json body (#error-response-format), so that an AS denial and a federation failure are distinguishable. When the PS cannot obtain a verifiable auth token at all — the AS is unreachable, times out, returns a malformed response, or returns an auth token that fails the verification above — the PS returns `as_unreachable` (#token-endpoint-error-codes). Either outcome reaches the agent on its pending request when the token request was deferred.
+When the AS answers with a well-formed terminal error, such as `denied`, the PS relays it: the response to the agent carries the AS's `error` value and status in the PS's own problem+json body (#error-response-format), so that an AS denial and a federation failure are distinguishable. When the PS cannot obtain a verifiable auth token at all — the AS is unreachable, times out, returns a malformed response, or returns an auth token that fails the verification above — the PS returns `as_unreachable` (#token-endpoint-error-codes). Either outcome reaches the agent on its pending request when the token request was deferred.
 
 The agent receives the auth token from its trusted PS, so signature verification is not strictly required. However, agents SHOULD verify the auth token's signature to detect errors early. The agent the token is bound to MUST verify that `aud` and `cnf` match its own values. In a parent-mediated authorization that is the sub-agent, which makes the check on the token the parent relays to it.
 
@@ -1810,7 +1813,7 @@ The following is a non-normative description of how an AS might evaluate a token
 5. **Resource requires billing**: Return `402` with payment details.
 6. **Resource requires user binding**: Return `202` with `requirement=interaction`.
 7. **AS needs identity claims to decide**: Return `202` with `requirement=claims`.
-8. **Insufficient trust for requested scope**: Return `403`.
+8. **Insufficient trust for requested scope**: Return `403` with `denied` (#token-endpoint-error-codes).
 
 The AS is not required to follow this order. The decision logic is entirely at the AS's discretion based on resource policy.
 
@@ -1970,11 +1973,11 @@ A sub-agent has its own agent identity — its own `aauth:local@domain` identifi
 
 Acquisition of a sub-agent token from the agent provider is platform-dependent and is described in [@?I-D.hardt-aauth-bootstrap], parallel to top-level agent token acquisition.
 
-### Single-Level Depth
+### Single-Level Depth {#single-level-depth}
 
 Delegation is at most one level deep: a top-level agent may have sub-agents, but a sub-agent MUST NOT have sub-agents of its own. Two rules enforce this:
 
-- A PS MUST reject a token request signed by an agent whose agent token has a `parent_agent` claim — a sub-agent cannot request authorization on its own behalf or on behalf of a further sub-agent.
+- A PS MUST reject a token request signed by an agent whose agent token has a `parent_agent` claim with `denied` (#token-endpoint-error-codes) — a sub-agent cannot request authorization on its own behalf or on behalf of a further sub-agent.
 - An agent provider MUST NOT issue a sub-agent token whose parent (`parent_agent`) is itself a sub-agent.
 
 For genuinely deeper workflows, AAuth already provides chained top-level agents (#call-chaining): each hop is an independent principal with its own grant, rather than recursive sub-agent spawning.
@@ -2313,7 +2316,7 @@ When a server receives a signed request, it MUST perform the following steps. An
 
 An `Accept-Signature-Alg` header names exactly the algorithms the server accepts. A server MAY omit either `Accept-Signature-*` header where enumerating what it accepts to an unauthenticated caller is judged a disclosure risk.
 
-This profile uses `401` for every signature failure, where the HTTP Signature Keys specification uses `400` for most of them (#why-401-signature-failures). A `403` response denies access after the signature verified. Per ([@!I-D.hardt-httpbis-signature-key]), such a response MUST NOT include a `Signature-Error`, `Accept-Signature-Scheme`, or `Accept-Signature-Alg` header. This applies to the AAuth errors returned with `403` (#token-endpoint-error-codes) and (#polling-error-codes).
+This profile uses `401` for every signature failure, where the HTTP Signature Keys specification uses `400` for most of them (#why-401-signature-failures). A `403` response denies access after the signature verified. Per ([@!I-D.hardt-httpbis-signature-key]), such a response MUST NOT include a `Signature-Error`, `Accept-Signature-Scheme`, or `Accept-Signature-Alg` header. This applies to the AAuth errors returned with `403` (#token-endpoint-error-codes), (#mission-endpoint-errors), and (#polling-error-codes).
 
 #### Signature-Key Scheme Rejection {#scheme-rejection}
 
@@ -2605,6 +2608,8 @@ Initial request (with Prefer: wait=N)
     +-- 401 --> invalid signature — check credentials;
     |           obtain auth token if resource challenge
     +-- 402 --> payment required (settle payment, poll Location)
+    +-- 403 --> refused — check error field (denied,
+    |           user_unreachable, mission_terminated)
     +-- 500 --> server error — start over
     +-- 502 --> as_unreachable — fresh resource token, retry after backoff
     +-- 503 --> back off per Retry-After, retry
@@ -2659,9 +2664,12 @@ Other RFC 9457 members (`type`, `title`, `status`, `instance`) MAY be present wi
 | `expired_subagent_token` | 400 | The sub-agent token has expired. The parent obtains a fresh one. |
 | `revoked_subagent_token` | 400 | The sub-agent token has been revoked by its agent provider (#token-revocation). Terminal for that token. |
 | `clock_skew` | 400 | A token carried as a request parameter has an `iat` further ahead of the verifier's clock than the signature validity window (#common-verification). A fresh token from the same issuer carries the same skew, so the agent does not refresh; it MAY present the same token again once its `iat` is within the window, using the response's `Date` header to judge, or surfaces the error. |
+| `denied` | 403 | Terminal. The PS or the AS refuses the request on policy, or the PS rejects a token request signed by a sub-agent (#single-level-depth). A PS relays an AS's `denied` (#auth-token-delivery). |
 | `user_unreachable` | 403 | Terminal. The PS has no channel to reach the user and the agent did not declare the `interaction` capability. |
 | `as_unreachable` | 502 | PS token endpoint only. The PS could not obtain an auth token from the access server named by the resource token's `aud`: connection failure, timeout, a malformed response, or an auth token that fails delivery verification (#auth-token-delivery). The agent MAY retry with a fresh resource token after a backoff. Distinct from an AS denial, which the PS relays. |
 | `server_error` | 500 | Internal error |
+
+`denied` is one code wherever a request is refused on policy: at once, as here and at the mission endpoint (#mission-endpoint-errors), or on a poll after a deferred response (#polling-error-codes).
 
 Token-specific codes exist only for tokens carried as request parameters, and follow the pattern `<invalid|expired|revoked>_<parameter>_token`. The token in the `Signature-Key` header has no codes in this table: when it fails, the response is `401` with `Signature-Error` (#verification).
 
@@ -2682,7 +2690,7 @@ Content-Type: application/problem+json
 
 | Error | Status | Meaning |
 |-------|--------|---------|
-| `denied` | 403 | User or approver explicitly denied the request |
+| `denied` | 403 | The person, or the server on policy, refused the request (#token-endpoint-error-codes) |
 | `abandoned` | 403 | Interaction code was used but user did not complete |
 | `expired` | 408 | Timed out |
 | `revoked` | 403 | A token the pending request depends on was revoked (#token-revocation): the resource token it was started for, the token it carried as `presented_token` or `subagent_token`, the upstream token of a chained request (#call-chaining), or the agent token of the agent that started it; or the agent's binding to the person was revoked (#agent-person-binding). `detail` SHOULD say which |
@@ -3264,6 +3272,7 @@ The following implementations are known:
   - `requirement=auth-token` is `401` or `202` in Requirement Values and Resource Metadata. Issues #209, #240.
   - Removed JWT Type Registrations. Issue #214.
   - The introduction, the agent provider rationale, and the resource adoption path agree with the normative text. Issues #208, #212, #241.
+  - `denied` (403) is a token endpoint and mission endpoint error for an immediate refusal on policy, including a token request signed by a sub-agent, and the PS relays an AS's `denied`. At a mission's URL, `denied` leaves the mission active. The deferred response state machine has a `403` branch for the initial request. Issues #229, #235, #236.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.

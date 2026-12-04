@@ -63,11 +63,26 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - MUST serve the same bytes wherever you later expose the update, as for the mission blob.
 - [ ] **PS-14 (optional) Distinguish identical approvals.** `approved_at` does not make `s256` unique: two approvals with the same members and the same `approved_at` hash the same. You MAY add a member to the blob to tell them apart. (Mission Approval)
 
+## Refusals
+
+- [ ] **PS-15 Answer `denied` for an immediate refusal.** (Token Endpoint Error Codes, Mission Endpoint Errors, Single-Level Depth)
+  - -11: `denied` was a polling code only. A refusal on policy had no code unless you deferred first.
+  - -12: answer `403` `denied` when you refuse at once on policy, at the person token endpoint, the auth token endpoint, and the mission endpoint. It is the same code as polling `denied`.
+  - Reject a token request signed by a sub-agent (its agent token has `parent_agent`) with `denied`.
+  - Relay an AS's `denied` with its status, like any AS terminal error.
+  - At a mission's URL, a `denied` for an update or a completion leaves the mission active. If the person declines a completion without a question, answer the pending URL with `denied` and keep the mission active. Don't answer `mission_terminated` for a refusal.
+
 ## Error codes
 
 Token endpoint (Token Endpoint Error Codes):
 
+- **Add:** `denied` (403), for a refusal on policy and for a request signed by a sub-agent (PS-15).
+
 - **Relay:** an AS may now answer `invalid_agent_token` or `expired_agent_token` for the `agent_token` you sent. Relay them like any AS terminal error. They are never your own codes: an agent token in `Signature-Key` that fails is `401` with `Signature-Error`.
+
+Mission endpoint (Mission Endpoint Errors):
+
+- **Add:** `denied` (403). At a mission's URL the mission stays active.
 
 Polling (Polling Error Codes):
 

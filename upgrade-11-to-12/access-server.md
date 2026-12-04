@@ -59,10 +59,15 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 
   MUST ignore any other `callback` and display your completion page.
 
+## Refusals
+
+- [ ] **AS-11 Answer `denied` for an immediate refusal.** When you refuse a token request at once on policy, answer `403` with `denied`. The PS relays it to the agent. -11 gave a refusal no code: AS Decision Logic said only "Return `403`". (Token Endpoint Error Codes, AS Decision Logic)
+
 ## Error codes
 
 Token endpoint (Token Endpoint Error Codes):
 
+- **Add:** `denied` (403), for a refusal on policy (AS-11).
 - **Add:** `invalid_agent_token` and `expired_agent_token`, at the AS token endpoint only, for the `agent_token` parameter.
 - **Widened:** `invalid_subagent_token` now covers a `parent_agent` that does not name `agent_token`'s `sub`, or an `iss` that differs from `agent_token`'s.
 

@@ -56,6 +56,11 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - `expired_agent_token`: get a fresh agent token from your AP, then a fresh person token and resource token, and retry.
   - `invalid_agent_token`: surface it.
 - [ ] **AG-9 (optional) Verify a mission update.** The update response now carries `update`, the base64url bytes `s256` was computed over. You MAY decode it and check `s256`. (Mission Update)
+- [ ] **AG-10 Handle `denied` on the initial request.** (Deferred Response State Machine, Token Endpoint Error Codes, Mission Endpoint Errors)
+  - -11: `denied` came only on a poll. A `403` on the initial request had no defined branch.
+  - -12: the PS answers `403` `denied` at once when it, or an AS it federates with, refuses on policy. Treat it as terminal for that request and surface it, as on a poll.
+  - At a mission's URL, `denied` for an update or a completion leaves the mission active. Keep working on the mission. Only `mission_terminated` tells you to stop.
+  - A sub-agent that calls the PS itself gets `denied`. Its parent makes the request (Parent-Mediated Authorization).
 
 ## Agent provider
 
