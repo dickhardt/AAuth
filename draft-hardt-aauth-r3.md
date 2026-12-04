@@ -943,9 +943,7 @@ A registration request must include the proposed vocabulary URI, the interface t
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in [@RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-There are currently no known implementations.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
@@ -962,6 +960,7 @@ Everything under `draft-hardt-aauth-r3-00` is a change to the editor's copy, mad
   - A GraphQL entry names a root operation type and a root field (`type` and `field`), validated against the schema, in place of the operation name, which is defined in the agent's executable document and not in the schema. An operation the agent executes matches a grant only when every root field it selects does. Issue #243.
   - The WSDL vocabulary covers WSDL 1.1 only, and only documents in which each offered operation's identifier, `operation` with `service` where given, identifies exactly one operation. A resource cannot use the vocabulary for a document with overloaded operations or with same-named operations it cannot tell apart, and MUST NOT advertise it for one. Issue #244.
   - OData: an entity set entry without `methods` covers every method the resource supports for that entity set, and narrowing in `r3_granted` or `r3_per_call` means a subset of the methods the R3 document's entry covers. A bound action is identified by its namespace-qualified name and `binding`, its binding parameter type, and a bound function also by `parameters`, its non-binding parameter names, so an entry selects one overload. The `EntitySet/Name` form is removed. Issue #245.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 - draft-hardt-aauth-r3-00
   - Aligned with AAuth Protocol -11 as published. A party fetching an R3 document signs as a server under the `jwks_uri` scheme, and the entitled PS is the resource token's `ps`, which on a per-call challenge comes from the auth token the request carried, not a person token. The PS renders `display` as resource-asserted content per Consent Presentation. Issuer Processing verifies the resource token and its `presented_token` per Resource Token Verification, and no longer provides for an AS reached other than by a PS-to-AS token request, since the PS is the only caller. A per-call auth token expires no later than the auth token presented on the call, and under `202` its retained result is the pending URL's exception to `410 Gone`. The access-mode ladder rests on a resource verifying a person token or an auth token before issuing a resource token. A runtime requirement may arrive on a `202` as well as a `401`. The JWT claim registrations name a change controller.
   - A person token or auth token satisfies an `agent-token` operation only where the resource does not decide on the agent identifier. Where it does, the resource answers `requirement=agent-token`, and the agent presents its agent token for that call.
