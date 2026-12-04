@@ -320,6 +320,8 @@ A request with a body to an AP endpoint — enrollment, refresh, or sub-agent is
 
 The `jwt` parameter value is a JWT signed by the durable key, carrying the ephemeral public key in `cnf.jwk` along with the other claims the `jkt-jwt` scheme requires [@!I-D.hardt-httpbis-signature-key], and a `jti` for replay protection. The HTTP signature is produced by the ephemeral key. The AP correlates the two keys via the naming JWT's payload.
 
+The AP rejects a naming JWT whose `jti` it has already accepted, until that JWT's `exp`. Each refresh therefore takes a new durable-key signature: a party holding a stolen ephemeral key and one observed naming JWT cannot refresh with them again.
+
 ## Single-Key Refresh
 
 APs that opt for the single-durable pattern (#per-platform-keys) sign the refresh request directly with the durable key under the `hwk` scheme [@!I-D.hardt-httpbis-signature-key]. The AP verifies the signature, looks up the enrollment by the key's thumbprint, and issues a fresh agent token with a new `exp`. The same `cnf.jwk` is carried through; the agent's key is unchanged.
@@ -362,6 +364,7 @@ The operator's self-hosted AP is the parent's AP, and it issues the sub-agent to
 - `sub` is the parent's `local` part, `+`, and a discriminator the operator chooses — a lane name, a spawn counter, a short random string. It must be unique among that parent's sub-agents for as long as any party might hold a token naming it.
 - `parent_agent` is the parent's identifier. The protocol requires that it name a top-level agent; the issuing process checks that the parent's own token carries no `parent_agent`.
 - `ps` is copied from the parent's token. A sub-agent's person is its parent's person.
+- `cnf.jwk` is the sub-agent's own key. The issuing process refuses a key with the same JWK Thumbprint as the parent's current signing key ([@!I-D.hardt-oauth-aauth-protocol], Sub-Agent Identity).
 - `exp` should not exceed the parent's current agent token `exp`. A sub-agent that outlives its parent's token has nothing to be a sub-agent of; issue for the task's expected duration, and re-issue through the same process if the task runs longer.
 
 The parent plays no protocol role in issuance here. The operator spawns the sub-agent, and the process that holds the AP key mints its token. What the parent does afterwards — obtain a person token for the sub-agent with `subagent_token`, pass it to the sub-agent, and later exchange the resource token the sub-agent receives for an auth token — is defined by the protocol ([@!I-D.hardt-oauth-aauth-protocol], Parent-Mediated Authorization).
@@ -372,7 +375,7 @@ When the parent's tokens come from an AP the operator does not run, the parent r
 
 1. The sub-agent generates its key pair where it will run, and gives its public key to the parent. Where the parent spawns the sub-agent in a runtime it controls, it may generate the pair on the sub-agent's behalf and hand over the private key at spawn; the point is that the private key ends up with the sub-agent and nowhere else.
 2. The parent sends a signed request to the AP, signing with its own ephemeral key and presenting its own agent token under the `jwt` scheme ([@!I-D.hardt-httpbis-signature-key]). The body carries the sub-agent's public key and, if the parent wants to name it, a discriminator. The signature covers `content-digest` and `content-type`, as recommended in (#two-key-refresh), which binds that key to the parent's signature.
-3. The AP verifies the parent's signature and token ([@!I-D.hardt-oauth-aauth-protocol], Agent Token Verification), checks that the token carries no `parent_agent` (a sub-agent may not have sub-agents), and applies its policy: how many sub-agents this parent may have live, what lifetime they get, whether this parent may spawn at all.
+3. The AP verifies the parent's signature and token ([@!I-D.hardt-oauth-aauth-protocol], Agent Token Verification), checks that the token carries no `parent_agent` (a sub-agent may not have sub-agents), refuses a sub-agent public key with the same JWK Thumbprint as the parent's current signing key ([@!I-D.hardt-oauth-aauth-protocol], Sub-Agent Identity), and applies its policy: how many sub-agents this parent may have live, what lifetime they get, whether this parent may spawn at all.
 4. The AP issues the sub-agent token: `iss` the same as in the parent's token, `sub` formed from the parent's `local` part and the discriminator (its own if the parent offered none, or if the parent's collides), `parent_agent` naming the parent, `ps` copied from the parent's token, `cnf.jwk` the sub-agent's public key, `exp` no later than the parent's token. The AP returns it to the parent, which passes it to the sub-agent.
 
 Example sub-agent request, with the parent's agent token in `Signature-Key` and the sub-agent's public key in the body. The path and member names are illustrative; each AP defines its own.
@@ -478,13 +481,16 @@ This document is informational and registers no new media types, JWT claim names
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-This section records the status of known implementations of the patterns described in this document at the time of posting of this Internet-Draft, and is based on a proposal described in [@?RFC7942]. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.
-
-TBD
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
 *Note: This section is to be removed before publishing as an RFC.*
+
+- draft-hardt-aauth-bootstrap-03
+  - Two-Key Refresh: the AP rejects a naming JWT whose `jti` it has already accepted, until that JWT's `exp`, so each refresh takes a new durable-key signature. Issue #251.
+  - Sub-Agent Tokens: the AP refuses a sub-agent key with the same JWK Thumbprint as the parent's current signing key, matching AAuth Protocol -12. Issue #234.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 - draft-hardt-aauth-bootstrap-02
   - Consistency pass against AAuth Protocol -11. Dropped the BCP 14 boilerplate, which an informational document that uses no keywords does not need. The web enrollment sketch no longer issues agent tokens "directed at" a PS: an agent has one person server, carried in `ps`. The agent-token lifetime bound is the protocol's recommended maximum, not a ceiling. Scheme names are given as prose.
