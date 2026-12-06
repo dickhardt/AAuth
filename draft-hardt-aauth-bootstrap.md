@@ -248,7 +248,7 @@ A practical rule of thumb:
 
 # Agent Identifier Strategies {#identifier-strategies}
 
-The agent token's `sub` is an `aauth:local@domain` identifier. The `domain` part is the AP. The `local` part identifies the agent install at the AP — it must be stable for the lifetime of the install so PSes and other parties can recognize a returning agent.
+The agent token's `sub` is an `aauth:local@domain` identifier. The `domain` part is the AP. The `local` part identifies the agent install at the AP. The agent identifier, the whole `aauth:local@domain` value, must be stable for the lifetime of the install so PSes and other parties can recognize a returning agent.
 
 APs are free to choose any opaque scheme for the local part: a random string assigned at enrollment, a deterministic derivation from the durable key's thumbprint, a sequential identifier, or a human-readable handle. When deriving from a thumbprint, use the durable key's thumbprint — the ephemeral key rotates on each refresh and is not a stable identifier. Whatever the scheme, the local part must meet the protocol's character and length rules, which allow uppercase letters and reserve `+` for sub-agents ([@!I-D.hardt-oauth-aauth-protocol], Agent Identifiers); a base64url-encoded thumbprint meets them as it stands. Receivers treat the identifier as opaque and compare it exactly, without case-folding.
 
@@ -491,6 +491,7 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - Two-Key Refresh: the AP rejects a naming JWT whose `jti` it has already accepted, until that JWT's `exp`, so each refresh takes a new durable-key signature. Issue #251.
   - Sub-Agent Tokens: the AP refuses a sub-agent key with the same JWK Thumbprint as the parent's current signing key, matching AAuth Protocol -12. Issue #234.
   - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
+  - Agent Identifier Strategies: the whole agent identifier, not only its `local` part, is stable for the lifetime of the install. Issue #308.
 
 - draft-hardt-aauth-bootstrap-02
   - Consistency pass against AAuth Protocol -11. Dropped the BCP 14 boilerplate, which an informational document that uses no keywords does not need. The web enrollment sketch no longer issues agent tokens "directed at" a PS: an agent has one person server, carried in `ps`. The agent-token lifetime bound is the protocol's recommended maximum, not a ceiling. Scheme names are given as prose.
