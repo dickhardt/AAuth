@@ -73,7 +73,10 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -11: on acceptance, return `{ "s256": … }` over the update's persisted bytes.
   - -12: return `{ "s256": …, "update": … }`, where `update` is those exact bytes, base64url-encoded without padding.
   - MUST serve the same bytes wherever you later expose the update, as for the mission blob.
-- [ ] **PS-14 (optional) Distinguish identical approvals.** `approved_at` does not make `s256` unique: two approvals with the same members and the same `approved_at` hash the same. You MAY add a member to the blob to tell them apart. (Mission Approval)
+- [ ] **PS-14 Give every mission and every accepted update a unique `s256`.** (Mission Approval, Mission Update)
+  - -11: nothing stopped two approvals with the same members and the same `approved_at` from hashing the same.
+  - -12: MUST NOT approve a mission whose `s256` equals one you already approved. If the blob would repeat, use a later `approved_at`, with fractional seconds if you like.
+  - The same for updates: include the acceptance time in the update bytes you persist, and use a later time if two updates to a mission would otherwise have the same bytes.
 - [ ] **PS-18 Revoke a mission's tokens on any termination.** (Revocation Cascade, Mission Management)
   - -11: on a `revoked` mission, SHOULD revoke outstanding auth tokens issued under it. Other reasons and person tokens were not covered.
   - -12: for every termination reason, such as `completed`, `superseded`, or `administrative`, SHOULD revoke the person tokens and auth tokens you issued under the mission, and terminate what you federated by revoking the person token at the AS.

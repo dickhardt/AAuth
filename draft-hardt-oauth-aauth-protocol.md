@@ -1484,7 +1484,7 @@ Response members:
 The mission blob MUST include:
 
 - `agent`: The agent identifier (`aauth:local@domain`).
-- `approved_at`: ISO 8601 timestamp of when the mission was approved. Two approvals with the same members and the same `approved_at` have the same bytes and so the same `s256`; a PS MAY add a member to distinguish otherwise identical approvals.
+- `approved_at`: ISO 8601 timestamp of when the mission was approved. A PS MUST NOT approve a mission whose `s256` equals that of a mission it has already approved. When a new blob would have the same bytes as one it already approved, the PS uses a later `approved_at`, and MAY use fractional seconds to do so.
 - `description`: Markdown string describing the approved mission scope.
 
 The mission blob MAY include:
@@ -1544,7 +1544,7 @@ The PS MAY accept the update on its own, refuse it with `denied` (#mission-endpo
 }
 ```
 
-The PS MUST return as `update` the exact bytes `s256` was computed over, and MUST serve those same bytes wherever it later exposes the update, as it does for the mission blob (#mission-identifier).
+The PS MUST return as `update` the exact bytes `s256` was computed over, and MUST serve those same bytes wherever it later exposes the update, as it does for the mission blob (#mission-identifier). The PS MUST NOT give two accepted updates to a mission the same `s256`. The bytes it persists include the time it accepted the update, and when two updates would otherwise have the same bytes it uses a later time, as for `approved_at`.
 
 An update does not change the mission. The blob is immutable, `mission_s256` is unchanged, and every token carrying it remains valid — which is the point: the agent keeps working while the record catches up.
 
@@ -3315,6 +3315,7 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - Error Response Format: `detail` is a Markdown string, sanitized before rendering.
   - Verification (Server): a request's `Signature-Key` carries exactly one member, and the server verifies the signature that member's label names. A `Signature-Key` with more than one member is `invalid_signature`. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.
   - Terminology: an agent acts on behalf of a person, is identified by its agent identifier, and signs with the key its agent token binds to it. A resource that sees only the agent token does not learn the person. Issue #303.
+  - A PS gives every mission it approves, and every accepted update to a mission, a unique `s256`, using a later `approved_at` or acceptance time where the bytes would otherwise repeat. Replaces the MAY added for #242. Issue #305.
   - An agent identifier, the agent token's `sub`, is stable across issuance of fresh agent tokens as well as rotation of the request-signing key. Issue #308.
 
 - draft-hardt-oauth-aauth-protocol-11

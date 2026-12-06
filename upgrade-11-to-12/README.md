@@ -31,6 +31,7 @@ Each item is a checklist entry. It has an ID (for example `PS-3`), states what t
 - **Interaction redirects.** The PS does not redirect the person to a loopback, private, or link-local host.
 - **Four-party resource interaction.** The PS resolves a resource's interaction before its PS-to-AS token request.
 - **Mission update.** The response carries `update`, the bytes `s256` covers.
+- **Unique mission `s256`.** A PS never gives two missions, or two accepted updates to a mission, the same `s256`. It uses a later `approved_at` or acceptance time instead.
 - **`approved_at`.** It does not make `s256` unique. A PS MAY add a member to tell identical approvals apart.
 - **Metadata.** Readers ignore unrecognized members. Every `_endpoint` member is `https` with no query or fragment.
 - **OpenID Federation.** A deployment MAY bind its metadata and JWKS to an OpenID Federation Trust Chain.
