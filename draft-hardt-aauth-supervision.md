@@ -46,6 +46,16 @@ organization = "Hellō"
   </front>
 </reference>
 
+<reference anchor="I-D.hardt-aauth-r3" target="https://datatracker.ietf.org/doc/draft-hardt-aauth-r3">
+  <front>
+    <title>AAuth Rich Resource Requests (R3)</title>
+    <author initials="D." surname="Hardt" fullname="Dick Hardt">
+      <organization>Hellō</organization>
+    </author>
+    <date year="2026"/>
+  </front>
+</reference>
+
 .# Abstract
 
 This document defines AAuth Supervision — the interface between a Person Server (PS) and a Supervision Server (SS) under the AAuth Protocol ([@!I-D.hardt-oauth-aauth-protocol]). The AAuth Protocol names a Supervisor that evaluates each act an agent asks its PS to authorize: the person by default, or a supervision server the PS consults on the person's behalf. This document specifies how a person connects a supervision server to their PS, how the PS puts each decision to it, how the server answers, and how the PS tells it what happened.
@@ -208,7 +218,7 @@ The PS mints an `sdi` for each supervision request before it makes the request. 
 
 ## Delivery {#delivery}
 
-The PS delivers requests for one `(sub, SS)` pair in the order the acts occurred. The PS retries a request that did not receive a terminal response, under the same `id` or `sdi`, until it does. The SS deduplicates on `(iss, id)` and answers a repeated event with `201` and nothing new recorded. A repeated supervision request is answered per (#idempotence).
+The PS delivers requests for one `(sub, SS)` pair in the order the acts occurred. The PS retries an event or a report, under the same `id`, until it receives a terminal response. It retries a supervision request, under the same `sdi`, until it receives a terminal response or the SS becomes unavailable for that decision (#unavailable). The SS deduplicates on `(iss, id)` and answers a repeated event with `201` and nothing new recorded. A repeated supervision request is answered per (#idempotence).
 
 The PS SHOULD send `Prefer: wait` ([@!RFC7240]) on every supervision request, and a wait of 30 seconds is RECOMMENDED, so that an SS which decides within it never has to hold a pending record. An SS that cannot answer within the wait returns a deferred response (#deferred-decisions).
 
@@ -262,7 +272,7 @@ An SS answers a supervision request in one of four ways. Three are decisions: th
 A decision is a `200 OK` whose body is a JSON object with a `decision` member of:
 
 - `allow`: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a `scope` narrower than requested, an `exp` earlier than the PS would otherwise issue, or for a mission proposal the refined mission (#ss-mission-proposal).
-- `deny`: The PS refuses the act. The decision MAY carry a `reason`, a Markdown string, which the PS passes to the agent where the protocol gives the agent a reason.
+- `deny`: The PS refuses the act. Except at the permission endpoint, it answers the agent `403` with `denied` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a `reason`, a Markdown string. The PS passes it to the agent unchanged as the `detail` of the `denied` error body, which is also Markdown ([@!I-D.hardt-oauth-aauth-protocol], Error Response Format), or as the `reason` of a `permission: denied` response (#ss-permission).
 - `ask`: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a `summary`, a Markdown string the PS presents alongside the request; MAY carry a `recommendation` of `allow` or `deny`; for a mission proposal MAY carry a `proposed` refinement the PS presents for the person to confirm or edit (#ss-mission-proposal); and MAY carry `apply_options`, the reaches the SS offers the person for their answer (#apply). The PS reports what the person decided in a `decision.resolved` event (#event-decision-resolved).
 
 ```http
@@ -285,7 +295,7 @@ The SS applies whatever reach the person has given earlier answers (#apply). The
 
 An SS that cannot answer within the PS's wait returns a `202 Accepted` deferred response ([@!I-D.hardt-oauth-aauth-protocol], Deferred Responses) with `Location` and `Retry-After`. The PS polls the pending URL with a signed GET, signing under the same identity that made the request, and sends no body. The SS MUST verify that identity and MUST answer `unknown_pending` (#errors) to a poll from any other. The terminal response is the decision, and is signed when the SS signs (#signed-decisions).
 
-The PS polls until it has a decision or until the agent's own pending request at the PS would expire. At that point the PS treats the SS as unavailable for this decision (#unavailable), and a decision the SS returns afterwards is discarded.
+The PS polls until it has a decision or until the agent's own pending request at the PS expires. When the agent's request expires while the PS is still polling, the act ends unanswered, and the PS reports `decision.resolved` with `answer` `abandoned` and `supervisor` `unavailable` (#event-decision-resolved). A decision the SS returns afterwards is discarded.
 
 ## Clarification {#ss-clarification}
 
@@ -313,7 +323,7 @@ Clarification is the SS speaking to the agent through the PS. It is never the SS
 
 ## Idempotence {#idempotence}
 
-A repeated supervision request under an `sdi` the SS has already answered MUST be answered with the same decision, and where the SS signs, the same signed response. A repeated request under an `sdi` the SS is still deciding is answered `202` with the same `Location`. The SS keeps decisions it has given at least until the `exp` of any token the decision could have allowed, and MAY keep them longer.
+A repeated supervision request under an `sdi` the SS has already answered MUST be answered with the same decision, and where the SS signs, signed for the repeated request (#signed-decisions). A request under an `sdi` the SS has answered that differs from the request it answered MUST be rejected with `invalid_request`. A repeated request under an `sdi` the SS is still deciding is answered `202` with the same `Location`. The SS keeps each decision it has given, and where it signs, the signed response as the record of the request it first answered, at least until the `exp` of any token the decision could have allowed, and MAY keep them longer.
 
 ## Signed Decisions {#signed-decisions}
 
@@ -326,7 +336,7 @@ Content-Digest: sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:
 Signature-Key: sig=jwks_uri;id="https://ss.example";
     dwk="aauth-supervisor.json";kid="ss-key-1"
 Signature-Input: sig=("@status" "content-type" "content-digest"
-    "content-digest";req "@authority";req "@path";req);
+    "signature-key" "content-digest";req "@authority";req "@path";req);
     created=1790600030;keyid="ss-key-1"
 Signature: sig=:...:
 
@@ -337,7 +347,7 @@ Signature: sig=:...:
 }
 ```
 
-The PS asks for the signature with `Accept-Signature` ([@!RFC9421], Section 5.1) on the request, naming the components it wants covered. The signature MUST cover `@status`, `content-type`, and `content-digest`, and SHOULD cover the request's `content-digest`, `@authority`, and `@path` as `;req` components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its `;req` components bind it to that poll; the binding to the supervision request is the `sdi` in the body.
+The PS asks for the signature with `Accept-Signature` ([@!RFC9421], Section 5.1) on the request, naming the components it wants covered. The signature MUST cover `@status`, `content-type`, `content-digest`, and `signature-key`, and SHOULD cover the request's `content-digest`, `@authority`, and `@path` as `;req` components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its `;req` components bind it to that poll; the binding to the supervision request is the `sdi` in the body.
 
 The PS MUST verify the signature against the key set the SS's metadata names, and MUST verify that the `id` in the response's `Signature-Key` is the `issuer` of the SS it called. A signed response that fails either check is treated as `server_error`. An unsigned terminal response from an SS that publishes a `jwks_uri` is likewise treated as `server_error`.
 
@@ -421,7 +431,7 @@ The PS assembles the mission blob from these, computes `s256`, issues the person
 
 An `ask` MAY carry the same members under `proposed`. The PS presents them to the person as the supervisor's proposed refinement, the person confirms or edits them, and the PS builds the blob from what the person approved.
 
-A `deny` ends the proposal. The PS returns the denial to the agent with the `reason`, if any.
+A `deny` ends the proposal. The PS answers the agent `403` with `denied`, carrying the `reason`, if any, as `detail`.
 
 ## Approved
 
@@ -447,11 +457,11 @@ The SS answers `201 Created`. From here the SS has the exact bytes every later `
 
 ## Update
 
-The PS forwards the agent's update to `{mission_endpoint}/{mission_s256}` with `action: update` and the agent's `description`. The SS answers with a decision. On `allow`, the PS accepts the update, appends it to the mission log, and returns its `s256` to the agent. On `ask`, the person reviews it at the PS. The decision MAY narrow nothing: an update is accepted or not.
+The PS forwards the agent's update to `{mission_endpoint}/{mission_s256}` with `action: update` and the agent's `description`. The SS answers with a decision. On `allow`, the PS accepts the update, appends it to the mission log, and returns its `s256` to the agent. On `ask`, the person reviews it at the PS. On `deny`, the PS answers the agent `403` with `denied`, and the mission stays active. The decision MAY narrow nothing: an update is accepted or not.
 
 ## Completion
 
-The PS forwards the agent's completion proposal with `action: completion` and the agent's `summary`. On `allow`, the PS terminates the mission with reason `completed` and returns `200 OK` to the agent, and then reports the termination (#ss-mission-terminated). On `ask`, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in `decision.resolved`. On `deny`, the mission stays active and the agent is told.
+The PS forwards the agent's completion proposal with `action: completion` and the agent's `summary`. On `allow`, the PS terminates the mission with reason `completed` and returns `200 OK` to the agent, and then reports the termination (#ss-mission-terminated). On `ask`, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in `decision.resolved`. On `deny`, the mission stays active and the PS answers the agent `403` with `denied`.
 
 ## Terminated {#ss-mission-terminated}
 
@@ -459,7 +469,7 @@ When a mission ends for any reason, the PS reports it with `action: terminated` 
 
 # Decision Endpoint {#decision-endpoint}
 
-The decision endpoint carries an act under the person's authority, with or without a mission. Every request is a supervision request with an `act` member naming which. The PS forwards the tokens and body the agent presented, so the SS sees what the PS saw.
+The decision endpoint carries an act under the person's authority, with or without a mission. Every request is a supervision request with an `act` member naming which. The PS forwards the tokens and body the agent presented, and for an R3 request the R3 document it fetched (`r3_document`), so the SS sees what the PS saw.
 
 ## Person Token
 
@@ -482,9 +492,9 @@ The decision endpoint carries an act under the person's authority, with or witho
 - `upstream_token` (OPTIONAL): Present when the request is part of a call chain, as the agent sent it.
 - `subagent_token` (OPTIONAL): Present when a parent agent requests for a sub-agent, as the agent sent it.
 
-An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` MUST be.
+An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` MUST be. On `deny`, the PS answers the agent's person token request with `denied`.
 
-## Auth Token
+## Auth Token {#ss-auth-token}
 
 ```json
 {
@@ -502,12 +512,15 @@ An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` 
 ```
 
 - `resource_token`, `presented_token` (REQUIRED): As the agent sent them. The resource token carries the resource, the scope it requires, and any budget or other requirement the resource attached.
+- `r3_document` (REQUIRED when the resource token carries `r3_uri`): The R3 document the PS fetched at `r3_uri` and verified against `r3_s256` ([@?I-D.hardt-aauth-r3], R3 Processing), base64url-encoded without padding: the R3 document for the request, or on a per-call challenge the per-call proposal. The SS cannot fetch it ([@?I-D.hardt-aauth-r3], R3 Document Access Restriction).
 - `upstream_token`, `subagent_token` (OPTIONAL): As above.
 - `justification` (OPTIONAL): The agent's justification, as it sent it.
 
-An `allow` MAY carry `scope`, a scope narrower than the resource token requested, and `exp`. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here.
+An `allow` MAY carry `scope`, a scope narrower than the resource token requested, and `exp`. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed `scope` or `exp` to the AS treats the `allow` as an `ask` and puts the act to the person.
 
-## Permission
+On `deny`, the PS answers the agent's auth token request with `denied`.
+
+## Permission {#ss-permission}
 
 ```json
 {
@@ -538,17 +551,17 @@ The event endpoint carries what happened. Every request is a report with an `eve
 |---|---|---|
 | `person_token.issued` | `sdi`, `jti`, `aud`, `exp` | The PS issued a person token under the decision `sdi` |
 | `auth_token.issued` | `sdi`, `jti`, `aud`, `scope`, `exp`, `issuer` | The PS issued an auth token, or an AS did on the PS's federation, under `sdi`; `issuer` is the PS or the AS |
-| `decision.resolved` | (#event-decision-resolved) | What the person decided after an `ask`, or when the SS was unavailable |
+| `decision.resolved` | (#event-decision-resolved) | What the person decided after an `ask` or when the SS was unavailable, or that an act ended unanswered while the PS polled the SS |
 | `audit.recorded` | `action`, `description`, `parameters`, `result` | The agent logged an action at the PS's audit endpoint, as it sent it |
-| `interaction.requested` | `type`, `url` | The agent asked the PS to relay an interaction to the person, and the PS did. Not a decision (#why-interaction-is-an-event) |
+| `interaction.requested` | `type`, `url` | The agent asked the PS to carry an interaction request to the person, and the PS did. Not a decision (#why-interaction-is-an-event) |
 | `agent.bound` | `agent_iss`, `agent_sub` | The PS bound the agent to the person on first approval |
 | `revocation.received` | `token_type`, `iss`, `jti`, `exp` | The PS received a revocation: an agent token from the agent provider, or a resource token from a resource. The SS is told; it has no part in the cascade |
 
-Every event carries the envelope (#envelope). The `code` of a relayed interaction is not forwarded.
+Every event carries the envelope (#envelope). `interaction.requested` is sent for every interaction request the PS carried to the person, of any `type`; `url` is present for `interaction` and `payment`. The `code` of a relayed interaction is not forwarded. `token_type` is `agent_token` for a revocation from an agent provider and `resource_token` for a revocation from a resource.
 
 ## Decision Resolved {#event-decision-resolved}
 
-After an `ask`, and after any decision the PS put to the person because the SS was unavailable (#unavailable), the PS reports what the person decided:
+After an `ask`, and after any decision the PS put to the person because the SS was unavailable (#unavailable), the PS reports what the person decided. It also reports an act that ended unanswered while it polled the SS (#deferred-decisions).
 
 ```json
 {
@@ -569,12 +582,12 @@ After an `ask`, and after any decision the PS put to the person because the SS w
 }
 ```
 
-- `answer` (REQUIRED): `allow` or `deny`, or `abandoned` when the person did not answer before the request expired.
+- `answer` (REQUIRED): `allow` or `deny`, or `abandoned` when the person did not answer before the request expired or the request expired while the PS polled the SS.
 - `apply` (OPTIONAL): The reach the person gave their answer (#apply). Absent means `once`.
 - `recommendation` (OPTIONAL): The recommendation the SS gave in its `ask`, echoed so the SS can compare its policy with the person's answer.
 - `proposed` (OPTIONAL): For a mission proposal, the refinement as the person approved it, after any edits.
 - `transcript` (OPTIONAL): The clarification chat between the person and the agent at the PS, if any, in order. Each entry has `from`, one of `person` or `agent`, and `text`, Markdown.
-- `supervisor` (OPTIONAL): `unavailable` when the PS put the act to the person because it could not reach the SS. There is no `recommendation` in that case.
+- `supervisor` (OPTIONAL): `unavailable` when the PS put the act to the person because it could not reach the SS, or when the request expired while the PS polled the SS. There is no `recommendation` in that case.
 - `reason` (OPTIONAL): A reason the person gave, Markdown. A PS MAY offer the person a reason field and MUST NOT require one.
 
 ## Reach of an Answer {#apply}
@@ -606,7 +619,7 @@ What "this kind" means for `mission` and `always` is the SS's to determine, sinc
 
 # Unavailable Supervisor {#unavailable}
 
-An SS is unavailable for a decision when the PS cannot reach it: the connection fails or times out, the response is malformed, the SS answers `server_error`, or the SS answers `rate_limited` with a `Retry-After` past the point the agent's request would expire. An SS that answers `202` is not unavailable; the PS polls it as (#deferred-decisions) describes, and it becomes unavailable for that decision only when the agent's request would expire first.
+An SS is unavailable for a decision when the PS cannot reach it: the connection fails or times out, the response is malformed, the SS answers `server_error`, or the SS answers `rate_limited` with a `Retry-After` past the point the agent's request would expire. An SS that answers `202` is not unavailable. The PS polls it, and the act ends unanswered if the agent's request expires first (#deferred-decisions).
 
 When the SS is unavailable, the PS puts the act to the person, as it would with no SS configured. The `sdi` stands, the PS's log entry records that the SS was not consulted, and when the SS is reachable again the PS reports the outcome in `decision.resolved` with `supervisor: unavailable`. Events that could not be delivered are delivered then, in order.
 
@@ -614,13 +627,15 @@ The PS does not decide in the SS's absence. It asks the person or it waits.
 
 # Replay and Recovery {#replay}
 
-An SS holds state: the missions it has seen, the tokens issued under them, the reach the person has given earlier answers. A PS can bring an SS up to date without the SS asking, since the SS never calls the PS.
+An SS holds state: the missions it has seen, the tokens issued under them, its earlier decisions, the reach the person has given earlier answers (#apply), and what it learned from an R3 `result` (#ss-auth-token). The PS holds the first two authoritatively, and can send them to an SS without the SS asking, since the SS never calls the PS. The rest is the SS's own.
 
-**Routing change.** When an agent's deciding SS changes, the PS sends the new SS, before any new act: `agent.bound` for the agent; for each active mission, `action: approved` with the blob and `s256`, followed by the mission's log entries in order, each as the event or report it would have been; and `person_token.issued` and `auth_token.issued` for each outstanding token. The `id` of each replayed event is the `id` it had, or one the PS mints if the entry predates its record of one.
+**Routing change.** When an agent's deciding SS changes, the PS sends the new SS, before any new act, what it holds authoritatively: `agent.bound` for the agent; for each active mission, `action: approved` with the blob and `s256`; and `person_token.issued` and `auth_token.issued` for each outstanding token. The `id` of each replayed event is the `id` it had, or one the PS mints if the PS never sent it.
 
 **Unknown mission.** When the SS answers a request with `unknown_mission` (#errors), the PS replays that mission as above, then resends the request under the same `sdi` or `id`.
 
-The PS's mission log is authoritative (#why-ps-authoritative). Replay is the PS giving the SS a copy; it is not the SS's record becoming the PS's.
+**SS state.** The SS's own state, such as its earlier decisions, the `apply` choices the person made, and what it learned from an R3 `result`, moves from the old SS to the new SS by a mechanism outside this document. An SS SHOULD offer a way to export its state and to import another SS's. When the old SS is unavailable, the new SS starts from what the PS sends.
+
+The PS's mission log is authoritative (#why-ps-authoritative). Replay is the PS giving the SS a copy of what it holds; it is not the SS's record becoming the PS's.
 
 # Errors {#errors}
 
@@ -666,7 +681,7 @@ The person names the SS, and anyone can run one. A PS that posted to whatever en
 
 ## What the Supervisor Sees
 
-The SS sees everything the PS puts to it for the agents routed to it: mission text, justifications, the resources an agent reaches, the actions it takes, and what the person decides. That is the point; a supervisor that saw less could decide less. It is the person's own choice of a party to see it, made agent by agent (#routing), and the PS SHOULD say so when the person registers an SS.
+The SS sees everything the PS puts to it for the agents routed to it: mission text, justifications, the resources an agent reaches, the actions it takes, and what the person decides. For an R3 request it receives the R3 document or per-call proposal the PS fetched, including its `parameters`. That is the point; a supervisor that saw less could decide less. It is the person's own choice of a party to see it, made agent by agent (#routing), and the PS SHOULD say so when the person registers an SS.
 
 ## Identifiers
 
@@ -690,13 +705,25 @@ This specification registers the following well-known URI per [@!RFC8615]:
 
 *Note: This section is to be removed before publishing as an RFC.*
 
-There are no known implementations of this specification at the time of writing.
+Known implementations are listed at <https://github.com/openid/aauth/blob/main/resources.md#implementations>.
 
 # Document History
 
 *Note: This section is to be removed before publishing as an RFC.*
 
 - **-00**: Initial version. Supervisor metadata, connect, three endpoints, supervision decisions, events, replay, signed decisions.
+  - An `auth_token` supervision request carries the R3 document or per-call proposal the PS fetched and verified, as `r3_document`. Issue #256.
+  - A repeated supervision request under an answered `sdi` gets the same decision, signed for the repeated request, and the SS keeps the signed response it first gave as the record. A request under an answered `sdi` that differs from the one answered is rejected with `invalid_request`. Issue #258.
+  - The PS retries a supervision request until it gets a terminal response or the SS becomes unavailable for that decision. Issue #280.
+  - When the agent's request expires while the PS polls the SS, the act ends unanswered, and the PS reports `decision.resolved` with `answer` `abandoned` and `supervisor` `unavailable`. Issue #281.
+  - `revocation.received` `token_type` is `agent_token` or `resource_token`. Issue #283.
+  - A PS that cannot convey a narrowed `scope` or `exp` to the AS treats the `allow` as an `ask`. Issue #284.
+  - `interaction.requested` is sent for an interaction request of any `type`. Issue #285.
+  - Signed Decisions: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
+  - A `deny` becomes the AAuth Protocol's `403` `denied` for a mission proposal, update, or completion and for a person token or auth token request, with the `reason` as the error's `detail`. A `deny` for an update leaves the mission active.
+  - Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, `agent.bound`, each active mission's `action: approved`, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's `apply` choices, and what it learned from an R3 `result`, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.
+  - A `deny`'s Markdown `reason` reaches the agent unchanged as the `detail` of the `denied` error, which the AAuth Protocol makes a Markdown string.
+  - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
 
 # Acknowledgments
 
@@ -708,7 +735,7 @@ TBD.
 
 ## Why the PS Never Decides {#why-ps-never-decides}
 
-A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer (#apply) is therefore delivered to the SS and applied there, and a person with no SS gets none.
+A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer (#apply) is therefore delivered to the SS and applied there, and a person with no SS gets none. When the person changes supervisor, that policy moves from the old SS to the new one, not through the PS (#replay).
 
 ## Why Three Endpoints {#why-three-endpoints}
 
@@ -716,7 +743,7 @@ One endpoint with a discriminator would carry everything, and an implementer wri
 
 ## Why the PS Is Authoritative {#why-ps-authoritative}
 
-A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay makes any SS current from the PS's record. An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.
+A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay gives any SS the missions and tokens in the PS's record; the SS's own decisions and the reach of the person's answers move from SS to SS (#replay). An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.
 
 ## Why the SS Never Calls the PS {#why-ss-never-calls}
 
@@ -732,7 +759,7 @@ A JWT would be a second encoding of a body that is already JSON, and a new token
 
 ## Why Interaction Relay Is an Event {#why-interaction-is-an-event}
 
-When an agent asks the PS to relay an interaction, a resource or an AS has already decided the person is needed; the relay is not authorization. A `deny` from the SS could stop the PS relaying, but the protocol then has the agent direct the person itself, so the deny would remove the person's better channel and stop nothing. The SS is told, so an agent that keeps sending the person to interaction pages is visible in its record.
+An interaction request is not authorization. For `interaction` and `payment`, a resource or an AS has already decided the person is needed. For `question`, the agent has decided to ask the person. A `deny` from the SS could stop the PS relaying, but the protocol then has the agent direct the person itself, so the deny would remove the person's better channel and stop nothing. The SS is told, so an agent that keeps sending the person to interaction pages is visible in its record.
 
 ## Why Routing, Not Fan-Out {#why-routing-only}
 
