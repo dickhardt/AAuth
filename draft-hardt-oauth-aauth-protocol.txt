@@ -73,6 +73,7 @@ Table of Contents
      1.2.  Agents Are Different
      1.3.  What AAuth Provides
      1.4.  Built On
+     1.5.  Related Specifications
    2.  Conventions and Definitions
    3.  Terminology
    4.  Protocol Overview
@@ -253,14 +254,13 @@ Table of Contents
        15.5.2.  application/aa-auth+jwt
        15.5.3.  application/aa-person+jwt
        15.5.4.  application/aa-resource+jwt
-     15.6.  JWT Type Registrations
-     15.7.  JWT Claims Registrations
-     15.8.  AAuth Requirement Value Registry
-     15.9.  AAuth Capability Value Registry
-     15.10. AAuth Platform Value Registry
-     15.11. AAuth Access Mode Value Registry
-     15.12. Designated Expert Instructions
-     15.13. URI Scheme Registration
+     15.6.  JWT Claims Registrations
+     15.7.  AAuth Requirement Value Registry
+     15.8.  AAuth Capability Value Registry
+     15.9.  AAuth Platform Value Registry
+     15.10. AAuth Access Mode Value Registry
+     15.11. Designated Expert Instructions
+     15.12. URI Scheme Registration
    16. Implementation Status
    17. Document History
    18. Acknowledgments
@@ -336,12 +336,13 @@ Table of Contents
 
    AAuth starts from this premise: every agent has its own cryptographic
    identity.  An agent identifier (aauth:local@domain) is bound to a
-   signing key, published at a well-known URL, and verifiable by any
-   party — no pre-registration, no shared secrets, no dependency on a
-   particular server.  At its simplest, an agent signs a request and a
-   resource decides what to do based on who the agent is.  This
-   identity-based access replaces API keys and is the foundation that
-   authorization, governance, and federation build on incrementally.
+   signing key by an agent token that any party can verify against its
+   agent provider's published keys — no pre-registration, no shared
+   secrets, no dependency on a particular server.  At its simplest, an
+   agent signs a request and a resource decides what to do based on who
+   the agent is.  This identity-based access replaces API keys and is
+   the foundation that authorization, governance, and federation build
+   on incrementally.
 
 1.2.  Agents Are Different
 
@@ -407,6 +408,50 @@ Table of Contents
       providing proof-of-possession, identity, and message integrity on
       every call.
 
+1.5.  Related Specifications
+
+   Built On lists what AAuth depends on.  The following documents build
+   on this one or sit beside it:
+
+   +========================================+=========================+
+   | Document                               |Relationship             |
+   +========================================+=========================+
+   | HTTP Signature Keys                    |Required (normative);    |
+   | ([I-D.hardt-httpbis-signature-key])    |also listed in Built On  |
+   +----------------------------------------+-------------------------+
+   | AAuth Bootstrap                        |Informational: agent     |
+   | ([I-D.hardt-aauth-bootstrap])          |provider enrollment and  |
+   |                                        |agent token issuance     |
+   +----------------------------------------+-------------------------+
+   | AAuth R3 ([I-D.hardt-aauth-r3])        |Extension: vocabulary-   |
+   |                                        |based authorization, per-|
+   |                                        |call access mode         |
+   +----------------------------------------+-------------------------+
+   | AAuth Budgets                          |Extension: spending      |
+   | ([I-D.hardt-aauth-budgets])            |ceilings for metered     |
+   |                                        |resources                |
+   +----------------------------------------+-------------------------+
+   | AAuth Events                           |Extension: event delivery|
+   | ([I-D.hardt-aauth-events])             |through the agent        |
+   |                                        |provider                 |
+   +----------------------------------------+-------------------------+
+   | OpenID Federation Well-Known Binding   |Optional: binds metadata |
+   | ([OpenID.Federation.WellKnownBinding]) |and JWKS to an OpenID    |
+   |                                        |Federation Trust Chain   |
+   |                                        |(OpenID draft)           |
+   +----------------------------------------+-------------------------+
+   | AAuth Supervision                      |PS ↔ supervision server  |
+   | ([I-D.hardt-aauth-supervision])        |(editor's draft, not yet |
+   |                                        |submitted)               |
+   +----------------------------------------+-------------------------+
+   | Mission control                        |Planned:                 |
+   |                                        |mission_control_endpoint |
+   |                                        |operations and           |
+   |                                        |administrative principals|
+   +----------------------------------------+-------------------------+
+
+                                 Table 1
+
 2.  Conventions and Definitions
 
    {::boilerplate bcp14-tagged}
@@ -416,7 +461,8 @@ Table of Contents
    contain these extra line breaks.  Examples of signed requests show
    the Signature-Key header and omit the Signature-Input, Signature, and
    Content-Digest headers that every signed request carries; the fully
-   bound form is shown in Section 6.3 and Section 11.3.3.1.
+   bound form is shown in Section 6.3, Section 6.6, and
+   Section 11.3.3.1.
 
 3.  Terminology
 
@@ -426,10 +472,12 @@ Table of Contents
       behalf an agent acts and who is accountable for the agent's
       actions.
    *  *Agent*: An HTTP client ([RFC9110], Section 3.5) acting on behalf
-      of a person.  Identified by an agent identifier URI using the
-      aauth scheme, of the form aauth:local@domain Section 5.2.  An
-      agent MAY have a person server, declared via the ps claim in the
-      agent token.
+      of a person, identified by an agent identifier Section 5.2 and
+      signing with the key its agent token binds to that identifier.  A
+      resource that sees only the agent's agent token learns which agent
+      is calling, not which person it acts for.  An agent MAY have a
+      person server, declared via the ps claim in the agent token, which
+      binds the agent to its person Section 13.14.
    *  *Agent Provider (AP)*: A server that manages agent identity and
       issues agent tokens to agents.  Trusted by the person to issue
       agent tokens only to authorized agents.
@@ -496,14 +544,15 @@ Table of Contents
       Signature-Key header ([I-D.hardt-httpbis-signature-key]).
    *  *Markdown*: AAuth uses Markdown ([CommonMark]) as the human-
       readable content format for mission descriptions, justifications,
-      clarifications, and scope descriptions.  Implementations MUST
-      sanitize Markdown before rendering to users. *Editor's note:*
-      recommended section structures for the Markdown-valued parameters
-      of this document (mission descriptions, updates, and completion
-      summaries; justifications; clarifications and clarification
-      responses; permission, audit, and interaction descriptions) are to
-      be defined together in a later revision, so that they are
-      consistent across parameters.
+      clarifications, scope descriptions, and the detail member of error
+      responses Section 11.9.2.  Implementations MUST sanitize Markdown
+      before rendering to users. *Editor's note:* recommended section
+      structures for the Markdown-valued parameters of this document
+      (mission descriptions, updates, and completion summaries;
+      justifications; clarifications and clarification responses;
+      permission, audit, and interaction descriptions) are to be defined
+      together in a later revision, so that they are consistent across
+      parameters.
    *  *Interaction*: User authentication, consent, or other action at an
       interaction endpoint Section 7.3.  Triggered when a server returns
       202 Accepted with requirement=interaction.
@@ -564,7 +613,7 @@ Table of Contents
         |                  |            |             | AS       |
         +------------------+------------+-------------+----------+
 
-                                 Table 1
+                                 Table 2
 
    Resource-managed and person-identity access reach the same
    destination by different routes: in the first the resource runs its
@@ -825,10 +874,10 @@ Table of Contents
 
    The *Supervisor* performs supervision Section 4.4: the Person by
    default, or a *supervision server (SS)* the PS MAY delegate to.
-   Supervision is an independent protocol; a companion specification is
-   TBD, and an implementation may treat supervision as internal to the
-   PS.  Nothing an agent, resource, or AS sees changes with who
-   supervises.
+   Supervision is an independent protocol, defined in AAuth Supervision
+   ([I-D.hardt-aauth-supervision]), and an implementation may treat
+   supervision as internal to the PS.  Nothing an agent, resource, or AS
+   sees changes with who supervises.
 
 4.4.  Policy Evaluation Points
 
@@ -976,8 +1025,13 @@ Table of Contents
    aauth:agent@agent.example are different agents, and an implementation
    MUST NOT case-fold the local part.
 
-   An agent identifier is stable across key rotations.  The agent token
-   binds it to the agent's current signing key.
+   An agent identifier is stable across issuance of fresh agent tokens
+   and across rotations of the agent's request-signing key, the key in
+   cnf.jwk, while the durable key the agent enrolled with at its agent
+   provider stays unchanged.  The agent token binds it to the agent's
+   current signing key.  In AAuth Bootstrap
+   ([I-D.hardt-aauth-bootstrap]), replacing the durable key makes a new
+   agent.
 
 5.3.  Agent Token
 
@@ -993,7 +1047,8 @@ Table of Contents
    *  exp: Agent tokens SHOULD NOT have a lifetime exceeding 24 hours.
 
    Required payload claims specific to agent tokens: - sub: Agent
-   identifier (stable across key rotations)
+   identifier (stable across fresh agent tokens and rotations of the
+   request-signing key Section 5.2)
 
    Optional payload claims: - ps: The HTTPS URL of the agent's person
    server.  Configured per agent instance.  When present, it tells a
@@ -1064,7 +1119,7 @@ Table of Contents
    |              |        |                     | its PS Section 6.5 |
    +--------------+--------+---------------------+--------------------+
 
-                                 Table 2
+                                 Table 3
 
    The first two involve no person server: the resource decides on the
    agent's identity, or runs its own consent and issues a session token
@@ -1079,15 +1134,33 @@ Table of Contents
 6.1.  Agent Token Required
 
    A resource that decides on the agent's identity alone answers a
-   request that did not present an AAuth agent token with 401 and
+   request that did not present an AAuth agent token, or presented one
+   that lacks a claim the resource requires, with 401 and
    requirement=agent-token:
 
    HTTP/1.1 401 Unauthorized
    AAuth-Requirement: requirement=agent-token
 
-   The header carries no parameters.  The agent retries, presenting its
-   agent token via the Signature-Key header under the jwt scheme
-   Section 11.3.2.
+   The agent retries, presenting its agent token via the Signature-Key
+   header under the jwt scheme Section 11.3.2.
+
+   The requirement member takes one parameter:
+
+   *  agent-claims (OPTIONAL): String.  One or more claim names, space-
+      delimited.  The resource requires an agent token carrying each
+      named claim.  The parameter says nothing about a claim's values:
+      the claim's own specification defines them, and a resource that
+      accepts only some of them says which in its metadata
+      Section 11.2.4, in a member named by the claim's name.
+
+   HTTP/1.1 401 Unauthorized
+   AAuth-Requirement: requirement=agent-token;
+       agent-claims="https://claims.example/assurance"
+
+   Presenting the same agent token again does not satisfy the
+   requirement when it lacks a named claim.  The agent obtains an agent
+   token carrying the claim from its agent provider Section 5.3.1, or
+   surfaces the requirement as an error.
 
    requirement=agent-token asks for an AAuth agent token (typ: aa-
    agent+jwt) in particular.  An Accept-Signature-Scheme challenge
@@ -1220,7 +1293,9 @@ Table of Contents
    polls the pending URL with signed GET requests, presenting the auth
    token via Signature-Key once it holds one.  The resource executes the
    held invocation on the first poll that presents a valid auth token
-   and answers with the invocation's response.
+   and answers with the invocation's response.  An invocation whose
+   response is a 202 without Location has completed: that response is
+   its result, and it ends polling Section 11.8.2.
 
    Completion consumes the pending record.  The resource MUST retain the
    record, with the invocation's result, at least until the auth token's
@@ -1247,8 +1322,10 @@ Table of Contents
 
    *Request parameters:*
 
-   *  scope (REQUIRED): A space-separated string of scope values the
-      agent is requesting Section 11.10.
+   *  scope (REQUIRED unless a companion specification defines a
+      replacement request parameter, such as R3's r3_operations
+      ([I-D.hardt-aauth-r3])): A space-separated string of scope values
+      the agent is requesting Section 11.10.
    *  account (OPTIONAL): A string identifying which account at the
       resource the authorization is for, drawn from the resource's own
       account namespace Section 11.11.
@@ -1256,6 +1333,10 @@ Table of Contents
    POST /authorize HTTP/1.1
    Host: resource.example
    Content-Type: application/json
+   Content-Digest: sha-256=:...digest...:
+   Signature-Input: sig=("@method" "@authority" "@path" \
+       "signature-key" "content-digest" "content-type");created=1730217600
+   Signature: sig=:...signature bytes...:
    Signature-Key: sig=jwt;jwt="eyJhbGc..."
 
    {
@@ -1311,7 +1392,7 @@ Table of Contents
     | server_error    | 500    | Internal error                       |
     +-----------------+--------+--------------------------------------+
 
-                                  Table 3
+                                  Table 4
 
    Errors use the error response format Section 11.9.2.  A person token
    that fails verification is answered with 401 and Signature-Error
@@ -1430,9 +1511,11 @@ Table of Contents
        be surfaced to operators.  A PS MUST verify that ps names itself;
        an AS MUST verify that ps names the PS that sent the token
        request.
-   4.  If mission_s256 is present, a PS MUST verify the mission is
+   4.  If mission_s256 is present, a PS MUST verify that the mission
+       belongs to the agent that signed the request, and then that it is
        active and that the current time precedes its expires_at where
-       one is set.
+       one is set, per Section 8.8.  In call chaining the ownership
+       check does not apply.
 
 6.7.3.  Resource Challenge Verification
 
@@ -1504,7 +1587,7 @@ Table of Contents
     |             |                          | token this PS holds    |
     +-------------+--------------------------+------------------------+
 
-                                  Table 4
+                                  Table 5
 
    The two REQUIRED endpoints, with issuer and jwks_uri, are the
    conformance floor Section 11.2.2.  A PS MAY also maintain a direct
@@ -1532,15 +1615,18 @@ Table of Contents
       Section 11.1.1.  Becomes the aud of the issued token.  The PS MUST
       validate it against those requirements.
    *  mission_s256 (OPTIONAL): The mission the agent is operating under
-      Section 8.  The PS MUST verify the mission exists, is active, and
-      belongs to this agent, and MUST reject the request otherwise.
-      When present, the PS includes it in the issued token.  Not sent
-      with upstream_token, which carries the mission itself.
+      Section 8.  The PS MUST verify that the mission exists and belongs
+      to this agent, and then that it is active, per Section 8.8.  When
+      present, the PS includes it in the issued token.  Not sent with
+      upstream_token, which carries the mission itself.
    *  subagent_token (OPTIONAL): A sub-agent's agent token, present when
       a parent agent obtains a person token on behalf of one of its sub-
-      agents Section 10.2.  The signing agent MUST be named by the
-      subagent_token's parent_agent.  The issued token's cnf is the sub-
-      agent's key.
+      agents Section 10.2.  The PS verifies it per Section 5.3.3 without
+      step 1, because the parent signs the request, and checks that its
+      parent_agent names the signing agent, its iss is the signing
+      agent's, and its cnf.jwk is not the signing key Section 10.2.1, as
+      for an auth token request Section 10.2.3.  The issued token's cnf
+      is the sub-agent's key.
    *  upstream_token (OPTIONAL): The person token or auth token the
       calling agent presented to the requester, present when a resource
       acting as an agent needs a person token for a downstream resource
@@ -1585,7 +1671,8 @@ Table of Contents
 
    Errors use the token endpoint error codes Section 11.9.3;
    invalid_request covers a missing or malformed resource or
-   mission_s256.
+   mission_s256, mission_not_found and mission_terminated a mission that
+   fails the checks of Section 8.8, and denied a refusal on policy.
 
    *Which person.* Without upstream_token the PS issues for the person
    bound to the requesting agent Section 13.14.  With it, the PS issues
@@ -1652,10 +1739,11 @@ Table of Contents
    *  dwk: aauth-person.json
    *  cnf: jwk is the agent's public key
    *  exp: Person tokens MUST NOT have a lifetime exceeding 1 hour, and
-      MUST NOT outlive the agent token presented when the token was
-      requested, the upstream_token when the request carried one
-      Section 10.1.1, or, when mission_s256 is present, the mission's
-      expires_at Section 8.2.
+      MUST NOT outlive the upstream_token when the request carried one
+      Section 10.1.1 or, when mission_s256 is present, the mission's
+      expires_at Section 8.2.  The exp MUST NOT be later than the
+      earliest exp of the agent tokens the request carried: the one in
+      Signature-Key and, when present, the subagent_token Section 10.2.
 
    Required payload claims specific to person tokens:
 
@@ -1707,8 +1795,8 @@ Table of Contents
    The person token's cnf.jwk is the same key that signed the request,
    so HTTP Message Signature verification proceeds identically to the
    agent-token case.  Once an auth token has been issued for a resource,
-   the agent presents the auth token on subsequent requests to that
-   resource Section 9.4.2.
+   the agent presents the auth token on subsequent requests the resource
+   authorizes on it Section 9.4.2.
 
    An agent refreshes a person token before it expires, within the
    margin of Section 7.9.1, and re-obtains resource tokens and auth
@@ -1761,7 +1849,7 @@ Table of Contents
     |               | upstream_token |                                |
     +---------------+----------------+--------------------------------+
 
-                                  Table 5
+                                  Table 6
 
 7.2.1.  Auth Token Request
 
@@ -1807,7 +1895,7 @@ Table of Contents
       none, login, consent, select_account.
    *  platform (OPTIONAL): Identifier for the runtime platform the agent
       runs on.  The value MUST be from the AAuth Platform Value Registry
-      Section 15.10.  Describes where the agent runs, not what security
+      Section 15.9.  Describes where the agent runs, not what security
       measures apply there.  For display at the consent screen and the
       connected-agents dashboard.  Agent-attested.
    *  device (OPTIONAL): Short human-readable string identifying the
@@ -1888,11 +1976,17 @@ Table of Contents
    6.  On user approval, the PS issues the auth token and resolves the
        agent's pending request.
 
+   In four-party access the PS resolves the resource's interaction
+   before its PS-to-AS token request Section 9.1.1, and the AS issues
+   the auth token.
+
    A resource's interaction endpoint MUST support the
    ?code=...&callback=... pattern whether the redirect comes from an
    agent or from a PS; it need not distinguish the two.  The
    interaction.url MUST be an HTTPS URL; the PS MUST validate this
-   before redirecting and MUST apply its egress admission policy to it.
+   before redirecting, and MUST NOT redirect the person to a URL whose
+   host is a loopback, private, or link-local address unless its
+   deployment allows it.
 
 7.3.  User Interaction
 
@@ -1911,6 +2005,15 @@ Table of Contents
    When present, the server redirects the user's browser to the callback
    URL after the user completes the action.  Without it, the server
    displays a completion page and the agent relies on polling.
+
+   The server hosting the interaction accepts as callback only a URL on
+   the origin of the requesting agent's callback_endpoint; a loopback
+   URL when that agent's localhost_callback_allowed is true
+   Section 11.1.2; or, for an interaction reached through a PS, a URL on
+   that PS's origin.  That covers a resource's interaction Section 7.2.3
+   and an AS's interaction the PS directs the person to Section 9.1.2;
+   an AS knows the PS as the signer of the PS-to-AS token request.  It
+   MUST ignore any other callback and display its completion page.
 
    The code is single-use: once the user arrives with a valid code, it
    is consumed.  The server hosting the interaction URL MAY instead
@@ -1946,7 +2049,7 @@ Table of Contents
    |                         | the user completed the flow.           |
    +-------------------------+----------------------------------------+
 
-                                 Table 6
+                                 Table 7
 
    Recipients of a callback with an error parameter MUST NOT treat the
    pending request as completable and MUST surface the error to the
@@ -2080,7 +2183,8 @@ Table of Contents
    request to the user.  A PS answering an AS clarification with
    updated_request sends the same body to the AS pending URL, and the AS
    verifies the pair the same way Section 9.1.1.  A justification is
-   OPTIONAL but RECOMMENDED.
+   OPTIONAL but RECOMMENDED.  The response to the POST follows the
+   deferred response state machine Section 11.8.4.
 
 7.5.2.3.  Cancel Request
 
@@ -2179,8 +2283,8 @@ Table of Contents
      "answer": "Yes, go ahead with the refundable option."
    }
 
-   If the mission is no longer active, the PS returns a mission status
-   error Section 8.8.  The PS SHOULD record all interaction requests and
+   When mission_s256 is present, the PS checks it per Section 8.8 before
+   relaying anything.  The PS SHOULD record all interaction requests and
    responses; within a mission it records them in the mission log.
 
 7.6.3.  Interaction Endpoint Errors
@@ -2201,8 +2305,17 @@ Table of Contents
    |                         |        | terminal user_unreachable      |
    |                         |        | Section 11.9.3.                |
    +-------------------------+--------+--------------------------------+
+   | mission_not_found       | 404    | The mission named by           |
+   |                         |        | mission_s256 does not          |
+   |                         |        | exist or the requesting        |
+   |                         |        | agent does not own it          |
+   |                         |        | Section 8.8                    |
+   +-------------------------+--------+--------------------------------+
+   | mission_terminated      | 403    | The mission is no longer       |
+   |                         |        | active Section 8.8             |
+   +-------------------------+--------+--------------------------------+
 
-                                  Table 7
+                                  Table 8
 
 7.7.  Permission Endpoint
 
@@ -2265,16 +2378,17 @@ Table of Contents
       reason field with a Markdown string.
 
    If the PS requires user input, it returns a deferred response
-   Section 11.8 and the agent polls until a final response.  If the
-   mission is no longer active, the PS returns a mission status error
-   Section 8.8.  The PS SHOULD record all permission requests and
-   responses; within a mission it records them in the mission log.
+   Section 11.8 and the agent polls until a final response.  When
+   mission_s256 is present, the PS checks it per Section 8.8 before
+   evaluating the request.  The PS SHOULD record all permission requests
+   and responses; within a mission it records them in the mission log.
 
 7.8.  Audit Endpoint
 
    The audit endpoint lets an agent log an action after performing it,
-   so the PS has a complete record of the mission.  It requires a
-   mission; there is no audit outside a mission context.
+   so the mission log Section 8.3 records actions the agent reports as
+   well as the requests it makes.  It requires a mission; there is no
+   audit outside a mission context.
 
 7.8.1.  Audit Request
 
@@ -2319,10 +2433,11 @@ Table of Contents
    HTTP/1.1 201 Created
 
    The audit endpoint is fire-and-forget; the agent SHOULD NOT block on
-   the response.  The PS records the entry in the mission log and MAY
-   use audit records to detect anomalous behavior, alert the user, or
-   revoke the mission.  If the mission is no longer active, the PS
-   returns a mission status error Section 8.8.
+   the response.  The PS checks mission_s256 per Section 8.8 before
+   recording anything, so a record from an agent that does not own the
+   mission never reaches its log.  It records the entry in the mission
+   log and MAY use audit records to detect anomalous behavior, alert the
+   user, or revoke the mission.
 
 7.9.  Re-authorization
 
@@ -2336,9 +2451,9 @@ Table of Contents
    old key stops working.  The agent MUST re-authorize by obtaining
    fresh resource tokens and submitting them to the PS.
 
-   Auth tokens MUST NOT have an exp later than the agent token used to
-   obtain them.  An agent refreshes its agent token, and the tokens
-   obtained with it, within the margin below.
+   Auth tokens MUST NOT have an exp later than the agent tokens used to
+   obtain them Section 9.4.1.  An agent refreshes its agent token, and
+   the tokens obtained with it, within the margin below.
 
 7.9.1.  Expiry and the Refresh Margin
 
@@ -2399,7 +2514,7 @@ Table of Contents
    authentication model.
 
    The agent has three operations, all of the same shape: it proposes,
-   the person decides, and the PS returns a deferred response
+   the PS or the person decides, and the PS returns a deferred response
    Section 11.8 with clarification chat available Section 7.5 whenever
    the person must be asked.
 
@@ -2417,7 +2532,7 @@ Table of Contents
    |                                        | Section 8.5              |
    +----------------------------------------+--------------------------+
 
-                                  Table 8
+                                  Table 9
 
    The action member is REQUIRED on requests to a mission's own URL, and
    a PS MUST reject a request with a missing or unrecognized action with
@@ -2471,12 +2586,13 @@ Table of Contents
    PS's policy; the list is not a limit on the mission.
 
    The PS MAY return a 202 Accepted deferred response Section 11.8 if
-   human review, clarification, or approval is needed.  During this
-   phase, the PS and user may engage in clarification chat Section 7.5
-   with the agent to refine the mission scope, ask questions about the
-   agent's intent, or negotiate which tools are needed.  The PS or user
-   may also modify the description — the approved mission MAY differ
-   from the original proposal.
+   human review, clarification, or approval is needed.  A PS that
+   refuses the proposal answers denied Section 8.7.  During this phase,
+   the PS and user may engage in clarification chat Section 7.5 with the
+   agent to refine the mission scope, ask questions about the agent's
+   intent, or negotiate which tools are needed.  The PS or user may also
+   modify the description — the approved mission MAY differ from the
+   original proposal.
 
 8.2.  Mission Approval
 
@@ -2554,7 +2670,10 @@ Table of Contents
 
    *  agent: The agent identifier (aauth:local@domain).
    *  approved_at: ISO 8601 timestamp of when the mission was approved.
-      Ensures the s256 is globally unique.
+      A PS MUST NOT approve a mission whose s256 equals that of a
+      mission it has already approved.  When a new blob would have the
+      same bytes as one it already approved, the PS uses a later
+      approved_at, and MAY use fractional seconds to do so.
    *  description: Markdown string describing the approved mission
       scope.
 
@@ -2630,9 +2749,10 @@ Table of Contents
    Section 8.4, permission requests and responses, audit records,
    interaction requests, and clarification chats.  The PS maintains this
    log as an ordered record of the agent's actions and the supervision
-   decisions made.  The mission log gives the PS the full history it
-   needs to evaluate whether each new request is consistent with the
-   mission's intent.
+   decisions made.  It is the PS's record of what reached it, not an
+   account of what the agent did while it could not reach the PS.  The
+   mission log gives the PS the full history it needs to evaluate
+   whether each new request is consistent with the mission's intent.
 
    The agent names the mission when it requests a person token
    Section 7.1; the PS validates it and stamps mission_s256 into the
@@ -2663,16 +2783,27 @@ Table of Contents
    *  action (REQUIRED): update.
    *  description (REQUIRED): A Markdown string describing what changed.
 
-   The PS MAY accept the update on its own, or return a 202 Accepted
-   deferred response while the person reviews it.  On acceptance it
-   appends the update to the mission log and returns its s256 — the
-   unpadded base64url SHA-256 digest of the update's bytes as the PS
-   persists them — so the sequence of accepted updates is verifiable,
-   not merely stored:
+   The PS MAY accept the update on its own, refuse it with denied
+   Section 8.7, or return a 202 Accepted deferred response while the
+   person reviews it.  A refused update leaves the mission active.  On
+   acceptance it appends the update to the mission log and returns its
+   s256 — the unpadded base64url SHA-256 digest of the update's bytes as
+   the PS persists them — together with those bytes as update,
+   base64url-encoded without padding, so the sequence of accepted
+   updates is verifiable, not merely stored:
 
    {
-     "s256": "Q2h1Y2sgSW50ZWdyaXR5IENoZWNr..."
+     "s256": "Q2h1Y2sgSW50ZWdyaXR5IENoZWNr...",
+     "update": "eyJkZXNjcmlwdGlvbiI6IiMgSG90ZWwgdW5hdmFpbGFibGVcblxuVGhlIGhv..."
    }
+
+   The PS MUST return as update the exact bytes s256 was computed over,
+   and MUST serve those same bytes wherever it later exposes the update,
+   as it does for the mission blob Section 8.2.1.  The PS MUST NOT give
+   two accepted updates to a mission the same s256.  The bytes it
+   persists include the time it accepted the update, and when two
+   updates would otherwise have the same bytes it uses a later time, as
+   for approved_at.
 
    An update does not change the mission.  The blob is immutable,
    mission_s256 is unchanged, and every token carrying it remains valid
@@ -2716,8 +2847,9 @@ Table of Contents
    response while they review.  The person either accepts — the PS
    terminates the mission with reason completed and returns 200 OK — or
    responds with follow-up questions via clarification chat Section 7.5,
-   leaving the mission active.  This is the most common mission
-   lifecycle path.
+   leaving the mission active.  If the person declines without a
+   question, the pending URL answers 403 denied and the mission remains
+   active.  This is the most common mission lifecycle path.
 
    The agent proposes completion; it does not declare it.  Only the
    person's acceptance terminates the mission.
@@ -2729,7 +2861,7 @@ Table of Contents
    *  *active*: The mission is in progress.  The agent can make requests
       against it.
    *  *terminated*: The mission is permanently ended.  The PS MUST
-      reject requests with mission_terminated.
+      reject requests that name it, per Section 8.8.
 
    A terminated mission MUST NOT return to active.  A caller that needs
    to continue the work proposes a new mission.
@@ -2759,16 +2891,19 @@ Table of Contents
     |                | under local policy                            |
     +----------------+-----------------------------------------------+
 
-                                 Table 9
+                                 Table 10
 
    A termination reason MUST NOT be exposed as a mission state or used
    to permit a later transition.
 
+   Whatever the reason, the PS SHOULD revoke the person tokens and auth
+   tokens it issued under the mission Section 11.12.4.
+
    Reading a mission's status, terminating one, and querying delegation
    are operations for parties other than the owning agent, and belong at
    the mission_control_endpoint Section 11.2.2.  They will be defined in
-   a companion specification, along with the administrative principals
-   that invoke them.
+   a companion specification Section 1.5, along with the administrative
+   principals that invoke them.
 
 8.7.  Mission Endpoint Errors
 
@@ -2782,11 +2917,20 @@ Table of Contents
      | mission_not_found  | 404    | No such mission, or it is not   |
      |                    |        | this agent's                    |
      +--------------------+--------+---------------------------------+
+     | denied             | 403    | The PS or the person refused    |
+     |                    |        | the proposal, update, or        |
+     |                    |        | completion Section 11.9.3       |
+     +--------------------+--------+---------------------------------+
      | mission_terminated | 403    | This agent's mission,           |
      |                    |        | permanently ended Section 8.8   |
      +--------------------+--------+---------------------------------+
 
-                                  Table 10
+                                  Table 11
+
+   The PS answers denied at once, or on a poll of the pending URL after
+   a deferred response Section 11.9.4.  A denied for an update or a
+   completion ends that request only: the mission remains active, and
+   the agent MUST NOT treat it as mission_terminated.
 
    A PS MUST return the same status, error, body, header set, and
    observably equivalent timing whether the mission does not exist or
@@ -2812,9 +2956,28 @@ Table of Contents
 
 8.8.  Mission Status Errors
 
-   When an agent makes a request to any PS endpoint with a mission_s256
-   parameter referencing a mission that is no longer active, the PS MUST
-   return an error:
+   These rules apply at every PS endpoint that accepts a mission: the
+   person token endpoint Section 7.1, the auth token endpoint, where the
+   mission is the resource token's mission_s256 Section 6.7.2, the
+   interaction Section 7.6, permission Section 7.7, and audit
+   Section 7.8 endpoints, and a mission's own URL Section 8.7.
+
+   The PS MUST first verify that the mission exists and that the agent
+   that signed the request owns it.  In a parent-mediated request that
+   agent is the parent Section 10.2.3.  If either check fails, the PS
+   MUST return mission_not_found, and MUST make the two cases
+   indistinguishable as at the mission endpoint: the same status, error,
+   body, header set, and observably equivalent timing Section 8.7.  Only
+   then does the PS check that the mission is active.  A non-owner
+   therefore receives mission_not_found and never mission_terminated.
+
+   Call chaining is exempt from the ownership check.  There the mission
+   comes from the upstream_token Section 10.1.1, and the intermediary
+   sends no mission_s256 of its own.  The PS still checks that the
+   mission is active.
+
+   When the mission is no longer active, the PS MUST return
+   mission_terminated:
 
    HTTP/1.1 403 Forbidden
    Content-Type: application/problem+json
@@ -2825,16 +2988,20 @@ Table of Contents
      "termination_reason": "expired"
    }
 
-     +====================+============+=============================+
-     | Error              | Mission    | Meaning                     |
-     |                    | Status     |                             |
-     +====================+============+=============================+
-     | mission_terminated | terminated | The mission is permanently  |
-     |                    |            | ended.  The agent MUST stop |
-     |                    |            | acting on this mission.     |
-     +--------------------+------------+-----------------------------+
+      +====================+========+==============================+
+      | Error              | Status | Meaning                      |
+      +====================+========+==============================+
+      | mission_not_found  | 404    | No such mission, or the      |
+      |                    |        | requesting agent does not    |
+      |                    |        | own it                       |
+      +--------------------+--------+------------------------------+
+      | mission_terminated | 403    | The mission is permanently   |
+      |                    |        | ended, and mission_status is |
+      |                    |        | terminated.  The agent MUST  |
+      |                    |        | stop acting on this mission. |
+      +--------------------+--------+------------------------------+
 
-                                  Table 11
+                                 Table 12
 
    termination_reason is OPTIONAL and carries a value from Section 8.6.
    It is one error rather than one per reason because the reason set is
@@ -2881,9 +3048,8 @@ Table of Contents
       fresh resource token.
    *  subagent_token (OPTIONAL): A sub-agent's agent token, present when
       the PS federates a parent-mediated sub-agent authorization
-      Section 10.2.  When present, the AS binds the issued auth token to
-      the sub-agent, verifying resource_token's agent_jkt against the
-      subagent_token's cnf.jwk.
+      Section 10.2.  When present, the AS verifies it as below and binds
+      the issued auth token to the sub-agent's key.
    *  upstream_token (OPTIONAL): The upstream_token of the agent's token
       request, passed through Section 10.1.1.  The AS MUST verify it per
       Section 9.4.5. agent_token is then the intermediary's agent token.
@@ -2900,6 +3066,22 @@ Table of Contents
    this request.  The errors are those of that step:
    invalid_presented_token, expired_presented_token, and
    invalid_resource_token for a mismatch.
+
+   The AS MUST verify agent_token per Section 5.3.3, with step 1
+   replaced, since the PS signed this request: for a direct request,
+   cnf.jwk MUST match the resource token's agent_jkt.  An agent_token
+   that fails is rejected with invalid_agent_token, or
+   expired_agent_token when only exp fails.
+
+   When the request carries subagent_token, agent_token is the parent's,
+   and the AS compares agent_jkt with the subagent_token's cnf.jwk
+   instead Section 6.7.2.  The AS verifies the subagent_token per
+   Section 5.3.3 without step 1, which includes its signature and exp,
+   and checks that its parent_agent equals agent_token's sub and its iss
+   equals agent_token's iss.  A subagent_token that fails is rejected
+   with invalid_subagent_token, expired_subagent_token when only exp
+   fails, or revoked_subagent_token when the AS holds a revocation for
+   it.
 
    agent_token remains REQUIRED even though the resource never sees an
    agent identifier.  A resource deploys an AS because it wants policy
@@ -2990,7 +3172,9 @@ Table of Contents
    2.  Verify iss matches the AS the PS sent the token request to.
    3.  Verify aud matches the resource identified by the resource
        token's iss.
-   4.  Verify cnf.jwk matches the agent's signing key.
+   4.  Verify cnf.jwk matches the agent's signing key, or, in a parent-
+       mediated sub-agent authorization Section 10.2, the
+       subagent_token's cnf.jwk.
    5.  Verify sub matches the directed identifier the PS issues for this
        person at this resource.
    6.  Verify scope is consistent with what was requested — not broader
@@ -3003,20 +3187,23 @@ Table of Contents
    header Section 9.4.2.  The resource verifies the auth token against
    the AS's JWKS Section 9.4.3.
 
-   When the AS answers with a well-formed terminal error, the PS relays
-   it: the response to the agent carries the AS's error value and status
-   in the PS's own problem+json body Section 11.9.2, so that an AS
-   denial and a federation failure are distinguishable.  When the PS
-   cannot obtain a verifiable auth token at all — the AS is unreachable,
-   times out, returns a malformed response, or returns an auth token
-   that fails the verification above — the PS returns as_unreachable
-   Section 11.9.3.  Either outcome reaches the agent on its pending
-   request when the token request was deferred.
+   When the AS answers with a well-formed terminal error, such as
+   denied, the PS relays it: the response to the agent carries the AS's
+   error value and status in the PS's own problem+json body
+   Section 11.9.2, so that an AS denial and a federation failure are
+   distinguishable.  When the PS cannot obtain a verifiable auth token
+   at all — the AS is unreachable, times out, returns a malformed
+   response, or returns an auth token that fails the verification above
+   — the PS returns as_unreachable Section 11.9.3.  Either outcome
+   reaches the agent on its pending request when the token request was
+   deferred.
 
    The agent receives the auth token from its trusted PS, so signature
    verification is not strictly required.  However, agents SHOULD verify
-   the auth token's signature to detect errors early.  Agents MUST
-   verify that aud and cnf match their own values.
+   the auth token's signature to detect errors early.  The agent the
+   token is bound to MUST verify that aud and cnf match its own values.
+   In a parent-mediated authorization that is the sub-agent, which makes
+   the check on the token the parent relays to it.
 
 9.2.  Claims Required
 
@@ -3151,7 +3338,8 @@ Table of Contents
        requirement=interaction.
    7.  *AS needs identity claims to decide*: Return 202 with
        requirement=claims.
-   8.  *Insufficient trust for requested scope*: Return 403.
+   8.  *Insufficient trust for requested scope*: Return 403 with denied
+       Section 11.9.3.
 
    The AS is not required to follow this order.  The decision logic is
    entirely at the AS's discretion based on resource policy.
@@ -3195,22 +3383,25 @@ Table of Contents
       when issued by a PS
    *  cnf: jwk is the agent's public key
    *  exp: Auth tokens MUST NOT have a lifetime exceeding 1 hour, MUST
-      NOT expire later than the agent token used to obtain them
-      Section 7.9, and MUST NOT expire later than the presented_token of
-      the token request Section 7.2 and Section 9.1.1 — a person token,
-      which the PS capped at the mission's expires_at when mission_s256
-      is present Section 7.1.2, or an auth token bounded the same way in
-      its turn.  When the token request carried upstream_token
-      Section 10.1.1, the auth token MUST NOT expire later than that
-      token either.  A PS-issued auth token carrying mission_s256 MUST
-      NOT expire later than the mission's expires_at Section 8.2.
+      NOT expire later than the earliest exp of the agent tokens the
+      token request carried Section 7.9, and MUST NOT expire later than
+      the presented_token of the token request Section 7.2 and
+      Section 9.1.1 — a person token, which the PS capped at the
+      mission's expires_at when mission_s256 is present Section 7.1.2,
+      or an auth token bounded the same way in its turn.  When the token
+      request carried upstream_token Section 10.1.1, the auth token MUST
+      NOT expire later than that token either.  A PS-issued auth token
+      carrying mission_s256 MUST NOT expire later than the mission's
+      expires_at Section 8.2.  The agent tokens a token request carries
+      are the signing agent's, which the AS receives as agent_token, and
+      the subagent_token when present Section 10.2.
 
    Required payload claims specific to auth tokens: - aud: The URL of
    the resource the agent is authorized to access. - ps: The person
    server the person is represented by.  Equal to iss when a PS issued
    the token.  An intermediary acting as an agent routes its downstream
    token request here Section 10.1.1. - sub: Directed user identifier,
-   copied from the resource token.  An opaque string, unique within iss,
+   copied from the resource token.  An opaque string, unique within ps,
    that identifies the person.  The PS SHOULD derive a pairwise
    pseudonymous value per resource (aud), so different resources see
    different values for the same person Section 14.1.  An auth token
@@ -3224,9 +3415,9 @@ Table of Contents
    the resource token when it carried one.  Present when the auth token
    was issued in the context of a mission. - tenant: Tenant identifier
    per OpenID Connect Enterprise Extensions 1.0 [OpenID.Enterprise],
-   declaring the organization the person belongs to. (iss, tenant)
+   declaring the organization the person belongs to. (ps, tenant)
    identifies the organization.  It is not part of the person's
-   identifier, which is (iss, sub).
+   identifier, which is (ps, sub).
 
    The auth token MAY include additional claims registered in the IANA
    JSON Web Token Claims Registry [RFC7519] or defined in OpenID Connect
@@ -3241,10 +3432,14 @@ Table of Contents
        jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYXV0aCtqd3QiLCJraWQiOiJhcy1rZXktMSJ9..."
 
    Once an auth token has been issued for a resource, the agent presents
-   the auth token (not the agent token) via Signature-Key on subsequent
-   requests to that resource.  The auth token's cnf.jwk is the same key
-   that signed the request, so HTTP Message Signature verification
-   proceeds identically to the agent-token case.
+   it via Signature-Key on subsequent requests the resource authorizes
+   on it.  Where an endpoint's requirement names a different token, the
+   agent presents that one: an endpoint that decides on the agent's
+   identity answers requirement=agent-token Section 6.1, and an auth
+   token carries no agent identifier, so the agent presents its agent
+   token there.  The auth token's cnf.jwk is the same key that signed
+   the request, so HTTP Message Signature verification proceeds
+   identically to the agent-token case.
 
 9.4.3.  Auth Token Verification
 
@@ -3267,8 +3462,12 @@ Table of Contents
        decoding.  If present but not parseable as a supported public
        key, reject it as invalid key material.  Otherwise verify cnf.jwk
        matches the key used to sign the HTTP request.
-   4.  Verify sub is present, and that (iss, sub) matches or establishes
-       the resource's record for this person Section 13.7.
+   4.  Verify sub is present, and that (ps, sub) matches or establishes
+       the resource's record for this person Section 13.7.  The PS named
+       in ps minted sub, so a resource MUST NOT key on (iss, sub) for an
+       AS-issued token.  It can rely on ps because the AS verified that
+       the presented token's issuer is the PS that signed the token
+       request Section 9.1.1.
 
 9.4.4.  Auth Token Response Verification
 
@@ -3280,7 +3479,9 @@ Table of Contents
        RECOMMENDED to detect errors early.
    2.  Verify iss matches the resource token's aud claim.
    3.  Verify aud matches the resource the agent intends to access.
-   4.  Verify cnf.jwk matches the agent's own signing key.
+   4.  Verify cnf.jwk matches the agent's own signing key, or, for a
+       parent receiving a token on behalf of a sub-agent Section 10.2,
+       the subagent_token's cnf.jwk.
    5.  Verify sub matches the value in the token it presented to that
        resource.
 
@@ -3434,9 +3635,9 @@ Table of Contents
    The sub of an auth token is a directed identifier: a PS SHOULD issue
    a pairwise pseudonymous value per resource, so that two resources
    serving the same person cannot correlate them by comparing tokens
-   Section 9.4 and Section 14.1.  Identity is the pair (iss, sub) — a
-   sub minted by one issuer for one audience carries no meaning under a
-   different issuer for a different audience.
+   Section 9.4 and Section 14.1.  Identity is the pair (ps, sub) — a sub
+   minted by one PS for one audience carries no meaning under a
+   different PS or for a different audience.
 
    A downstream issuer sees the upstream sub in the upstream_token it is
    handed.  It MUST NOT carry that value forward:
@@ -3532,6 +3733,13 @@ Table of Contents
      "parent_agent": "aauth:planner.7f3c@vendor.example"
    }
 
+   The sub-agent's key MUST differ from its parent's.  An agent provider
+   MUST NOT issue a sub-agent token whose cnf.jwk has the same JWK
+   Thumbprint ([RFC7638]) as the parent's current signing key.  A PS
+   MUST reject with invalid_subagent_token a subagent_token whose
+   cnf.jwk has the same JWK Thumbprint as the key that signed the
+   request.
+
    Acquisition of a sub-agent token from the agent provider is platform-
    dependent and is described in [I-D.hardt-aauth-bootstrap], parallel
    to top-level agent token acquisition.
@@ -3543,9 +3751,9 @@ Table of Contents
    rules enforce this:
 
    *  A PS MUST reject a token request signed by an agent whose agent
-      token has a parent_agent claim — a sub-agent cannot request
-      authorization on its own behalf or on behalf of a further sub-
-      agent.
+      token has a parent_agent claim with denied Section 11.9.3 — a sub-
+      agent cannot request authorization on its own behalf or on behalf
+      of a further sub-agent.
    *  An agent provider MUST NOT issue a sub-agent token whose parent
       (parent_agent) is itself a sub-agent.
 
@@ -3577,9 +3785,12 @@ Table of Contents
        Section 7.2:
        *  It verifies the HTTP Message Signature against the parent's
           cnf.jwk.
-       *  It verifies the subagent_token Section 5.3.3 and that its
-          parent_agent names the parent — the agent that signed the
-          request.
+       *  It verifies the subagent_token per Section 5.3.3 without step
+          1, that its parent_agent names the parent — the agent that
+          signed the request — and that its cnf.jwk is not the parent's
+          key Section 10.2.1.  Step 1 does not apply because the parent
+          signs; the next check ties the subagent_token's key to the
+          resource token instead.
        *  It verifies the resource_token is bound to the sub-agent's
           key: agent_jkt matches the subagent_token's cnf.jwk, not the
           signing key Section 6.7.2.
@@ -3604,7 +3815,9 @@ Table of Contents
    parent retains control — it can refuse, attenuate, or rate-limit —
    and revocation propagates naturally: revoking the parent's grant
    causes the next sub-agent authorization to fail, while existing auth
-   tokens expire normally (≤1 hour).
+   tokens expire normally (≤1 hour).  Revoking the parent's agent token
+   also revokes the person tokens and auth tokens the PS issued in the
+   parent's parent-mediated requests Section 11.12.4.
 
 11.  Protocol Primitives
 
@@ -3650,11 +3863,11 @@ Table of Contents
 
 11.1.2.  Endpoint and Other URLs
 
-   The auth_token_endpoint, person_token_endpoint,
-   authorization_endpoint, mission_endpoint, and callback_endpoint
-   values MUST use the https scheme and MUST NOT contain a query string
-   or a fragment.  The jwks_uri, tos_uri, policy_uri, logo_uri, and
-   logo_dark_uri values MUST use the https scheme.
+   The value of every metadata member whose name ends in _endpoint,
+   including members defined by extensions, MUST use the https scheme
+   and MUST NOT contain a query string or a fragment.  The jwks_uri,
+   tos_uri, policy_uri, logo_uri, and logo_dark_uri values MUST use the
+   https scheme.
 
    One exception: when localhost_callback_allowed is true in the agent's
    metadata, the agent MAY use a loopback callback URL with the http
@@ -3676,6 +3889,13 @@ Table of Contents
    Section 3.3 requires of authorization server metadata, and it
    prevents a document hosted at one domain from claiming the issuer of
    another.
+
+   The issuer check and JWKS discovery Section 11.4 trust the origin:
+   whoever can answer for it over HTTPS can publish metadata and keys
+   for it.  A deployment that needs a stronger binding MAY bind its
+   metadata documents and JWKS to an OpenID Federation Trust Chain per
+   OpenID Federation Well-Known Binding 1.0
+   ([OpenID.Federation.WellKnownBinding]).
 
    The following fields are defined identically across all four metadata
    documents (aauth-agent.json, aauth-resource.json, aauth-person.json,
@@ -3726,14 +3946,15 @@ Table of Contents
    |                     |           |https.                              |
    +---------------------+-----------+------------------------------------+
 
-                                  Table 12
+                                  Table 13
 
    AAuth uses issuer rather than the resource field of RFC 9728, and
    unprefixed field names rather than RFC 9728's resource_-prefixed
    forms Appendix C.2.3.
 
    The per-role sections below list role-specific fields and role-
-   specific requirement differences.
+   specific requirement differences.  A reader MUST ignore members of a
+   metadata document it does not recognize.
 
 11.2.1.  Agent Provider Metadata
 
@@ -3814,8 +4035,8 @@ Table of Contents
       manage missions Section 8.6.  Its authentication model,
       operations, and responses are out of scope for this document.  A
       PS MAY also use it for a deployment's human-facing administrative
-      interface. *Editor's note:* a mission control companion
-      specification is TBD.
+      interface.  A mission control companion specification is planned
+      Section 1.5.
    *  revocation_endpoint (RECOMMENDED): URL where an agent provider
       revokes an agent token it issued, and where a resource revokes a
       resource token this PS holds Section 11.12.
@@ -3864,8 +4085,9 @@ Table of Contents
    Published at /.well-known/aauth-resource.json.  A resource MAY
    publish this document, and SHOULD point agents at it from pages they
    reach first Section 11.2.5.  A resource that publishes none can still
-   verify identity-based access and issue resource tokens and
-   interaction requirements via 401 responses.
+   verify identity-based access, issue resource tokens with 401 or
+   deferred 202 responses Section 6.5.1, and issue interaction
+   requirements with 202 responses Section 11.6.3.
 
    {
      "issuer": "https://resource.example",
@@ -3904,7 +4126,7 @@ Table of Contents
       obtains an auth token from its PS using a resource token; the
       initial call MUST present a person token).  Default: agent-token.
       Extensions MAY define further values, recorded in the AAuth Access
-      Mode Value Registry Section 15.11; R3 ([I-D.hardt-aauth-r3])
+      Mode Value Registry Section 15.10; R3 ([I-D.hardt-aauth-r3])
       defines per-call.  An agent that does not recognize a value
       proceeds as with no declaration.  The declaration is advisory: a
       resource MAY return any AAuth-Requirement at runtime Section 11.6
@@ -3913,7 +4135,8 @@ Table of Contents
       for example a PS-less agent and auth-token.
    *  authorization_endpoint (OPTIONAL): URL where agents request
       authorization Section 6.6.  When absent, the resource issues
-      resource tokens and interaction requirements via 401 responses.
+      resource tokens with 401 or deferred 202 responses Section 6.5.1,
+      and interaction requirements with 202 responses Section 11.6.3.
    *  scope_descriptions (OPTIONAL): Object mapping scope values to
       Markdown strings for consent display Section 11.10.
    *  signature_window (OPTIONAL): Integer.  The signature validity
@@ -3923,7 +4146,11 @@ Table of Contents
    *  additional_signature_components (OPTIONAL): Array of HTTP message
       component identifiers ([RFC9421]) that agents MUST include in the
       Signature-Input covered components when signing requests to this
-      resource, in addition to the base components Section 11.3.3.1.
+      resource, in addition to the base components Section 11.3.3.1.  A
+      component that describes a body, such as content-digest or
+      content-type, applies only to requests that carry a body; a
+      bodyless request, such as a poll Section 11.8.3, does not cover
+      it.
    *  revocation_endpoint (RECOMMENDED for a resource that accepts
       person tokens): URL where the issuer of an auth token or person
       token for this resource revokes it Section 11.12.  A resource that
@@ -4028,11 +4255,14 @@ Table of Contents
      | Section 9.4  | authorized the agent             | authorized |
      +--------------+----------------------------------+------------+
 
-                                 Table 13
+                                 Table 14
 
-   A PS, AS, AP, or resource making a signed AAuth request in its own
-   right, such as a PS-to-AS token request Section 9.1.1 or a revocation
-   Section 11.12, MUST use the jwks_uri scheme.  The id parameter MUST
+   A PS, AS, AP, or resource making a request this document defines in
+   its own right — a PS-to-AS token request Section 9.1.1, a revocation
+   Section 11.12, or a request to the pending URL either one returns —
+   MUST use the jwks_uri scheme.  A companion specification MAY define
+   the scheme for requests it defines, as AAuth Events
+   ([I-D.hardt-aauth-events]) does with self-jwt.  The id parameter MUST
    be the server's issuer as published in its metadata Section 11.2, and
    dwk MUST be that metadata document's well-known name: aauth-
    person.json, aauth-access.json, aauth-agent.json, or aauth-
@@ -4066,9 +4296,12 @@ Table of Contents
    *  @path: The request path ([RFC9421], Section 2.2.6)
    *  signature-key: The Signature-Key header value
 
-   On a request carrying a body to a PS or AS endpoint, or to any
-   revocation endpoint Section 11.12, the signature MUST additionally
-   cover:
+   When the request target has a query, the signature MUST also cover
+   @query ([RFC9421], Section 2.2.7).
+
+   On a request carrying a body to a PS or AS endpoint, to a resource's
+   authorization endpoint Section 6.6, or to any revocation endpoint
+   Section 11.12, the signature MUST additionally cover:
 
    *  content-digest: The Content-Digest header value ([RFC9530])
    *  content-type: The Content-Type header value
@@ -4092,10 +4325,16 @@ Table of Contents
 
 11.3.3.2.  Signature Parameters
 
-   The Signature-Input header ([RFC9421], Section 4.1) MUST include:
+   The Signature-Input header ([RFC9421], Section 4.1) carries these
+   signature parameters ([RFC9421], Section 2.3):
 
-   *  created: Signature creation timestamp as an Integer (Unix time).
-      The agent MUST set this to the current time.
+   *  created (REQUIRED): Signature creation timestamp as an Integer
+      (Unix time).  The agent MUST set this to the current time.
+   *  nonce (OPTIONAL): A random value.  An agent SHOULD include nonce
+      when it sends more than one request with the same @method,
+      @authority, @path, and @query within one second.  A nonce MUST NOT
+      repeat for the same signing key within the signature validity
+      window.  Verifiers MUST NOT require nonce.
 
    Agents MUST NOT include the alg signature parameter, and verifiers
    MUST ignore it if present, per [RFC9421], Section 3.3.7; the
@@ -4108,13 +4347,22 @@ Table of Contents
 
 11.3.4.  Verification (Server)
 
+   An AAuth request's Signature-Key header carries exactly one member.
+   A server verifies the signature whose label that member names, and
+   returns invalid_signature when Signature-Key has more than one
+   member.  A request MAY carry other signatures, such as one a proxy
+   adds with a key established by other means ([RFC9421], Section 4.3).
+   They are not AAuth signatures, and this document does not define
+   their verification.
+
    When a server receives a signed request, it MUST perform the
-   following steps.  Any failure MUST result in a 401 response with the
-   appropriate Signature-Error header
+   following steps on that signature.  Any failure MUST result in a 401
+   response with the appropriate Signature-Error header
    ([I-D.hardt-httpbis-signature-key]).
 
    1.  Extract the Signature, Signature-Input, and Signature-Key
-       headers.  If any are missing, return invalid_signature.
+       headers.  If any are missing, or Signature-Key has more than one
+       member, return invalid_signature.
    2.  Verify that the Signature-Input covers the required components
        Section 11.3.3.1 and any additional components the server
        requires.  If not, return invalid_input with required_input.
@@ -4126,13 +4374,13 @@ Table of Contents
        clock_skew if it is further ahead of the server's clock than the
        window.  Servers and agents SHOULD synchronize their clocks using
        NTP ([RFC5905]).
-   4.  Select the Signature-Key dictionary member for the label being
-       verified and read its scheme.  If the scheme is not one the
-       server implements, including any scheme this profile does not use
-       Section 11.3.2 and any unregistered value, return
-       unsupported_scheme with an Accept-Signature-Scheme header naming
-       the schemes the server accepts.  A server MUST NOT fail in a
-       scheme-specific or undefined manner on an unrecognized scheme.
+   4.  Read the scheme of the Signature-Key member.  If the scheme is
+       not one the server implements, including any scheme this profile
+       does not use at an endpoint this document defines Section 11.3.2
+       and any unregistered value, return unsupported_scheme with an
+       Accept-Signature-Scheme header naming the schemes the server
+       accepts.  A server MUST NOT fail in a scheme-specific or
+       undefined manner on an unrecognized scheme.
    5.  Obtain the public key from the Signature-Key header according to
        the scheme ([I-D.hardt-httpbis-signature-key]).  Return
        invalid_key if the key cannot be parsed, unknown_key if the key
@@ -4140,10 +4388,10 @@ Table of Contents
        verification, expired_jwt if the JWT has expired, clock_skew if
        the server applies the OPTIONAL bound on iat Section 11.5.2 and
        the JWT's iat is further ahead of the server's clock than the
-       validity window, revoked_jwt if the JWT verifies and is unexpired
-       but the server holds a revocation for it Section 11.12, or
-       issuer_missing / issuer_mismatch if the issuer's metadata
-       document fails the checks in Section 11.2.
+       validity window, revoked_jwt if the JWT verifies but the server
+       holds a revocation for it Section 11.12, or issuer_missing /
+       issuer_mismatch if the issuer's metadata document fails the
+       checks in Section 11.2.
    6.  Determine the signature algorithm from the alg member of the
        obtained key Section 11.3.1.  Return unsupported_algorithm if alg
        is absent, is a polymorphic identifier, or names an algorithm or
@@ -4166,7 +4414,7 @@ Table of Contents
    verified.  Per ([I-D.hardt-httpbis-signature-key]), such a response
    MUST NOT include a Signature-Error, Accept-Signature-Scheme, or
    Accept-Signature-Alg header.  This applies to the AAuth errors
-   returned with 403 Section 11.9.3 and Section 11.9.4.
+   returned with 403 Section 11.9.3, Section 8.7, and Section 11.9.4.
 
 11.3.4.1.  Signature-Key Scheme Rejection
 
@@ -4191,11 +4439,11 @@ Table of Contents
    requests where expires is in the past.
 
    Within the validity window, a verifier MAY maintain a short-lived
-   cache keyed by (signing-key-thumbprint, created, @method, @authority,
-   @path) for the duration of the window, rejecting duplicate tuples.
-   PSes and ASes are NOT required to maintain replay caches for resource
-   tokens Section 6, which are consumed in a single token request.  This
-   profile defines no nonce mechanism.
+   cache keyed by (signing-key-thumbprint, created, nonce, @method,
+   @authority, @path, @query), where nonce and @query are empty when
+   absent, rejecting duplicate tuples.  PSes and ASes are NOT required
+   to maintain replay caches for resource tokens Section 6, which are
+   consumed in a single token request.
 
    A verifier that first sees a signed artifact after a delay, such as a
    batch pipeline or store-and-forward, uses the signed created as the
@@ -4342,43 +4590,44 @@ Table of Contents
    The requirement value is an extension point.  This document defines
    the following values:
 
-     +===============+========+=================+==========+====+====+
-     | Value         | Status | Meaning         | Resource | PS | AS |
-     |               | Code   |                 |          |    |    |
-     +===============+========+=================+==========+====+====+
-     | agent-token   | 401    | AAuth agent     |    Y     |    |    |
-     |               |        | token required  |          |    |    |
-     |               |        | Section 6.1     |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | person-token  | 401    | Person token    |    Y     |    |    |
-     |               |        | required        |          |    |    |
-     |               |        | Section 6.4     |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | auth-token    | 401    | Auth token      |    Y     |    |    |
-     |               |        | required        |          |    |    |
-     |               |        | Section 6.5     |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | interaction   | 202    | User action     |    Y     | Y  | Y  |
-     |               |        | required at an  |          |    |    |
-     |               |        | interaction URL |          |    |    |
-     |               |        | Section 11.6.3  |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | approval      | 202    | Approval        |    Y     | Y  | Y  |
-     |               |        | pending, poll   |          |    |    |
-     |               |        | for result      |          |    |    |
-     |               |        | Section 11.6.4  |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | clarification | 202    | Question posed  |    Y     | Y  | Y  |
-     |               |        | to the          |          |    |    |
-     |               |        | recipient       |          |    |    |
-     |               |        | Section 7.5.1   |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
-     | claims        | 202    | Identity claims |          |    | Y  |
-     |               |        | required        |          |    |    |
-     |               |        | Section 9.2     |          |    |    |
-     +---------------+--------+-----------------+----------+----+----+
+   +===============+============+=================+==========+====+====+
+   | Value         | Status     | Meaning         | Resource | PS | AS |
+   |               | Code       |                 |          |    |    |
+   +===============+============+=================+==========+====+====+
+   | agent-token   | 401        | AAuth agent     |    Y     |    |    |
+   |               |            | token required  |          |    |    |
+   |               |            | Section 6.1     |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | person-token  | 401        | Person token    |    Y     |    |    |
+   |               |            | required        |          |    |    |
+   |               |            | Section 6.4     |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | auth-token    | 401 or     | Auth token      |    Y     |    |    |
+   |               | 202        | required        |          |    |    |
+   |               | Section    | Section 6.5     |          |    |    |
+   |               | 6.5.1      |                 |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | interaction   | 202        | User action     |    Y     | Y  | Y  |
+   |               |            | required at an  |          |    |    |
+   |               |            | interaction URL |          |    |    |
+   |               |            | Section 11.6.3  |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | approval      | 202        | Approval        |    Y     | Y  | Y  |
+   |               |            | pending, poll   |          |    |    |
+   |               |            | for result      |          |    |    |
+   |               |            | Section 11.6.4  |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | clarification | 202        | Question posed  |    Y     | Y  | Y  |
+   |               |            | to the          |          |    |    |
+   |               |            | recipient       |          |    |    |
+   |               |            | Section 7.5.1   |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
+   | claims        | 202        | Identity claims |          |    | Y  |
+   |               |            | required        |          |    |    |
+   |               |            | Section 9.2     |          |    |    |
+   +---------------+------------+-----------------+----------+----+----+
 
-                                  Table 14
+                                  Table 15
 
    An agent that does not recognize the requirement value MUST NOT treat
    the response as satisfiable, and surfaces the unsupported requirement
@@ -4446,10 +4695,12 @@ Table of Contents
    *Correlation only.* The code is a correlation identifier that ties
    the user's browser session to the pending interaction.  It is NOT an
    authorization credential.  The person's approve/deny decision MUST be
-   recorded via an authenticated channel at the PS; how the PS
-   authenticates the person is out of scope.  Because the agent relays
-   the code to the user, the code is visible to the agent, and the code
-   alone MUST NOT authorize the decision.
+   recorded via an authenticated channel at the server that hosts the
+   interaction URL — the PS, the resource, or the AS — not necessarily
+   at a PS that relays it; how that server authenticates the person is
+   out of scope.  Because the agent relays the code to the user, the
+   code is visible to the agent, and the code alone MUST NOT authorize
+   the decision.
 
    *Single use.* A code MUST be single-use.  Once the user arrives at
    the interaction URL with a valid code and the code is consumed, the
@@ -4491,9 +4742,10 @@ Table of Contents
       as a QR code.
 
    After directing the user, the agent polls the Location URL with GET
-   requests, respecting the Retry-After interval.  A 202 response means
-   the request is still pending.  A non-202 response is terminal: 200
-   indicates success, 403 denial, and 408 timeout.
+   requests, respecting the Retry-After interval.  A 202 with Location
+   means the request is still pending Section 11.8.2.  Any other
+   response is terminal: 200 indicates success, 403 denial, and 408
+   timeout.
 
    Agent                        User                         Server
      |                            |                             |
@@ -4560,7 +4812,7 @@ Table of Contents
      |               | directly or via its PS's interaction endpoint |
      +---------------+-----------------------------------------------+
 
-                                  Table 15
+                                  Table 16
 
    The agent's capabilities are the union of what it can do directly and
    what its PS can do on its behalf.  When a mission approval response
@@ -4627,6 +4879,10 @@ Table of Contents
    *  AAuth-Requirement (OPTIONAL): Present when user interaction or
       approval is required Section 11.6.
 
+   A 202 without Location is not a pending response.  It is the response
+   to the request, such as a held invocation's result Section 6.5.1, and
+   ends polling.
+
    Body fields:
 
    *  status (REQUIRED): "pending" while the request is waiting.
@@ -4644,7 +4900,7 @@ Table of Contents
    After receiving a 202, the agent switches to GET for all subsequent
    requests to the Location URL and does not resend the original request
    body. *Exception*: during clarification chat, the agent uses POST to
-   deliver a clarification response Section 7.5.2.
+   deliver a clarification response or an updated request Section 7.5.2.
 
    The agent MUST respect Retry-After values.  If a Retry-After header
    is not present, the default polling interval is 5 seconds.  If the
@@ -4656,16 +4912,21 @@ Table of Contents
 11.8.4.  Deferred Response State Machine
 
    The following state machine applies to any AAuth endpoint that
-   returns 202 Accepted.  A non-202 response terminates polling.
+   returns 202 Accepted.  A non-202 response, or a 202 without Location
+   Section 11.8.2, terminates polling.
 
 Initial request (with Prefer: wait=N)
     |
     +-- 200 --> done — process response body
     +-- 202 --> note Location URL, check requirement/code
+    |           (no Location: done — response is the result)
     +-- 400 --> invalid request — check error field, fix and retry
     +-- 401 --> invalid signature — check credentials;
     |           obtain auth token if resource challenge
     +-- 402 --> payment required (settle payment, poll Location)
+    +-- 403 --> refused — check error field (denied,
+    |           user_unreachable, mission_terminated)
+    +-- 404 --> mission_not_found — stop using that mission_s256
     +-- 500 --> server error — start over
     +-- 502 --> as_unreachable — fresh resource token, retry after backoff
     +-- 503 --> back off per Retry-After, retry
@@ -4675,6 +4936,7 @@ Initial request (with Prefer: wait=N)
                +-- 200 --> done — process response body
                +-- 202 --> continue polling (check status/clarification)
                |           status=interacting → stop prompting user
+               |           no Location: done — response is the result
                +-- 403 --> denied or abandoned — surface to user
                +-- 408 --> expired — MAY initiate a fresh request
                +-- 410 --> gone — MUST NOT retry
@@ -4705,8 +4967,9 @@ Initial request (with Prefer: wait=N)
    *  error (REQUIRED): String.  A single error code, as defined by the
       endpoint returning the error.  This is an RFC 9457 extension
       member; receivers MUST determine how to proceed from this member.
-   *  detail (OPTIONAL): String.  A human-readable explanation specific
-      to this occurrence of the error.
+   *  detail (OPTIONAL): A Markdown string ([CommonMark]).  A human-
+      readable explanation specific to this occurrence of the error.  A
+      receiver MUST sanitize it before rendering.
 
    Other RFC 9457 members (type, title, status, instance) MAY be present
    with their RFC 9457 semantics.  AAuth does not define problem type
@@ -4768,12 +5031,29 @@ Initial request (with Prefer: wait=N)
    |                         |        | the person Section 9.4.5.     |
    |                         |        | Terminal for that token.      |
    +-------------------------+--------+-------------------------------+
+   | invalid_agent_token     | 400    | AS token endpoint only.  The  |
+   |                         |        | agent_token parameter is      |
+   |                         |        | malformed, fails signature    |
+   |                         |        | verification, or fails Agent  |
+   |                         |        | Token Verification as the AS  |
+   |                         |        | applies it Section 9.1.1      |
+   +-------------------------+--------+-------------------------------+
+   | expired_agent_token     | 400    | AS token endpoint only.  The  |
+   |                         |        | agent_token parameter has     |
+   |                         |        | expired.  The agent obtains a |
+   |                         |        | fresh agent token.            |
+   +-------------------------+--------+-------------------------------+
    | invalid_subagent_token  | 400    | Sub-agent token malformed,    |
    |                         |        | signature verification        |
    |                         |        | failed, its parent_agent does |
-   |                         |        | not name the signing agent,   |
-   |                         |        | or its iss is not the signing |
-   |                         |        | agent's Section 10.2          |
+   |                         |        | not name the parent, or its   |
+   |                         |        | iss is not the parent's: the  |
+   |                         |        | signing agent at the PS,      |
+   |                         |        | agent_token at the AS         |
+   |                         |        | Section 10.2.  At the PS,     |
+   |                         |        | also when its cnf.jwk is the  |
+   |                         |        | key that signed the request   |
+   |                         |        | Section 10.2.1                |
    +-------------------------+--------+-------------------------------+
    | expired_subagent_token  | 400    | The sub-agent token has       |
    |                         |        | expired.  The parent obtains  |
@@ -4798,10 +5078,30 @@ Initial request (with Prefer: wait=N)
    |                         |        | the response's Date header to |
    |                         |        | judge, or surfaces the error. |
    +-------------------------+--------+-------------------------------+
+   | denied                  | 403    | Terminal.  The PS or the AS   |
+   |                         |        | refuses the request on        |
+   |                         |        | policy, or the PS rejects a   |
+   |                         |        | token request signed by a     |
+   |                         |        | sub-agent Section 10.2.2.  A  |
+   |                         |        | PS relays an AS's denied      |
+   |                         |        | Section 9.1.3.                |
+   +-------------------------+--------+-------------------------------+
    | user_unreachable        | 403    | Terminal.  The PS has no      |
    |                         |        | channel to reach the user and |
    |                         |        | the agent did not declare the |
    |                         |        | interaction capability.       |
+   +-------------------------+--------+-------------------------------+
+   | mission_not_found       | 404    | PS token endpoints only.  The |
+   |                         |        | mission named by              |
+   |                         |        | mission_s256, or by the       |
+   |                         |        | resource token's              |
+   |                         |        | mission_s256, does not exist  |
+   |                         |        | or the requesting agent does  |
+   |                         |        | not own it Section 8.8        |
+   +-------------------------+--------+-------------------------------+
+   | mission_terminated      | 403    | PS token endpoints only.  The |
+   |                         |        | mission is no longer active   |
+   |                         |        | Section 8.8                   |
    +-------------------------+--------+-------------------------------+
    | as_unreachable          | 502    | PS token endpoint only.  The  |
    |                         |        | PS could not obtain an auth   |
@@ -4820,7 +5120,11 @@ Initial request (with Prefer: wait=N)
    | server_error            | 500    | Internal error                |
    +-------------------------+--------+-------------------------------+
 
-                                 Table 16
+                                 Table 17
+
+   denied is one code wherever a request is refused on policy: at once,
+   as here and at the mission endpoint Section 8.7, or on a poll after a
+   deferred response Section 11.9.4.
 
    Token-specific codes exist only for tokens carried as request
    parameters, and follow the pattern
@@ -4841,35 +5145,38 @@ Initial request (with Prefer: wait=N)
 
 11.9.4.  Polling Error Codes
 
-      +==============+========+=====================================+
-      | Error        | Status | Meaning                             |
-      +==============+========+=====================================+
-      | denied       | 403    | User or approver explicitly denied  |
-      |              |        | the request                         |
-      +--------------+--------+-------------------------------------+
-      | abandoned    | 403    | Interaction code was used but user  |
-      |              |        | did not complete                    |
-      +--------------+--------+-------------------------------------+
-      | expired      | 408    | Timed out                           |
-      +--------------+--------+-------------------------------------+
-      | revoked      | 403    | A token the pending request depends |
-      |              |        | on was revoked Section 11.12: the   |
-      |              |        | resource token it was started for,  |
-      |              |        | the upstream token of a chained     |
-      |              |        | request Section 10.1.1, or the      |
-      |              |        | agent token of the agent that       |
-      |              |        | started it. detail SHOULD say which |
-      +--------------+--------+-------------------------------------+
-      | invalid_code | 410    | Interaction code not recognized or  |
-      |              |        | already consumed                    |
-      +--------------+--------+-------------------------------------+
-      | slow_down    | 429    | Polling too frequently; increase    |
-      |              |        | interval by 5 seconds               |
-      +--------------+--------+-------------------------------------+
-      | server_error | 500    | Internal error                      |
-      +--------------+--------+-------------------------------------+
+    +==============+========+========================================+
+    | Error        | Status | Meaning                                |
+    +==============+========+========================================+
+    | denied       | 403    | The person, or the server on policy,   |
+    |              |        | refused the request Section 11.9.3     |
+    +--------------+--------+----------------------------------------+
+    | abandoned    | 403    | Interaction code was used but user did |
+    |              |        | not complete                           |
+    +--------------+--------+----------------------------------------+
+    | expired      | 408    | Timed out                              |
+    +--------------+--------+----------------------------------------+
+    | revoked      | 403    | A token the pending request depends on |
+    |              |        | was revoked Section 11.12: the         |
+    |              |        | resource token it was started for, the |
+    |              |        | token it carried as presented_token or |
+    |              |        | subagent_token, the upstream token of  |
+    |              |        | a chained request Section 10.1.1, or   |
+    |              |        | the agent token of the agent that      |
+    |              |        | started it; or the agent's binding to  |
+    |              |        | the person was revoked Section 13.14.  |
+    |              |        | detail SHOULD say which                |
+    +--------------+--------+----------------------------------------+
+    | invalid_code | 410    | Interaction code not recognized or     |
+    |              |        | already consumed                       |
+    +--------------+--------+----------------------------------------+
+    | slow_down    | 429    | Polling too frequently; increase       |
+    |              |        | interval by 5 seconds                  |
+    +--------------+--------+----------------------------------------+
+    | server_error | 500    | Internal error                         |
+    +--------------+--------+----------------------------------------+
 
-                                  Table 17
+                                 Table 18
 
    Example:
 
@@ -5003,7 +5310,7 @@ Initial request (with Prefer: wait=N)
     |          | it            |                                     |
     +----------+---------------+-------------------------------------+
 
-                                 Table 18
+                                 Table 19
 
 11.12.3.  Revocation Response
 
@@ -5100,7 +5407,7 @@ Initial request (with Prefer: wait=N)
     | server_error    | 500    | Internal error                      |
     +-----------------+--------+-------------------------------------+
 
-                                 Table 19
+                                 Table 20
 
    A request whose signature does not verify is answered with 401 and
    the Signature-Error header Section 11.9.
@@ -5146,10 +5453,15 @@ Initial request (with Prefer: wait=N)
       (iss, jti) whether or not it has seen the token, and MAY discard
       the entry once the current time is past the exp the revocation
       named plus clock skew.
-   *  *PS revokes a mission*: The PS marks the mission as revoked.  All
-      subsequent token requests referencing that mission's s256 are
-      denied.  The PS SHOULD revoke outstanding auth tokens issued under
-      the mission.
+   *  *PS terminates a mission*: The PS terminates the mission with a
+      termination reason Section 8.6, such as revoked or completed.  The
+      PS answers subsequent requests naming that mission's s256 per
+      Section 8.8.  For every reason, the PS SHOULD revoke the person
+      tokens and auth tokens it issued under the mission, and terminate
+      what it federated by the four-party path above.  Only tokens
+      carrying that mission's s256 are affected.  Tokens issued under a
+      mission that reached its expires_at have already expired
+      Section 8.2.
    *  *Agent provider revokes an agent token it issued*: The agent
       provider calls the PS's revocation endpoint.  The PS MUST deny
       subsequent requests presenting that agent token, and SHOULD revoke
@@ -5157,7 +5469,10 @@ Initial request (with Prefer: wait=N)
       terminate what it federated by the four-party path above.  The
       cascade is by agent identity: the PS revokes every person token
       and auth token it issued to that agent's sub, whichever agent
-      token the agent presented when it asked.  The revocation does not
+      token the agent presented when it asked.  For a parent agent, that
+      includes the tokens the PS issued in parent-mediated requests the
+      parent made Section 10.2.3, although they are bound to its sub-
+      agents' keys: the parent requested them.  The revocation does not
       alter the agent-person binding Section 13.14.  An agent token the
       same provider issues later is verified on its own terms.  The PS
       answers the agent provider with an empty 200 once its cascade is
@@ -5170,13 +5485,16 @@ Initial request (with Prefer: wait=N)
    the sub it carried, until the agent token's exp plus clock skew.  A
    PS records each person token it issues Section 7.1, and for each auth
    token it issued or federated against that person token, the jti, the
-   resource it was for, and the exp.  An AS records the same for each
-   auth token it issues, along with the presented_jti it was issued
-   against.  A person token issued with an upstream_token is recorded
-   with the upstream token's (iss, jti), so a revocation of the earlier
-   person token walks the chain from the PS's own records; an AS records
-   nothing of the chain.  An entry MAY be discarded once the current
-   time is past the token's exp plus clock skew.
+   resource it was for, and the exp.  For a token issued in a parent-
+   mediated request, the PS records the parent's sub as well as the sub-
+   agent's.  For a token issued under a mission, it records the
+   mission_s256.  An AS records the same for each auth token it issues,
+   along with the presented_jti it was issued against.  A person token
+   issued with an upstream_token is recorded with the upstream token's
+   (iss, jti), so a revocation of the earlier person token walks the
+   chain from the PS's own records; an AS records nothing of the chain.
+   An entry MAY be discarded once the current time is past the token's
+   exp plus clock skew.
 
 11.12.5.  Presenting a Revoked Token
 
@@ -5197,9 +5515,10 @@ Initial request (with Prefer: wait=N)
       so this is not a 401.  The recipient returns
       revoked_<parameter>_token in the response body Section 11.9.3.  A
       pending request already started against a withdrawn resource
-      token, or whose upstream token or agent's agent token is revoked
-      while it waits, terminates with revoked Section 11.9.4, with
-      detail saying which.
+      token, or whose presented_token, subagent_token, upstream token,
+      or agent's agent token is revoked while it waits, or whose agent's
+      binding to the person is revoked while it waits, terminates with
+      revoked Section 11.9.4, with detail saying which.
 
    Verifying a token does not ask the issuer about that token, so a
    resource learns of a revocation only when one reaches its revocation
@@ -5344,8 +5663,11 @@ Initial request (with Prefer: wait=N)
    2.  *Manage authorization*: Handle authorization with interaction,
        consent, or existing infrastructure — via 401 responses, an
        authorization endpoint, or both.  Return AAuth-Access headers
-       Section 6.3 for subsequent calls.  This is resource-managed
-       access (two-party).
+       Section 6.3 for subsequent calls.  Raised on the agent's own
+       calls, this is resource-managed access (two-party).  A request to
+       the authorization endpoint presents a person token Section 6.6,
+       so authorization there is resource-local authorization that
+       follows PS-issued identity.
    3.  *Accept identity claims from any PS*: Verify person tokens and
        issue resource tokens with aud = the iss of the person token
        verified.  The agent's PS returns an auth token asserting
@@ -5393,7 +5715,7 @@ Initial request (with Prefer: wait=N)
    |         |               |                  | access              |
    +---------+---------------+------------------+---------------------+
 
-                                 Table 20
+                                 Table 21
 
 13.  Security Considerations
 
@@ -5413,6 +5735,10 @@ Initial request (with Prefer: wait=N)
    *  Pending URLs are on the same origin as the server that issued them
       Section 11.8
    *  Servers MUST verify the agent's identity on every poll
+   *  A poll is signed under the same agent identity, and presents the
+      same type of credential, as the request that received the 202,
+      except where a flow names the credential its polls present, as
+      deferred delivery does with the auth token Section 6.5.1
    *  Once a terminal response is returned, the pending URL MUST return
       410 Gone, except where a flow requires a repeated presentation of
       the same token to be answered from a retained result — deferred
@@ -5513,15 +5839,15 @@ Initial request (with Prefer: wait=N)
    Because identity assertion does not require pre-registration, the
    resource follows the same protocol flow whether it is meeting the
    user for the first time or recognizing a returning one.  The auth
-   token's (iss, sub) pair is a stable identifier per user per PS — the
+   token's (ps, sub) pair is a stable identifier per user per PS — the
    resource looks up the tuple and creates a new user record on a miss,
    matches an existing one on a hit.  As in many OIDC deployments,
    registration and login are the same flow; the resource's own logic
    distinguishes the two outcomes.  In multi-tenant deployments the auth
-   token MAY also carry a tenant claim ([OpenID.Enterprise]); (iss,
-   tenant, sub) identifies a user within an organization, and (iss,
-   tenant) identifies the organization itself — useful for grouping
-   users from the same employer or account.
+   token MAY also carry a tenant claim ([OpenID.Enterprise]).  It is not
+   part of the person's identifier; (ps, tenant) identifies the
+   organization — useful for grouping users from the same employer or
+   account.
 
    The PS MUST protect its signing keys with appropriate rigor —
    compromise of a PS's signing key allows forgery of identity claims
@@ -5573,7 +5899,7 @@ Initial request (with Prefer: wait=N)
    organization's agents indistinguishable from many unrelated people.
 
    tenant is organizational context and MUST NOT be treated as part of
-   the person's identifier, which is (iss, sub) Section 14.1.
+   the person's identifier, which is (ps, sub) Section 14.1.
 
 13.11.  Person Token Is Not Authorization
 
@@ -5657,8 +5983,8 @@ Initial request (with Prefer: wait=N)
       person.
    *  *Consent integrity*: Consent granted by one person cannot be
       exercised by a different person through the same agent.
-   *  *Audit*: The PS can provide a complete record of an agent's
-      actions on behalf of its person.
+   *  *Audit*: The PS can provide a record of what reached it from an
+      agent acting for its person Section 8.3.
    *  *Revocation*: Revoking an agent's association with its person
       immediately prevents the agent from obtaining new auth tokens.
 
@@ -5742,12 +6068,12 @@ Initial request (with Prefer: wait=N)
    trust domains.  Each resource sees a different sub for the same user,
    preserving user privacy.
 
-   A sub MUST be unique within the issuer, so (iss, sub) identifies the
-   person unambiguously and tenant is never part of the identifier.  The
-   same value MUST be used in the person token Section 7.1.2, in the
-   resource token the resource derives from it, and in every auth token
-   issued for that resource, and MUST NOT vary with the agent or its
-   key.
+   A sub MUST be unique within the PS that minted it, so (ps, sub)
+   identifies the person unambiguously and tenant is never part of the
+   identifier.  The same value MUST be used in the person token
+   Section 7.1.2, in the resource token the resource derives from it,
+   and in every auth token issued for that resource, and MUST NOT vary
+   with the agent or its key.
 
    Directed identifiers limit correlation between resources.  They do
    not make a person's activity at one resource unlinkable across their
@@ -5850,7 +6176,7 @@ Initial request (with Prefer: wait=N)
        |                     |                   | Section 11.2.4 |
        +---------------------+-------------------+----------------+
 
-                                 Table 21
+                                 Table 22
 
 15.4.  Link Relation Type Registration
 
@@ -5868,7 +6194,9 @@ Initial request (with Prefer: wait=N)
 
 15.5.  Media Type Registrations
 
-   This specification registers the following media types:
+   This specification registers the following media types.  AAuth Events
+   ([I-D.hardt-aauth-events]) registers the application/aa-subscribe+jwt
+   and application/aa-event+jwt media types.
 
 15.5.1.  application/aa-agent+jwt
 
@@ -5929,39 +6257,7 @@ Initial request (with Prefer: wait=N)
    *  Applications that use this media type: AAuth resources and ASes
    *  Fragment identifier considerations: N/A
 
-15.6.  JWT Type Registrations
-
-   This specification registers the following JWT typ header parameter
-   values in the "JSON Web Token Types" sub-registry:
-
-            +=================+==============================+
-            | Type Value      | Reference                    |
-            +=================+==============================+
-            | aa-agent+jwt    | This document, Section 5.3   |
-            +-----------------+------------------------------+
-            | aa-person+jwt   | This document, Section 7.1.1 |
-            +-----------------+------------------------------+
-            | aa-auth+jwt     | This document, Section 9.4   |
-            +-----------------+------------------------------+
-            | aa-resource+jwt | This document, Section 6     |
-            +-----------------+------------------------------+
-
-                                 Table 22
-
-   The following JWT typ values are registered by AAuth Events
-   ([I-D.hardt-aauth-events]):
-
-              +==================+==========================+
-              | Type Value       | Reference                |
-              +==================+==========================+
-              | aa-subscribe+jwt | [I-D.hardt-aauth-events] |
-              +------------------+--------------------------+
-              | aa-event+jwt     | [I-D.hardt-aauth-events] |
-              +------------------+--------------------------+
-
-                                  Table 23
-
-15.7.  JWT Claims Registrations
+15.6.  JWT Claims Registrations
 
    This specification registers the following claims in the IANA "JSON
    Web Token Claims" registry established by [RFC7519]:
@@ -6012,13 +6308,13 @@ Initial request (with Prefer: wait=N)
     |               | token                  |            |           |
     +---------------+------------------------+------------+-----------+
 
-                                  Table 24
+                                  Table 23
 
-15.8.  AAuth Requirement Value Registry
+15.7.  AAuth Requirement Value Registry
 
    This specification establishes the AAuth Requirement Value Registry.
    The registry policy is Specification Required ([RFC8126],
-   Section 4.6).  See Section 15.12 for instructions to the designated
+   Section 4.6).  See Section 15.11 for instructions to the designated
    expert.
 
                      +===============+===============+
@@ -6039,13 +6335,13 @@ Initial request (with Prefer: wait=N)
                      | claims        | This document |
                      +---------------+---------------+
 
-                                  Table 25
+                                  Table 24
 
-15.9.  AAuth Capability Value Registry
+15.8.  AAuth Capability Value Registry
 
    This specification establishes the AAuth Capability Value Registry.
    The registry policy is Specification Required ([RFC8126],
-   Section 4.6).  See Section 15.12 for instructions to the designated
+   Section 4.6).  See Section 15.11 for instructions to the designated
    expert.
 
                      +===============+===============+
@@ -6058,14 +6354,14 @@ Initial request (with Prefer: wait=N)
                      | payment       | This document |
                      +---------------+---------------+
 
-                                  Table 26
+                                  Table 25
 
-15.10.  AAuth Platform Value Registry
+15.9.  AAuth Platform Value Registry
 
    This specification establishes the AAuth Platform Value Registry,
    used as values of the platform request parameter sent to the PS token
    endpoint Section 7.2.  The registry policy is Specification Required
-   ([RFC8126], Section 4.6).  See Section 15.12 for instructions to the
+   ([RFC8126], Section 4.6).  See Section 15.11 for instructions to the
    designated expert.
 
        +=============+================================+===========+
@@ -6089,14 +6385,14 @@ Initial request (with Prefer: wait=N)
        |             | controls                       |           |
        +-------------+--------------------------------+-----------+
 
-                                 Table 27
+                                 Table 26
 
-15.11.  AAuth Access Mode Value Registry
+15.10.  AAuth Access Mode Value Registry
 
    This specification establishes the AAuth Access Mode Value Registry,
    used as values of the access_mode field in resource metadata
    Section 11.2.4.  The registry policy is Specification Required
-   ([RFC8126], Section 4.6).  See Section 15.12 for instructions to the
+   ([RFC8126], Section 4.6).  See Section 15.11 for instructions to the
    designated expert.
 
     +===============+====================================+===========+
@@ -6115,9 +6411,9 @@ Initial request (with Prefer: wait=N)
     |               | from its PS using a resource token | document  |
     +---------------+------------------------------------+-----------+
 
-                                 Table 28
+                                 Table 27
 
-15.12.  Designated Expert Instructions
+15.11.  Designated Expert Instructions
 
    Registration requests for the AAuth Requirement Value, AAuth
    Capability Value, AAuth Platform Value, and AAuth Access Mode Value
@@ -6156,7 +6452,7 @@ Initial request (with Prefer: wait=N)
       understand the value can still fall back to the runtime AAuth-
       Requirement.
 
-15.13.  URI Scheme Registration
+15.12.  URI Scheme Registration
 
    This specification registers the aauth URI scheme in the "Uniform
    Resource Identifier (URI) Schemes" registry ([RFC7595]):
@@ -6179,40 +6475,133 @@ Initial request (with Prefer: wait=N)
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   protocol defined by this specification at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-   The following implementations are known:
-
-   *  *TypeScript* — github.com/aauth-dev/packages-js
-      (https://github.com/aauth-dev/packages-js).  Organization: Hellō.
-      Coverage: agent token issuance, HTTP Message Signatures, resource
-      token exchange, PS token endpoint.  Level of maturity:
-      exploratory.
-   *  *.NET* — github.com/aauth-dev/dotnet-samples (https://github.com/
-      aauth-dev/dotnet-samples) (NuGet: AAuth).  Contact: Dasith
-      Wijesiriwardena.  Coverage: SDK spanning the access modes, the
-      three-party challenge/exchange flow (autonomous and deferred
-      consent), signature verification middleware, resource and auth
-      token builders, and JWKS/metadata discovery, plus Blazor sample
-      apps.  Level of maturity: exploratory.
-   *  *Python* — github.com/christian-posta/aauth-full-demo
-      (https://github.com/christian-posta/aauth-full-demo).  Contact:
-      Christian Posta.  Coverage: agent-to-resource flows with Keycloak
-      as AS.  Level of maturity: exploratory.
-   *  *Java (Keycloak SPI)* — github.com/christian-posta/keycloak-aauth-
-      extension (https://github.com/christian-posta/keycloak-aauth-
-      extension).  Contact: Christian Posta.  Coverage: AAuth access
-      server extension for Keycloak 26.2.5.  Level of maturity:
-      exploratory.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 17.  Document History
 
    _Note: This section is to be removed before publishing as an RFC._
+
+   *  draft-hardt-oauth-aauth-protocol-12
+
+      -  The person is identified by (ps, sub) in every token, and a
+         resource MUST NOT key on (iss, sub) for an AS-issued token.
+         tenant is not part of the identifier.  Issues #210, #215.
+      -  The AS verifies agent_token and subagent_token; added
+         invalid_agent_token and expired_agent_token.  The PS verifies
+         subagent_token without step 1 of Agent Token Verification.
+         Issue #199.
+      -  Parent-mediated authorization: the auth token's cnf.jwk is
+         compared with the subagent_token's, and the sub-agent verifies
+         aud and cnf.  A person token or auth token expires no later
+         than the earliest agent token the request carried.  Issues
+         #225, #228.
+      -  Added Related Specifications.  The R3, Events, and Budgets
+         references point at the datatracker.  Issues #201, #203.
+      -  Metadata Documents: a reader MUST ignore members it does not
+         recognize, and a deployment MAY bind metadata and JWKS to an
+         OpenID Federation Trust Chain.  Every _endpoint member MUST use
+         https with no query or fragment.  Issues #202, #211, #290.
+      -  A request with a body to a resource's authorization endpoint
+         MUST cover content-digest and content-type.  Body components
+         named in additional_signature_components apply only to requests
+         that carry a body.  Issues #230, #232.
+      -  A server uses the jwks_uri scheme for the requests this
+         document defines; a companion specification MAY define the
+         scheme for its own.  Issue #217.
+      -  revoked_jwt applies to a revoked JWT that has also expired.
+         The polling revoked code covers presented_token,
+         subagent_token, and the agent-person binding.  Issues #274,
+         #279.
+      -  A poll presents the same agent identity and credential type as
+         the request that received the 202. updated_request is a POST
+         exception.  Issues #239, #273.
+      -  Interaction: the decision is recorded at the server hosting the
+         interaction URL; the host accepts only a callback on the
+         requesting agent's origin or on that of a PS that relayed the
+         interaction; the PS does not redirect the person to a loopback,
+         private, or link-local host; in four-party access the PS
+         resolves a resource's interaction before federating.  Issues
+         #227, #272, #276, #277.
+      -  Missions: an accepted update returns its persisted bytes as
+         update; approved_at does not make s256 unique; the PS or the
+         person decides; the mission log is the PS's record of what
+         reached it.  Issues #49, #237, #242, #278.
+      -  An agent identifier is stable across rotation of the request-
+         signing key.  In AAuth Bootstrap, replacing the durable key
+         makes a new agent.  Issue #252.
+      -  The agent presents an auth token where the resource authorizes
+         on it, and an agent token where an endpoint requires one.
+         Issue #218.
+      -  The authorization endpoint's scope is REQUIRED unless a
+         companion specification replaces it.  Issue #213.
+      -  requirement=auth-token is 401 or 202 in Requirement Values and
+         Resource Metadata.  Issues #209, #240.
+      -  Removed JWT Type Registrations.  Issue #214.
+      -  The introduction, the agent provider rationale, and the
+         resource adoption path agree with the normative text.  Issues
+         #208, #212, #241.
+      -  denied (403) is a token endpoint and mission endpoint error for
+         an immediate refusal on policy, including a token request
+         signed by a sub-agent, and the PS relays an AS's denied.  At a
+         mission's URL, denied leaves the mission active.  The deferred
+         response state machine has a 403 branch for the initial
+         request.  Issues #229, #235, #236.
+      -  A 202 without Location is not a pending response: it is the
+         response to the request, such as a held invocation's result,
+         and ends polling.  Issue #231.
+      -  Revocation Cascade: revoking a parent agent's agent token
+         revokes the person tokens and auth tokens the PS issued in the
+         parent's parent-mediated requests, although they are bound to
+         sub-agent keys.  Issue #233.
+      -  A sub-agent's key MUST differ from its parent's: the agent
+         provider does not issue a sub-agent token with the parent's
+         key, and the PS rejects with invalid_subagent_token a
+         subagent_token whose cnf.jwk is the signing key.  Issue #234.
+      -  Revocation Cascade: for every mission termination reason, not
+         only revoked, the PS SHOULD revoke the person tokens and auth
+         tokens it issued under the mission and terminate what it
+         federated. revoked is a reason, not a state.  Issue #238.
+      -  A request whose target has a query MUST cover @query.  Added
+         the OPTIONAL nonce signature parameter.  The replay cache key
+         adds nonce and @query.  Issue #222.
+      -  requirement=agent-token takes an OPTIONAL agent-claims
+         parameter naming claims the agent token must carry.  Issue
+         #145.
+      -  Mission nondisclosure applies at every PS endpoint that accepts
+         a mission: the PS checks ownership before checking that the
+         mission is active, so an agent that does not own the mission
+         receives mission_not_found, never mission_terminated.
+         mission_not_found and mission_terminated are token endpoint
+         errors.  Call chaining is exempt from the ownership check.
+         Issue #226.
+      -  Revocation Cascade and Mission Management point to Mission
+         Status Errors for a request naming a terminated mission, rather
+         than naming mission_terminated.  Interaction Endpoint Errors
+         lists mission_not_found and mission_terminated.  Issue #226.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
+      -  Error Response Format: detail is a Markdown string, sanitized
+         before rendering.
+      -  Verification (Server): a request's Signature-Key carries
+         exactly one member, and the server verifies the signature that
+         member's label names.  A Signature-Key with more than one
+         member is invalid_signature.  Other signatures, such as a
+         proxy's, are not AAuth signatures.  Issue #275.
+      -  Terminology: an agent acts on behalf of a person, is identified
+         by its agent identifier, and signs with the key its agent token
+         binds to it.  A resource that sees only the agent token does
+         not learn the person.  Issue #303.
+      -  A PS gives every mission it approves, and every accepted update
+         to a mission, a unique s256, using a later approved_at or
+         acceptance time where the bytes would otherwise repeat.
+         Replaces the MAY added for #242.  Issue #305.
+      -  An agent identifier, the agent token's sub, is stable across
+         issuance of fresh agent tokens as well as rotation of the
+         request-signing key.  Issue #308.
 
    *  draft-hardt-oauth-aauth-protocol-11
 
@@ -6530,13 +6919,24 @@ Initial request (with Prefer: wait=N)
               <https://datatracker.ietf.org/doc/draft-hardt-aauth-
               bootstrap>.
 
+   [I-D.hardt-aauth-budgets]
+              Hardt, D., "AAuth Budgets", 2026,
+              <https://datatracker.ietf.org/doc/draft-hardt-aauth-
+              budgets>.
+
    [I-D.hardt-aauth-events]
               Hardt, D., "AAuth Events", 2026,
-              <https://github.com/dickhardt/AAuth>.
+              <https://datatracker.ietf.org/doc/draft-hardt-aauth-
+              events>.
 
    [I-D.hardt-aauth-r3]
               Hardt, D., "AAuth Rich Resource Requests (R3)", 2026,
-              <https://github.com/dickhardt/AAuth>.
+              <https://datatracker.ietf.org/doc/draft-hardt-aauth-r3>.
+
+   [I-D.hardt-aauth-supervision]
+              Hardt, D., "AAuth Supervision", 2026,
+              <https://dickhardt.github.io/AAuth/draft-hardt-aauth-
+              supervision.html>.
 
    [I-D.ryan-httpauth-payment]
               Ryan, B., Moxey, J., Meagher, T., Weinstein, J., and S.
@@ -6549,6 +6949,11 @@ Initial request (with Prefer: wait=N)
               Hardt, D. and K. McGuinness, "OpenID Connect Enterprise
               Extensions 1.0", 2025, <https://openid.net/specs/openid-
               connect-enterprise-extensions-1_0.html>.
+
+   [OpenID.Federation.WellKnownBinding]
+              Hardt, D., "OpenID Federation Well-Known Binding 1.0",
+              2026, <https://dickhardt.github.io/well-known-binding/
+              main.html>.
 
    [RFC3161]  Adams, C., Cain, P., Pinkas, D., and R. Zuccherato,
               "Internet X.509 Public Key Infrastructure Time-Stamp
@@ -6578,11 +6983,6 @@ Initial request (with Prefer: wait=N)
               Mortimore, "System for Cross-domain Identity Management:
               Core Schema", RFC 7643, DOI 10.17487/RFC7643, September
               2015, <https://www.rfc-editor.org/info/rfc7643>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC8628]  Denniss, W., Bradley, J., Jones, M., and H. Tschofenig,
               "OAuth 2.0 Device Authorization Grant", RFC 8628,
@@ -6794,9 +7194,9 @@ Appendix B.  A Minimal Person Server
    them, which is the right default for one person and a handful of
    agents.  A PS that wants to answer routine requests without waking
    the person applies a standing policy on their behalf; how it consults
-   a supervision server for that is left to a companion specification
-   Section 4.3, and is the one thing a minimal PS grows into rather than
-   starts with.
+   a supervision server for that is defined in AAuth Supervision
+   ([I-D.hardt-aauth-supervision]), and is the one thing a minimal PS
+   grows into rather than starts with.
 
 Appendix C.  Design Rationale
 
@@ -6817,8 +7217,7 @@ C.1.1.  Why Per-Instance Agent Identity
 
 C.1.2.  Why Agents Are Under an Agent Provider
 
-   Placing agents under an agent provider rather than allowing each
-   agent to self-certify its own identity serves two purposes.  First,
+   Placing agents under an agent provider serves two purposes.  First,
    *scale*: a single agent provider can issue, rotate, and revoke agent
    tokens across a fleet of thousands of instances.  Resources and PSes
    verify agent tokens by fetching the AP's JWKS — one trust anchor for
@@ -6826,19 +7225,21 @@ C.1.2.  Why Agents Are Under an Agent Provider
    management with each instance.  Second, *policy enforcement*: the AP
    is a natural PEP for agents.  It controls which agent instances
    receive tokens, what identity claims they carry, and when tokens are
-   denied or revoked.  An agent that is also its own AP would bypass
-   this layer entirely, eliminating the enforcement point without
-   gaining anything: the protocol complexity increases while the
-   security properties weaken.  AAuth therefore requires every agent to
-   hold a token issued by a distinct AP, not self-signed.
+   denied or revoked.  An agent can be its own AP, as a self-hosted
+   agent is Section 4.3 and an intermediary must be Section 10.1.1.1.
+   Its operator is then the enforcement point: the operator decides
+   which keys receive agent tokens, and publishes the JWKS they are
+   verified against.
 
 C.1.3.  Why Every Agent Has a Person
 
    Every agent acts on behalf of a person — the entity accountable for
-   the agent's actions.  AAuth enables a person server to maintain this
-   link, making it visible and enforceable across the protocol.  When
-   present, the PS ensures there is always an accountable party for
-   authorization decisions, audit, and liability.
+   the agent's actions.  Where the agent presents only its agent token,
+   the person is still there; the resource does not learn who they are.
+   AAuth enables a person server to maintain this link, making it
+   visible and enforceable across the protocol.  When present, the PS
+   ensures there is always an accountable party for authorization
+   decisions, audit, and liability.
 
 C.1.4.  Why Person Tokens
 
@@ -6847,7 +7248,7 @@ C.1.4.  Why Person Tokens
    someone new, losing whatever state the resource held for them.  The
    person is the party the resource has a relationship with — the
    account, the history, and any standing limits are theirs — and keying
-   on (iss, sub) makes that relationship survive the change.  It also
+   on (ps, sub) makes that relationship survive the change.  It also
    keeps agent providers from becoming gatekeepers: a resource that
    never learns which agent product is calling cannot condition access
    on it.
@@ -7034,7 +7435,12 @@ C.2.4.  Why These Covered Components
    every platform, including browsers. @method prevents a captured
    signature from being replayed with a different method; @authority
    prevents cross-host replay; @path binds it to the endpoint;
-   signature-key prevents key substitution.
+   signature-key prevents key substitution.  Every signature covers
+   signature-key, so only the original signer can populate it, which is
+   why an AAuth request carries one Signature-Key member Section 11.3.4.
+   @path excludes the query, so @query is mandated when there is one: it
+   binds the query, and it keeps requests that differ only in their
+   query apart in the replay cache Section 11.3.4.2.
 
    content-digest and content-type are mandated at PS and AS endpoints
    because their request bodies carry members that decide what is
@@ -7043,9 +7449,11 @@ C.2.4.  Why These Covered Components
    shape, so a digest costs the sender nothing.  Resources serve
    arbitrary APIs, including bodyless requests and streamed uploads, so
    they declare what they need through additional_signature_components
-   instead.  A resource's revocation endpoint is the exception because
-   it is defined by this document, not by the resource's API, and its
-   body selects a token and adds to retained state.
+   instead.  A resource's authorization endpoint and revocation endpoint
+   are the exceptions because this document defines them, not the
+   resource's API: the authorization endpoint's body carries scope and
+   account, which decide what is authorized, and the revocation
+   endpoint's body selects a token and adds to retained state.
 
 C.2.5.  Why 401 for Every Signature Failure
 
