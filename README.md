@@ -1,47 +1,40 @@
 # AAuth
 
-> **AAuth has been adopted as a working group at the OpenID Foundation.** Specification work will migrate there. Join the [OpenID Foundation AAuth mailing list](https://lists.openid.net/mailman/listinfo/openid-specs-aauth).
+> **AAuth is now developed by the [OpenID Foundation AAuth Working Group](https://github.com/openid/aauth).** Each specification has its own repository there, with its own issues and editor's copy. Join the [OpenID Foundation AAuth mailing list](https://lists.openid.net/mailman/listinfo/openid-specs-aauth).
 
 AAuth gives every agent its own cryptographic identity and signs every request it makes, so no credential is a bearer token and nothing needs pre-registration. A person server represents the person the agent acts for, and access servers apply resource policy across trust domains. Each party adopts independently.
 
 ## Specifications
 
-| Draft | Scope | Editor's copy |
-|---|---|---|
-| [AAuth Protocol](https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol/) | Agent, person, resource, and auth tokens; five access modes; missions; PS–AS federation | [html](https://dickhardt.github.io/AAuth/draft-hardt-oauth-aauth-protocol.html) |
-| [HTTP Signature Keys](https://datatracker.ietf.org/doc/draft-hardt-httpbis-signature-key/) | The `Signature-Key` header and key discovery that AAuth signs with | [html](https://dickhardt.github.io/signature-key/draft-hardt-httpbis-signature-key.html) |
-| [AAuth Bootstrap](https://datatracker.ietf.org/doc/draft-hardt-aauth-bootstrap/) | Informational: how an agent provider enrolls agents and issues agent tokens | [html](https://dickhardt.github.io/AAuth/draft-hardt-aauth-bootstrap.html) |
-| [AAuth R3](https://datatracker.ietf.org/doc/draft-hardt-aauth-r3/) | Authorization in the vocabularies agents already use: MCP, OpenAPI, gRPC, GraphQL | [html](https://dickhardt.github.io/AAuth/draft-hardt-aauth-r3.html) |
-| [AAuth Budgets](https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets/) | Spending ceilings for metered resources | [html](https://dickhardt.github.io/AAuth/draft-hardt-aauth-budgets.html) |
-| [AAuth Events](https://datatracker.ietf.org/doc/draft-hardt-aauth-events/) | Event delivery to agents through their agent provider | [html](https://dickhardt.github.io/AAuth/draft-hardt-aauth-events.html) |
+| Specification | Scope | Repository | Editor's copy |
+|---|---|---|---|
+| AAuth Protocol 1.0 | Agent, person, resource, and auth tokens; five access modes; missions; PS–AS federation | [openid/aauth-protocol](https://github.com/openid/aauth-protocol) | [html](https://openid.github.io/aauth-protocol/main.html) |
+| OpenID Signature Keys 1.0 | The `Signature-Key` header and key discovery that AAuth signs with | [openid/signature-keys](https://github.com/openid/signature-keys) | [html](https://openid.github.io/signature-keys/main.html) |
+| AAuth Rich Resource Requests (R3) 1.0 | Authorization in the vocabularies agents already use | [openid/aauth-r3](https://github.com/openid/aauth-r3) | [html](https://openid.github.io/aauth-r3/main.html) |
+| AAuth Budgets 1.0 | Spending ceilings for metered resources | [openid/aauth-budgets](https://github.com/openid/aauth-budgets) | [html](https://openid.github.io/aauth-budgets/main.html) |
+| AAuth Events 1.0 | Event delivery to agents through their agent provider | [openid/aauth-events](https://github.com/openid/aauth-events) | [html](https://openid.github.io/aauth-events/main.html) |
+| AAuth Supervision 1.0 | The PS–SS interface where a supervision server decides on the person's behalf | [openid/aauth-supervision](https://github.com/openid/aauth-supervision) | [html](https://openid.github.io/aauth-supervision/main.html) |
 
-Exploration, not yet submitted: [AAuth Supervision](https://dickhardt.github.io/AAuth/draft-hardt-aauth-supervision.html), the PS–SS interface where a supervision server decides on the person's behalf.
+The Internet-Drafts these were contributed from now point to those repositories on the datatracker.
 
-Implementing against an earlier revision? See [Updating from -10 to -11](upgrade-10-to-11/). For the minimum live pieces needed to show interoperability, see the [Interoperability Demo Profile](interop-demo-profile.md).
+### Stays here
+
+[AAuth Bootstrap](https://datatracker.ietf.org/doc/draft-hardt-aauth-bootstrap/) ([editor's copy](https://dickhardt.github.io/AAuth/draft-hardt-aauth-bootstrap.html)) is informational: how an agent provider enrolls agents and issues agent tokens. The working group has not adopted it, so it is maintained in this repository.
+
+Also here:
+
+- [Updating from -10 to -11](upgrade-10-to-11/) and [Updating from -11 to -12](upgrade-11-to-12/), per-role checklists for implementations of the contributed drafts.
+- The [Interoperability Demo Profile](interop-demo-profile.md): the minimum live pieces needed to show interoperability.
 
 ## Get Involved
 
+- Issues: in the repository for each specification above. Working group matters: [openid/aauth](https://github.com/openid/aauth).
 - [aauth.dev](https://www.aauth.dev): explainers, diagrams, and the AAuth Explorer
 - Slack: [AAuth community](https://www.aauth.dev/slack) for implementations
-- [Issues](https://github.com/dickhardt/AAuth/issues) and [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Implementations
 
-| Project | Kind |
-|---|---|
-| [packages-js](https://github.com/aauth-dev/packages-js) | TypeScript SDK for agents and MCP servers |
-| [dotnet-samples](https://github.com/aauth-dev/dotnet-samples) | .NET SDK and samples |
-| [aauth-python-library](https://github.com/christian-posta/aauth-python-library) | Python request signing and verification |
-| [aauth-go-library](https://github.com/christian-posta/aauth-go-library) | Go request signing and verification |
-| [regent-httpsig](https://github.com/regent-protocol/regent-httpsig) | Python resource-side verification and budgets metering |
-| [keycloak-aauth-extension](https://github.com/christian-posta/keycloak-aauth-extension) | Keycloak SPI (26.2.5) |
-| [aauth-person-server](https://github.com/christian-posta/aauth-person-server) | Person server with missions |
-| [extauth-aauth-resource](https://github.com/christian-posta/extauth-aauth-resource) | Envoy / agentgateway ext-authz that makes an HTTP, MCP, or A2A service an AAuth resource |
-| [whoami](https://github.com/aauth-dev/whoami) | Identity claims resource |
-| [proxy](https://github.com/aauth-dev/proxy) | The user's AAuth agent as an MCP server |
-| [AAuth Web Agent](https://web-agent.aauth.dev) | Protocol playground |
-| [AAuth Explorer](https://explorer.aauth.dev) | Walkthrough of the protocol flows |
-| [aauth-full-demo](https://github.com/christian-posta/aauth-full-demo) | A2A multi-agent flow with Keycloak and user consent |
+The list of implementations is at [openid/aauth resources.md](https://github.com/openid/aauth/blob/main/resources.md#implementations). To add one, open a pull request against that file.
 
 ## Building
 
