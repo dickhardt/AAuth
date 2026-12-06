@@ -257,7 +257,7 @@ Protocol concepts:
 - **Mission Log**: The ordered record of all agent↔PS interactions within a mission — token requests, permission requests, audit records, interaction requests, and clarification chats. The PS maintains the log and uses it to evaluate whether each new request is consistent with the mission's intent (#mission-log).
 - **Supervision**: The evaluation of one act — a token request, a permission request, a mission update — against the mission's intent, the prior log entries, and the person's policy (#policy-evaluation-points). Governance names the layer: missions plus permission, audit, and interaction relay. Supervision names the decision made within it, and the Supervisor makes it.
 - **HTTP Sig**: An HTTP Message Signature ([@!RFC9421]) created per the AAuth HTTP Message Signatures profile defined in this specification (#http-message-signatures-profile), using a key conveyed via the `Signature-Key` header ([@!I-D.hardt-httpbis-signature-key]).
-- **Markdown**: AAuth uses Markdown ([@CommonMark]) as the human-readable content format for mission descriptions, justifications, clarifications, and scope descriptions. Implementations MUST sanitize Markdown before rendering to users. **Editor's note:** recommended section structures for the Markdown-valued parameters of this document (mission descriptions, updates, and completion summaries; justifications; clarifications and clarification responses; permission, audit, and interaction descriptions) are to be defined together in a later revision, so that they are consistent across parameters.
+- **Markdown**: AAuth uses Markdown ([@CommonMark]) as the human-readable content format for mission descriptions, justifications, clarifications, scope descriptions, and the `detail` member of error responses (#error-response-format). Implementations MUST sanitize Markdown before rendering to users. **Editor's note:** recommended section structures for the Markdown-valued parameters of this document (mission descriptions, updates, and completion summaries; justifications; clarifications and clarification responses; permission, audit, and interaction descriptions) are to be defined together in a later revision, so that they are consistent across parameters.
 - **Interaction**: User authentication, consent, or other action at an interaction endpoint (#user-interaction). Triggered when a server returns `202 Accepted` with `requirement=interaction`.
 - **Justification**: A Markdown string provided by the agent declaring why access is needed, presented to the user by the PS during consent (#ps-token-endpoint).
 - **Clarification**: A Markdown string containing a question posed to the agent by the user during consent via the PS (#clarification-chat). The agent may respond with an explanation or an updated request.
@@ -2673,7 +2673,7 @@ A `401` response from any AAuth endpoint uses the `Signature-Error` header as de
 Error response bodies use the HTTP problem details format ([@!RFC9457]) with `Content-Type: application/problem+json`. The body is a JSON object with the following members:
 
 - `error` (REQUIRED): String. A single error code, as defined by the endpoint returning the error. This is an RFC 9457 extension member; receivers MUST determine how to proceed from this member.
-- `detail` (OPTIONAL): String. A human-readable explanation specific to this occurrence of the error.
+- `detail` (OPTIONAL): A Markdown string ([@CommonMark]). A human-readable explanation specific to this occurrence of the error. A receiver MUST sanitize it before rendering.
 
 Other RFC 9457 members (`type`, `title`, `status`, `instance`) MAY be present with their RFC 9457 semantics. AAuth does not define problem type URIs; receivers MUST NOT rely on `type` to identify AAuth errors.
 
@@ -3309,6 +3309,7 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - `requirement=agent-token` takes an OPTIONAL `agent-claims` parameter naming claims the agent token must carry. Issue #145.
   - Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives `mission_not_found`, never `mission_terminated`. `mission_not_found` and `mission_terminated` are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.
   - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
+  - Error Response Format: `detail` is a Markdown string, sanitized before rendering.
   - Verification (Server): a request's `Signature-Key` carries exactly one member, and the server verifies the signature that member's label names. A `Signature-Key` with more than one member is `invalid_signature`. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.
 
 - draft-hardt-oauth-aauth-protocol-11

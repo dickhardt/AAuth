@@ -44,3 +44,4 @@ Each item is a checklist entry. It has an ID (for example `PS-3`), states what t
 - **`denied` at once.** The PS, the AS, and the mission endpoint answer `403` `denied` for an immediate refusal on policy, and the PS for a request signed by a sub-agent. At a mission's URL it leaves the mission active.
 - **Mission nondisclosure everywhere.** Every PS endpoint that accepts a mission checks ownership first, and answers a non-owner `404` `mission_not_found`, never `mission_terminated`. Call chaining is exempt.
 - **One `Signature-Key` member.** A request's `Signature-Key` carries exactly one member, and the server verifies the signature that member's label names. More than one member is `invalid_signature`. Other signatures, such as a proxy's, are not AAuth signatures.
+- **`detail` is Markdown.** An error response's `detail` is a Markdown string, sanitized before rendering.

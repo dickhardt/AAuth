@@ -72,6 +72,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - At a mission's URL, `denied` for an update or a completion leaves the mission active. Keep working on the mission. Only `mission_terminated` tells you to stop.
   - A sub-agent that calls the PS itself gets `denied`. Its parent makes the request (Parent-Mediated Authorization).
 - [ ] **AG-14 Handle `mission_not_found` at every PS endpoint.** The person token, auth token, interaction, permission, and audit endpoints answer `404` `mission_not_found` when the mission is unknown or not yours, before any `mission_terminated`. -11 defined it at the mission endpoint only. Stop using that `mission_s256`. (Mission Status Errors, Deferred Response State Machine)
+- [ ] **AG-16 Sanitize `detail` as Markdown.** An error response's `detail` is a Markdown string ([CommonMark](https://spec.commonmark.org/0.31.2/)). -11 defined it as a plain string. Sanitize it before you render it. It may carry text from a party other than the server that answered, such as a supervisor's `reason` that a PS passes on. (Error Response Format, Terminology)
 
 ## Agent provider
 
