@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Informational                           4 December 2026
-Expires: 7 June 2027
+Intended status: Informational                           6 December 2026
+Expires: 9 June 2027
 
 
                         AAuth Bootstrap Guidance
@@ -45,7 +45,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 9 June 2027.
 
 Copyright Notice
 
@@ -471,8 +471,9 @@ Table of Contents
 
    The agent token's sub is an aauth:local@domain identifier.  The
    domain part is the AP.  The local part identifies the agent install
-   at the AP — it must be stable for the lifetime of the install so PSes
-   and other parties can recognize a returning agent.
+   at the AP.  The agent identifier, the whole aauth:local@domain value,
+   must be stable for the lifetime of the install so PSes and other
+   parties can recognize a returning agent.
 
    APs are free to choose any opaque scheme for the local part: a random
    string assigned at enrollment, a deterministic derivation from the
@@ -968,6 +969,9 @@ Table of Contents
          AAuth Protocol -12.  Issue #234.
       -  Implementation Status points to the list of known
          implementations in the OpenID AAuth repository.  Issue #265.
+      -  Agent Identifier Strategies: the whole agent identifier, not
+         only its local part, is stable for the lifetime of the install.
+         Issue #308.
 
    *  draft-hardt-aauth-bootstrap-02
 
