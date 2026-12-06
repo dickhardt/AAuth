@@ -234,7 +234,7 @@ In HTTP examples throughout this document, line breaks and indentation are added
 Parties:
 
 - **Person**: A user or organization — the legal person — on whose behalf an agent acts and who is accountable for the agent's actions.
-- **Agent**: An HTTP client ([@!RFC9110], Section 3.5) acting on behalf of a person. Identified by an agent identifier URI using the `aauth` scheme, of the form `aauth:local@domain` (#agent-identifiers). An agent MAY have a person server, declared via the `ps` claim in the agent token.
+- **Agent**: An HTTP client ([@!RFC9110], Section 3.5) identified by an agent identifier (#agent-identifiers) and signing with the key its agent token binds to that identifier. An agent MAY act on behalf of a person. It MAY have a person server, declared via the `ps` claim in the agent token.
 - **Agent Provider (AP)**: A server that manages agent identity and issues agent tokens to agents. Trusted by the person to issue agent tokens only to authorized agents.
 - **Resource**: A server that requires authentication and/or authorization to protect access to its APIs and data. A resource MAY enforce access policy itself or delegate policy evaluation to an access server.
 - **Person Server (PS)**: A server that represents the person to the rest of the protocol. The person chooses their PS; it is not imposed by any other party. The PS manages missions, handles consent, asserts user identity, and brokers authorization on behalf of agents.
@@ -3314,6 +3314,7 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
   - Error Response Format: `detail` is a Markdown string, sanitized before rendering.
   - Verification (Server): a request's `Signature-Key` carries exactly one member, and the server verifies the signature that member's label names. A `Signature-Key` with more than one member is `invalid_signature`. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.
+  - Terminology: an agent is identified by its agent identifier and signs with the key its agent token binds to it. An agent MAY act on behalf of a person. Issue #303.
 
 - draft-hardt-oauth-aauth-protocol-11
   - Restructured for readability: sections follow the order an implementer meets them, each normative statement is made once, and rationale moved from Protocol Primitives to the Design Rationale appendix. Agent Identity is now Agents, with an Agent Provider subsection; Person Token moved under the Person Token Endpoint.
@@ -3561,9 +3562,9 @@ OAuth's `client_id` identifies an application — every instance of the same app
 
 Placing agents under an agent provider serves two purposes. First, **scale**: a single agent provider can issue, rotate, and revoke agent tokens across a fleet of thousands of instances. Resources and PSes verify agent tokens by fetching the AP's JWKS — one trust anchor for all agents from that provider — rather than performing individual key management with each instance. Second, **policy enforcement**: the AP is a natural PEP for agents. It controls which agent instances receive tokens, what identity claims they carry, and when tokens are denied or revoked. An agent can be its own AP, as a self-hosted agent is (#roles) and an intermediary must be (#intermediary-agent-identity). Its operator is then the enforcement point: the operator decides which keys receive agent tokens, and publishes the JWKS they are verified against.
 
-### Why Every Agent Has a Person
+### Why an Agent Has a Person
 
-Every agent acts on behalf of a person — the entity accountable for the agent's actions. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.
+The person an agent acts on behalf of is the entity accountable for the agent's actions. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.
 
 ### Why Person Tokens
 
