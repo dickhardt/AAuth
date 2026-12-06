@@ -1753,10 +1753,10 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <p id="section-9-3">A decision is a <code>200 OK</code> whose body is a JSON object with a <code>decision</code> member of:<a href="#section-9-3" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-9-4.1">
-          <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, a <code>budget</code> no larger than the resource offered <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
+          <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.2">
-          <code>deny</code>: The PS refuses the act. Except at the permission endpoint, it answers the agent <code>403</code> with <code>denied</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a <code>reason</code>, a Markdown string. The PS passes it to the agent unchanged as the <code>detail</code> of the <code>denied</code> error body, which is also Markdown (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Error Response Format), or as the <code>reason</code> of a <code>permission: denied</code> response <a href="#ss-permission" class="auto internal xref">Section 11.3</a>. For an auth token the decision MAY also carry a <code>suggested_budget</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
+          <code>deny</code>: The PS refuses the act. Except at the permission endpoint, it answers the agent <code>403</code> with <code>denied</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a <code>reason</code>, a Markdown string. The PS passes it to the agent unchanged as the <code>detail</code> of the <code>denied</code> error body, which is also Markdown (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Error Response Format), or as the <code>reason</code> of a <code>permission: denied</code> response <a href="#ss-permission" class="auto internal xref">Section 11.3</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.3">
           <code>ask</code>: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a <code>summary</code>, a Markdown string the PS presents alongside the request; MAY carry a <code>recommendation</code> of <code>allow</code> or <code>deny</code>; for a mission proposal MAY carry a <code>proposed</code> refinement the PS presents for the person to confirm or edit <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>; and MAY carry <code>apply_options</code>, the reaches the SS offers the person for their answer <a href="#apply" class="auto internal xref">Section 12.2</a>. The PS reports what the person decided in a <code>decision.resolved</code> event <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>.<a href="#section-9-4.3" class="pilcrow">¶</a>
@@ -2131,9 +2131,8 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <code>justification</code> (OPTIONAL): The agent's justification, as it sent it.<a href="#section-11.2-2.4" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, <code>budget</code>, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed <code>scope</code>, <code>budget</code>, or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code> and puts the act to the person.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
-<p id="section-11.2-4">The <code>budget</code> member is a budget object (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, The Budget Object), and MAY be present only when the resource token carries <code>budget</code>. Its <code>unit</code> and <code>decimals</code> MUST equal those of the resource token's <code>budget</code>, and its <code>amount</code> MUST NOT exceed the resource token's. The PS applies it as it applies a narrowed <code>scope</code>: it issues the auth token with that <code>budget</code>, or in four-party access sends it as the <code>budget</code> parameter of the PS-to-AS token request (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, PS-to-AS Token Request Extensions). An <code>allow</code> without <code>budget</code> grants the resource token's <code>budget</code> unchanged, as an <code>allow</code> without <code>scope</code> grants the scope requested.<a href="#section-11.2-4" class="pilcrow">¶</a></p>
-<p id="section-11.2-5">On <code>deny</code>, the PS answers the agent's auth token request with <code>denied</code>. A <code>deny</code> MAY carry <code>suggested_budget</code> (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>, Declining with Guidance): a budget object with the <code>unit</code> and <code>decimals</code> of the resource token's <code>budget</code> and the <code>amount</code> the SS would currently accept. The PS includes it in the <code>denied</code> error response.<a href="#section-11.2-5" class="pilcrow">¶</a></p>
+<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed <code>scope</code> or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code> and puts the act to the person.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-4">On <code>deny</code>, the PS answers the agent's auth token request with <code>denied</code>.<a href="#section-11.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="ss-permission">
@@ -2202,7 +2201,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
               <code>auth_token.issued</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>sdi</code>, <code>jti</code>, <code>aud</code>, <code>scope</code>, <code>budget</code>, <code>exp</code>, <code>issuer</code>
+              <code>sdi</code>, <code>jti</code>, <code>aud</code>, <code>scope</code>, <code>exp</code>, <code>issuer</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">The PS issued an auth token, or an AS did on the PS's federation, under <code>sdi</code>; <code>issuer</code> is the PS or the AS</td>
           </tr>
@@ -2254,7 +2253,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. <code>interaction.requested</code> is sent for every interaction request the PS carried to the person, of any <code>type</code>; <code>url</code> is present for <code>interaction</code> and <code>payment</code>. The <code>code</code> of a relayed interaction is not forwarded. <code>token_type</code> is <code>agent_token</code> for a revocation from an agent provider and <code>resource_token</code> for a revocation from a resource. The <code>budget</code> of <code>auth_token.issued</code> is the <code>budget</code> claim of the auth token issued, and is absent when the token carries none.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. <code>interaction.requested</code> is sent for every interaction request the PS carried to the person, of any <code>type</code>; <code>url</code> is present for <code>interaction</code> and <code>payment</code>. The <code>code</code> of a relayed interaction is not forwarded. <code>token_type</code> is <code>agent_token</code> for a revocation from an agent provider and <code>resource_token</code> for a revocation from a resource.<a href="#section-12-3" class="pilcrow">¶</a></p>
 <div id="event-decision-resolved">
 <section id="section-12.1">
         <h3 id="name-decision-resolved">
@@ -2598,17 +2597,15 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <li class="compact" id="section-20-2.1.2.7">
               <code>interaction.requested</code> is sent for an interaction request of any <code>type</code>. Issue #285.<a href="#section-20-2.1.2.7" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.8">An <code>auth_token</code> <code>allow</code> MAY carry <code>budget</code>, a budget object no larger than the resource token's, which the PS applies to the auth token as it applies a narrowed <code>scope</code>. A <code>deny</code> MAY carry <code>suggested_budget</code> as AAuth Budgets defines it. <code>auth_token.issued</code> carries the <code>budget</code> granted. Issue #259.<a href="#section-20-2.1.2.8" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.8">Signed Decisions: the signature covers <code>signature-key</code>, as HTTP Signature Keys requires of a signed response that carries <code>Signature-Key</code>.<a href="#section-20-2.1.2.8" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.9">Signed Decisions: the signature covers <code>signature-key</code>, as HTTP Signature Keys requires of a signed response that carries <code>Signature-Key</code>.<a href="#section-20-2.1.2.9" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.9">A <code>deny</code> becomes the AAuth Protocol's <code>403</code> <code>denied</code> for a mission proposal, update, or completion and for a person token or auth token request, with the <code>reason</code> as the error's <code>detail</code>. A <code>deny</code> for an update leaves the mission active.<a href="#section-20-2.1.2.9" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.10">A <code>deny</code> becomes the AAuth Protocol's <code>403</code> <code>denied</code> for a mission proposal, update, or completion and for a person token or auth token request, with the <code>reason</code> as the error's <code>detail</code>. A <code>deny</code> for an update leaves the mission active.<a href="#section-20-2.1.2.10" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.10">Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, <code>agent.bound</code>, each active mission's <code>action: approved</code>, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's <code>apply</code> choices, and what it learned from an R3 <code>result</code>, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.<a href="#section-20-2.1.2.10" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.11">Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, <code>agent.bound</code>, each active mission's <code>action: approved</code>, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's <code>apply</code> choices, and what it learned from an R3 <code>result</code>, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.<a href="#section-20-2.1.2.11" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.11">A <code>deny</code>'s Markdown <code>reason</code> reaches the agent unchanged as the <code>detail</code> of the <code>denied</code> error, which the AAuth Protocol makes a Markdown string.<a href="#section-20-2.1.2.11" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.12">A <code>deny</code>'s Markdown <code>reason</code> reaches the agent unchanged as the <code>detail</code> of the <code>denied</code> error, which the AAuth Protocol makes a Markdown string.<a href="#section-20-2.1.2.12" class="pilcrow">¶</a>
-</li>
-            <li class="compact" id="section-20-2.1.2.13">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-20-2.1.2.13" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.12">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-20-2.1.2.12" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2659,10 +2656,6 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <a href="#section-22.2" class="section-number selfRef">22.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
         </h3>
 <dl class="references">
-<dt id="I-D.hardt-aauth-budgets">[I-D.hardt-aauth-budgets]</dt>
-        <dd>
-<span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Budgets"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets">https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="I-D.hardt-aauth-r3">[I-D.hardt-aauth-r3]</dt>
       <dd>
 <span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Rich Resource Requests (R3)"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-aauth-r3">https://datatracker.ietf.org/doc/draft-hardt-aauth-r3</a>&gt;</span>. </dd>
