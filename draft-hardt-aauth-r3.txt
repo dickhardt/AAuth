@@ -261,11 +261,18 @@ Table of Contents
    resource advertises exactly one discovery endpoint per vocabulary,
    and each underlying format requires operation identifiers to be
    unique within a single definition (OpenAPI operationId within a
-   document, MCP tool names within a server, GraphQL operation names
-   within a schema, AsyncAPI operationId within a document).  Bare
-   identifiers in r3_operations requests, R3 documents, and r3_granted/
-   r3_per_call claims therefore resolve unambiguously against that one
-   definition, and no additional qualifier appears in tokens.
+   document, MCP tool names within a server, GraphQL field names within
+   a root operation type of a schema, AsyncAPI keys of the root
+   operations object within a document).  WSDL 1.1 does not, and the
+   WSDL vocabulary applies only to documents in which its identifiers
+   are unique Section 4.3.6.  OData requires entity set names to be
+   unique within an entity container, and a bound action or function is
+   unique by name, binding parameter type, and, for a function, non-
+   binding parameter names, all of which an OData entry carries
+   Section 4.3.7.  Bare identifiers in r3_operations requests, R3
+   documents, and r3_granted/r3_per_call claims therefore resolve
+   unambiguously against that one definition, and no additional
+   qualifier appears in tokens.
 
    A resource that aggregates multiple backend services behind a single
    resource identifier MUST do one of the following: present them as one
@@ -283,15 +290,16 @@ Table of Contents
    define additional vocabularies using their own URI namespaces.  Each
    vocabulary defines: the vocabulary URI, the structure of operation
    requests, how the resource maps operations to R3 documents, and the
-   discovery endpoint.
+   discovery endpoint.  Each standard vocabulary takes its operation
+   identifiers from the revision of its format named in its section.
 
    Standard vocabularies use the urn:aauth:vocabulary: namespace.
 
 4.3.1.  MCP Vocabulary (urn:aauth:vocabulary:mcp)
 
-   For resources that expose an MCP server.  The discovery endpoint is
-   the MCP server URL.  Agents discover available tool names via MCP
-   tool discovery.
+   For resources that expose an MCP server, as defined by MCP revision
+   2025-06-18 ([MCP]).  The discovery endpoint is the MCP server URL.
+   Agents discover available tool names via MCP tool discovery.
 
    Each operation entry contains:
 
@@ -308,14 +316,25 @@ Table of Contents
 
 4.3.2.  OpenAPI Vocabulary (urn:aauth:vocabulary:openapi)
 
-   For resources that expose an OpenAPI-described HTTP API.  The
-   discovery endpoint is the OpenAPI specification URL.  Agents discover
-   available operations by fetching and parsing the spec.
+   For resources that expose an HTTP API described by OpenAPI 3.2.1
+   ([OpenAPI]).  The discovery endpoint is the OpenAPI specification
+   URL.  Agents discover available operations by fetching and parsing
+   the spec.
 
    Each operation entry contains:
 
-   *  *operationId* (REQUIRED).  The operationId as defined in the
-      OpenAPI specification.
+   *  *operationId* (REQUIRED).  The operationId of the Operation
+      Object.
+
+   OpenAPI makes operationId optional.  Every operation a resource
+   exposes through R3 MUST have an operationId, which OpenAPI requires
+   to be unique among all operations the document describes.  An
+   operation without one is not offered through R3.  The rule covers
+   operations under webhooks and callbacks as it covers those under
+   paths, since OpenAPI's uniqueness rule spans all of them.  A resource
+   SHOULD NOT change an operationId it has advertised.  A changed
+   operationId names a different operation, which existing grants do not
+   cover.
 
    {
      "vocabulary": "urn:aauth:vocabulary:openapi",
@@ -327,9 +346,11 @@ Table of Contents
 
 4.3.3.  gRPC Vocabulary (urn:aauth:vocabulary:grpc)
 
-   For resources that expose a gRPC server.  The discovery endpoint is
-   the gRPC server reflection endpoint (supporting
-   grpc.reflection.v1.ServerReflection) or a hosted .proto file URL.
+   For resources that expose a gRPC server, using gRPC over HTTP2 as of
+   gRPC release 1.84.0 ([gRPC]) with services defined in proto3
+   ([Protobuf]).  The discovery endpoint is the gRPC server reflection
+   endpoint (supporting grpc.reflection.v1.ServerReflection) or a hosted
+   .proto file URL.
 
    Each operation entry contains:
 
@@ -346,35 +367,58 @@ Table of Contents
 
 4.3.4.  GraphQL Vocabulary (urn:aauth:vocabulary:graphql)
 
-   For resources that expose a GraphQL API.  The discovery endpoint is
-   the GraphQL endpoint.  Agents discover available operations via
-   GraphQL introspection (__schema query).
+   For resources that expose a GraphQL API, as defined by the September
+   2025 edition of the GraphQL specification ([GraphQL]).  The discovery
+   endpoint is the GraphQL endpoint.  Agents discover the root operation
+   types and their fields via GraphQL introspection (__schema query).
 
-   Each operation entry contains:
+   Each operation entry identifies one root field:
 
-   *  *operation* (REQUIRED).  The GraphQL operation name.  MUST be a
-      named query, mutation, or subscription.
-   *  *type* (REQUIRED).  One of query, mutation, or subscription.
+   *  *type* (REQUIRED).  The root operation type: one of query,
+      mutation, or subscription.
+   *  *field* (REQUIRED).  The name of a field of that root operation
+      type in the resource's schema.
+
+   The resource validates each entry against its schema: field MUST be a
+   field of the root operation type that type names.
+
+   A GraphQL operation the agent executes is identified by its root
+   operation type and every root field it selects, by field name and not
+   by alias, including root fields selected through fragments.  One
+   operation can select several root fields.  The operation name in the
+   agent's executable document is not an identifier, since it is not
+   part of the schema.  An operation matches a claim Section 9.1 only
+   when each root field it selects matches an entry with the same type.
+   If any root field matches neither r3_granted nor r3_per_call, the
+   resource rejects the operation.  Otherwise, if any root field matches
+   only r3_per_call, the resource handles the operation as a per-call
+   request Section 10.
 
    {
      "vocabulary": "urn:aauth:vocabulary:graphql",
      "operations": [
-       { "operation": "CreateCalendarEvent", "type": "mutation" },
-       { "operation": "GetCalendarEvents", "type": "query" }
+       { "type": "mutation", "field": "createEvent" },
+       { "type": "query", "field": "events" }
      ]
    }
 
 4.3.5.  AsyncAPI Vocabulary (urn:aauth:vocabulary:asyncapi)
 
-   For resources that emit events described by AsyncAPI.  The discovery
-   endpoint is the AsyncAPI specification URL.
+   For resources that emit events described by AsyncAPI 3.0.0
+   ([AsyncAPI]).  The discovery endpoint is the AsyncAPI specification
+   URL.
 
    Each operation entry contains:
 
-   *  *operationId* (REQUIRED).  The operationId as defined in the
-      AsyncAPI specification.
-   *  *action* (OPTIONAL).  The AsyncAPI action type: send or receive.
-      Agents subscribing to events use receive.
+   *  *operationId* (REQUIRED).  The operation's key in the root
+      operations object of the resource's AsyncAPI document, which
+      AsyncAPI calls the operationId.  The Operation Object itself has
+      no operationId field.
+   *  *action* (OPTIONAL). send or receive.  When present, it MUST equal
+      the action of that operation in the resource's AsyncAPI document.
+      AsyncAPI states action from the perspective of the application the
+      document describes, which is the resource, so an event the
+      resource emits is send.
 
    When a resource grants an agent an AsyncAPI subscription operation
    via R3, the actual subscription registration and event delivery use
@@ -393,15 +437,28 @@ Table of Contents
 
 4.3.6.  WSDL Vocabulary (urn:aauth:vocabulary:wsdl)
 
-   For resources that expose a SOAP/WSDL-described web service.  The
-   discovery endpoint is the WSDL document URL.
+   For resources that expose a SOAP web service described by WSDL 1.1
+   ([WSDL]).  The discovery endpoint is the WSDL document URL.  This
+   vocabulary covers WSDL 1.1 only.
 
    Each operation entry contains:
 
-   *  *operation* (REQUIRED).  The operation name as defined in the WSDL
-      portType or binding.
-   *  *service* (OPTIONAL).  The WSDL service name, for disambiguation
-      when multiple services expose the same operation name.
+   *  *operation* (REQUIRED).  The name of an operation in a WSDL
+      portType.
+   *  *service* (OPTIONAL).  The name of a WSDL service.  When present,
+      the entry identifies only operations of a portType whose binding a
+      port of that service references.
+
+   WSDL 1.1 does not require operation names to be unique.  A portType
+   may contain overloaded operations that share a name, and the ports of
+   one service may be bound to port types that each define an operation
+   of the same name.  The vocabulary therefore applies only to a WSDL
+   document in which the identifier of each operation the resource
+   offers through R3, operation together with service where given,
+   identifies exactly one operation.  A resource cannot use this
+   vocabulary for any other WSDL document, and MUST NOT advertise it
+   with such a document as the discovery endpoint.  The resource rejects
+   an entry whose identifier matches more than one operation.
 
    {
      "vocabulary": "urn:aauth:vocabulary:wsdl",
@@ -412,24 +469,48 @@ Table of Contents
 
 4.3.7.  OData Vocabulary (urn:aauth:vocabulary:odata)
 
-   For resources that expose an OData service.  The discovery endpoint
-   is the OData service root URL.  Agents discover entity sets,
-   functions, and actions via the $metadata document.
+   For resources that expose an OData service whose model is described
+   in CSDL as defined by OData Version 4.01 ([OData-CSDL]).  The
+   discovery endpoint is the OData service root URL.  Agents discover
+   entity sets, functions, and actions via the $metadata document.
 
    Each operation entry contains:
 
-   *  *operation* (REQUIRED).  An entity set name, a bound function
-      (EntitySet/FunctionName), or a bound action (EntitySet/
-      ActionName).
-   *  *methods* (OPTIONAL).  An array of HTTP methods for entity set
-      CRUD (e.g., ["GET", "POST"]).  Omitted for bound functions and
-      actions.
+   *  *operation* (REQUIRED).  An entity set name, or the namespace-
+      qualified name of a bound action or bound function.
+   *  *binding* (REQUIRED for a bound action or function).  The type of
+      the operation's binding parameter, as the Type attribute of that
+      parameter gives it in $metadata, such as Calendar.Event or
+      Collection(Calendar.Event).  An entry without binding names an
+      entity set.
+   *  *parameters* (REQUIRED for a bound function).  An array of the
+      names of the function's non-binding parameters, in any order.  An
+      empty array names a function with none.  MUST NOT be present for
+      an entity set or a bound action.
+   *  *methods* (OPTIONAL).  For an entity set, an array of the HTTP
+      methods covered on requests to the entity set and its entities
+      (e.g., ["GET", "POST"]).  When omitted, the entry covers every
+      method the resource supports for that entity set.  MUST NOT be
+      present for a bound action or function.
+
+   CSDL allows a bound action or function to be overloaded.  Bound
+   action overloads differ in binding parameter type, and bound function
+   overloads in binding parameter type or in the set of non-binding
+   parameter names.  An entry's operation and binding, with parameters
+   for a function, therefore select exactly one overload.
+
+   An issuer narrowing the grant Section 9 MAY narrow an entity set's
+   methods to a subset of the methods the R3 document's entry covers.
 
    {
      "vocabulary": "urn:aauth:vocabulary:odata",
      "operations": [
        { "operation": "Events", "methods": ["GET", "POST", "PATCH"] },
-       { "operation": "Events/SendCancellation" }
+       { "operation": "Calendar.SendCancellation",
+         "binding": "Calendar.Event" },
+       { "operation": "Calendar.FreeSlots",
+         "binding": "Collection(Calendar.Event)",
+         "parameters": ["start", "end"] }
      ]
    }
 
@@ -575,9 +656,6 @@ Table of Contents
 
                                  Table 2
 
-   For OData, the annotation is applied to the entity set or bound
-   operation the R3 operation identifier names Section 4.3.7.
-
    OpenAPI, using a specification extension on the Operation Object:
 
    "/datasets/{id}/purchase": {
@@ -603,6 +681,32 @@ Table of Contents
    security field.  AAuth does not correspond to any OpenAPI security
    scheme type, and tooling acting on a misdeclared scheme would do the
    wrong thing, where an unrecognized x- extension is ignored.
+
+   OData, using two terms declared in a vocabulary whose namespace is
+   dev.aauth.R3.V1 ([OData-CSDL]):
+
+   <edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"
+              Version="4.0">
+     <edmx:DataServices>
+       <Schema xmlns="http://docs.oasis-open.org/odata/ns/edm"
+               Namespace="dev.aauth.R3.V1" Alias="AAuth">
+         <Term Name="AccessMode" Type="Edm.String"
+               AppliesTo="EntitySet Action Function"/>
+         <Term Name="Budget" Type="Edm.Boolean" DefaultValue="true"
+               AppliesTo="EntitySet Action Function"/>
+       </Schema>
+     </edmx:DataServices>
+   </edmx:Edmx>
+
+   AccessMode is a string carrying one of the values in Section 5.1.
+   Budget is a boolean, and an Annotation naming it without a value is
+   true, the term's DefaultValue.  Each is applied to the entity set,
+   bound action, or bound function the R3 operation identifier names
+   Section 4.3.7.  A $metadata document brings the terms into scope with
+   an edmx:Include naming the namespace.  The alias AAuth used in this
+   document is the one the vocabulary declares; a $metadata document
+   chooses its own alias in edmx:Include, so a client identifies the
+   terms by namespace.
 
 5.5.  Vocabularies Without an Encoding
 
@@ -814,9 +918,15 @@ Table of Contents
 
    *  *Infinite caching by the AS.* A document that verifies against its
       hash need never be re-fetched.
-   *  *Permanent audit records.* An auth token carrying r3_s256
-      identifies the exact authorization semantics that were approved,
-      regardless of subsequent changes at the same URI.
+   *  *Audit records.* An auth token carrying r3_s256 identifies the
+      exact authorization semantics that were approved, regardless of
+      subsequent changes at the same URI.
+
+   Verifying such a record later needs the bytes that were hashed.
+   Either of two things is enough: a retained copy of the document, or
+   an r3_uri whose bytes never change, for example because the resource
+   serves each revision at a new URI.  Without either, r3_s256 still
+   names the approved document, but nothing remains to check it against.
 
 7.3.  Resource Token Extensions
 
@@ -929,16 +1039,19 @@ Table of Contents
    Token Delivery).  When the token carries R3 claims, the PS also
    verifies that its r3_uri and r3_s256 equal those of the resource
    token the PS sent, and that every operation in r3_granted and
-   r3_per_call appears in the operations of that R3 document.  An auth
-   token that fails either check fails delivery verification, and the PS
-   returns as_unreachable ([I-D.hardt-oauth-aauth-protocol], Token
-   Endpoint Error Codes).
+   r3_per_call appears in the operations of that R3 document.  An OData
+   entity set entry appears there when the document's entry for that
+   entity set covers every method the token's entry covers
+   Section 4.3.7.  An auth token that fails either check fails delivery
+   verification, and the PS returns as_unreachable
+   ([I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes).
 
 8.3.  Caching
 
    The issuer is not required to retain R3 documents beyond their
    immediate use in token issuance.  Its audit log records r3_uri and
-   r3_s256, which is enough to re-fetch and verify the document later.
+   r3_s256, which identify the document.  Checking the document later
+   needs its bytes Section 7.2.
 
 9.  Auth Token Extensions
 
@@ -996,10 +1109,9 @@ Table of Contents
      "exp": 1741824900
    }
 
-   *r3_uri* and *r3_s256* provide audit provenance: a permanent,
-   verifiable record of which R3 document was in effect at approval
-   time.  The issuer can verify the R3 document by fetching r3_uri and
-   checking r3_s256.
+   *r3_uri* and *r3_s256* provide audit provenance: a record of which R3
+   document was in effect at approval time, verifiable for as long as
+   that document's bytes can be obtained Section 7.2.
 
    *r3_granted* and *r3_per_call* use the same vocabulary-specific
    operation format as the R3 document's operations field and the
@@ -1008,7 +1120,9 @@ Table of Contents
    *  *vocabulary* (REQUIRED).  The vocabulary URI.
    *  *operations* (REQUIRED).  An array of operations using the
       vocabulary-specific structure.  The issuer MAY narrow the grant to
-      fewer operations than defined in the R3 document.
+      fewer operations than defined in the R3 document, and for an OData
+      entity set to a subset of the methods the R3 document's entry
+      covers Section 4.3.7.
 
    The distinction: r3_granted operations are fully authorized and the
    resource serves them. r3_per_call operations require the resource to
@@ -1457,27 +1571,71 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   protocol defined by this specification at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-   There are currently no known implementations.
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 14.  Document History
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   Everything below is a change to the editor's copy, made while the
-   design was being explored against implementations in progress.
-   Earlier entries were logged under -01 and -02 before it was settled
-   that the whole of this work becomes the first submission; they are
-   one list here, which is draft-hardt-aauth-r3-00.  Readers wanting the
-   detail behind any entry will find it in the repository's history and
-   pull requests.
+   Everything under draft-hardt-aauth-r3-00 is a change to the editor's
+   copy, made while the design was being explored against
+   implementations in progress.  Earlier entries were logged under -01
+   and -02 before it was settled that the whole of this work becomes the
+   first submission; they are one list here, which is draft-hardt-aauth-
+   r3-00.  Readers wanting the detail behind any entry will find it in
+   the repository's history and pull requests.
 
+   *  draft-hardt-aauth-r3-01
+      -  Each standard vocabulary cites its format as a normative
+         reference and names the revision its identifiers come from: MCP
+         2025-06-18, OpenAPI 3.2.1, gRPC over HTTP2 as of gRPC 1.84.0
+         with proto3 service definitions, GraphQL September 2025,
+         AsyncAPI 3.0.0, WSDL 1.1, and OData CSDL 4.01.  Issue #249.
+      -  An AsyncAPI operation is identified by its key in the root
+         operations object. action stays OPTIONAL and, when present,
+         MUST equal the action of that operation in the resource's
+         AsyncAPI document, which states it from the resource's
+         perspective.  Issue #246.
+      -  Every OpenAPI operation offered through R3 MUST have an
+         operationId, unique across the document, and the rule covers
+         operations under webhooks and callbacks.  An operation without
+         one is not offered through R3.  A resource SHOULD NOT change an
+         advertised operationId; a changed one names a different
+         operation, which existing grants do not cover.  Issue #255.
+      -  Verifying an audit record later needs the R3 document's bytes,
+         from a retained copy or from an r3_uri whose bytes never
+         change.  The audit claims no longer call the record permanent.
+         Issue #247.
+      -  Declared the OData annotation terms in vocabulary
+         dev.aauth.R3.V1, alias AAuth: AccessMode is an Edm.String and
+         Budget an Edm.Boolean defaulting to true, both applying to
+         entity sets and bound actions and functions.  Issue #248.
+      -  A GraphQL entry names a root operation type and a root field
+         (type and field), validated against the schema, in place of the
+         operation name, which is defined in the agent's executable
+         document and not in the schema.  An operation the agent
+         executes matches a grant only when every root field it selects
+         does.  Issue #243.
+      -  The WSDL vocabulary covers WSDL 1.1 only, and only documents in
+         which each offered operation's identifier, operation with
+         service where given, identifies exactly one operation.  A
+         resource cannot use the vocabulary for a document with
+         overloaded operations or with same-named operations it cannot
+         tell apart, and MUST NOT advertise it for one.  Issue #244.
+      -  OData: an entity set entry without methods covers every method
+         the resource supports for that entity set, and narrowing in
+         r3_granted or r3_per_call means a subset of the methods the R3
+         document's entry covers.  A bound action is identified by its
+         namespace-qualified name and binding, its binding parameter
+         type, and a bound function also by parameters, its non-binding
+         parameter names, so an entry selects one overload.  The
+         EntitySet/Name form is removed.  Issue #245.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
    *  draft-hardt-aauth-r3-00
       -  Aligned with AAuth Protocol -11 as published.  A party fetching
          an R3 document signs as a server under the jwks_uri scheme, and
@@ -1659,15 +1817,52 @@ Table of Contents
 
 16.1.  Normative References
 
+   [AsyncAPI] AsyncAPI Initiative, "AsyncAPI Specification 3.0.0", 2023,
+              <https://www.asyncapi.com/docs/reference/specification/
+              v3.0.0>.
+
+   [GraphQL]  GraphQL Foundation, "GraphQL Specification, September 2025
+              Edition", September 2025,
+              <https://spec.graphql.org/September2025/>.
+
    [I-D.hardt-oauth-aauth-protocol]
               Hardt, D., "AAuth Protocol", 2026,
               <https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-
               protocol>.
 
+   [MCP]      Model Context Protocol, "Model Context Protocol
+              Specification, Revision 2025-06-18", 18 June 2025,
+              <https://modelcontextprotocol.io/
+              specification/2025-06-18>.
+
+   [OData-CSDL]
+              Pizzo, M., Handl, R., and M. Zurmuehl, "OData Common
+              Schema Definition Language (CSDL) XML Representation
+              Version 4.01", OASIS Standard, 11 May 2020,
+              <https://docs.oasis-open.org/odata/odata-csdl-xml/v4.01/
+              odata-csdl-xml-v4.01.html>.
+
+   [OpenAPI]  OpenAPI Initiative, "OpenAPI Specification v3.2.1", 10
+              September 2026,
+              <https://spec.openapis.org/oas/v3.2.1.html>.
+
+   [Protobuf] Google, "Protobuf Language Specification (Proto3)", 2026,
+              <https://protobuf.dev/reference/protobuf/proto3-spec/>.
+
    [RFC8126]  Cotton, M., Leiba, B., and T. Narten, "Guidelines for
               Writing an IANA Considerations Section in RFCs", BCP 26,
               RFC 8126, DOI 10.17487/RFC8126, June 2017,
               <https://www.rfc-editor.org/info/rfc8126>.
+
+   [WSDL]     Christensen, E., Curbera, F., Meredith, G., and S.
+              Weerawarana, "Web Services Description Language (WSDL)
+              1.1", W3C Note, 15 March 2001,
+              <https://www.w3.org/TR/2001/NOTE-wsdl-20010315>.
+
+   [gRPC]     gRPC Authors, "gRPC over HTTP2", gRPC release 1.84.0,
+              September 2026,
+              <https://github.com/grpc/grpc/blob/v1.84.0/doc/PROTOCOL-
+              HTTP2.md>.
 
 16.2.  Informative References
 
@@ -1686,11 +1881,6 @@ Table of Contents
               Kasselman, "OAuth Transaction Authorization Challenge",
               June 2026, <https://datatracker.ietf.org/doc/draft-
               rosomakho-oauth-txn-challenge>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [RFC9396]  Lodderstedt, T., Richer, J., and B. Campbell, "OAuth 2.0
               Rich Authorization Requests", RFC 9396,
@@ -1720,12 +1910,13 @@ A.1.  Why Not RAR
    *Content addressing.* An R3 document is identified by the hash of the
    bytes the resource served Section 7.2.  The r3_uri and r3_s256 in an
    auth token name the exact document that was in effect at approval
-   time, and a later reader re-fetches those bytes and verifies the
-   hash, so the audit record is checkable rather than asserted.  A
-   challenge carries its authorization_details inline — in the
-   challenge, and again in the token — and nothing versions or addresses
-   them.  Two grants over the same operation are two independent copies
-   with no identity relating them, and there is nothing to re-fetch.
+   time, and a later reader holding those bytes, retained or served
+   unchanged at r3_uri, verifies the hash, so the audit record is
+   checkable rather than asserted.  A challenge carries its
+   authorization_details inline — in the challenge, and again in the
+   token — and nothing versions or addresses them.  Two grants over the
+   same operation are two independent copies with no identity relating
+   them, and there is nothing to re-fetch.
 
    *Agent opacity.* The agent relaying a transaction authorization
    challenge can read it: the challenge is a signed JWT the client is
@@ -1768,47 +1959,60 @@ Appendix B.  Vocabulary Summary
    |                             |         |Method          |reflection or|
    |                             |         |                |.proto URL   |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:graphql |GraphQL  |Operation name  |GraphQL      |
-   |                             |         |                |introspection|
+   |urn:aauth:vocabulary:graphql |GraphQL  |Root operation  |GraphQL      |
+   |                             |         |type and root   |introspection|
+   |                             |         |field           |             |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:asyncapi|Event-   |operationId     |AsyncAPI spec|
-   |                             |driven   |                |URL          |
+   |urn:aauth:vocabulary:asyncapi|Event-   |Key in          |AsyncAPI spec|
+   |                             |driven   |operations      |URL          |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:wsdl    |SOAP/WSDL|Operation name  |WSDL document|
-   |                             |         |                |URL          |
+   |urn:aauth:vocabulary:wsdl    |SOAP/WSDL|Operation name, |WSDL document|
+   |                             |         |with service    |URL          |
+   |                             |         |name where given|             |
    +-----------------------------+---------+----------------+-------------+
-   |urn:aauth:vocabulary:odata   |OData    |Entity set or   |$metadata URL|
-   |                             |         |bound operation |             |
+   |urn:aauth:vocabulary:odata   |OData    |Entity set, or  |$metadata URL|
+   |                             |         |bound           |             |
+   |                             |         |operation's     |             |
+   |                             |         |qualified name  |             |
+   |                             |         |and binding     |             |
+   |                             |         |type, with non- |             |
+   |                             |         |binding         |             |
+   |                             |         |parameter names |             |
+   |                             |         |for a function  |             |
    +-----------------------------+---------+----------------+-------------+
 
                                   Table 6
 
 Appendix C.  Comparison with RAR
 
-   +=================+=========================+======================+
-   | Property        | RAR ([RFC9396])         | R3                   |
-   +=================+=========================+======================+
-   | Who declares    | Client, or the resource | Resource             |
-   |                 | in a challenge          |                      |
-   +-----------------+-------------------------+----------------------+
-   | Carriage        | Inline, in the          | Content-addressed    |
-   |                 | challenge and the token | document             |
-   +-----------------+-------------------------+----------------------+
-   | Agent           | Reads what it relays    | Carries a hash it    |
-   | visibility      |                         | cannot resolve       |
-   +-----------------+-------------------------+----------------------+
-   | Versioning      | None                    | URI plus hash        |
-   +-----------------+-------------------------+----------------------+
-   | Audit trail     | Inline copy             | r3_uri and r3_s256,  |
-   |                 |                         | re-fetchable         |
-   +-----------------+-------------------------+----------------------+
-   | Large values    | Inline                  | Digest with optional |
-   |                 |                         | excerpt              |
-   +-----------------+-------------------------+----------------------+
-   | Human display   | reason in a challenge   | display section      |
-   +-----------------+-------------------------+----------------------+
-   | Irreversibility | Not specified           | display.irreversible |
-   +-----------------+-------------------------+----------------------+
+   +=================+================+===============================+
+   | Property        | RAR            | R3                            |
+   |                 | ([RFC9396])    |                               |
+   +=================+================+===============================+
+   | Who declares    | Client, or the | Resource                      |
+   |                 | resource in a  |                               |
+   |                 | challenge      |                               |
+   +-----------------+----------------+-------------------------------+
+   | Carriage        | Inline, in the | Content-addressed document    |
+   |                 | challenge and  |                               |
+   |                 | the token      |                               |
+   +-----------------+----------------+-------------------------------+
+   | Agent           | Reads what it  | Carries a hash it cannot      |
+   | visibility      | relays         | resolve                       |
+   +-----------------+----------------+-------------------------------+
+   | Versioning      | None           | URI plus hash                 |
+   +-----------------+----------------+-------------------------------+
+   | Audit trail     | Inline copy    | r3_uri and r3_s256, checkable |
+   |                 |                | against a retained copy or    |
+   |                 |                | unchanged bytes at r3_uri     |
+   +-----------------+----------------+-------------------------------+
+   | Large values    | Inline         | Digest with optional excerpt  |
+   +-----------------+----------------+-------------------------------+
+   | Human display   | reason in a    | display section               |
+   |                 | challenge      |                               |
+   +-----------------+----------------+-------------------------------+
+   | Irreversibility | Not specified  | display.irreversible          |
+   +-----------------+----------------+-------------------------------+
 
                                  Table 7
 

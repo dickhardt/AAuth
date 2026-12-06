@@ -1461,7 +1461,7 @@ svg {
         <h3 id="name-operation-identifier-scope">
 <a href="#section-4.2" class="section-number selfRef">4.2. </a><a href="#name-operation-identifier-scope" class="section-name selfRef">Operation Identifier Scope</a>
         </h3>
-<p id="section-4.2-1">Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in <code>r3_vocabularies</code>. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI <code>operationId</code> within a document, MCP tool names within a server, GraphQL operation names within a schema, AsyncAPI <code>operationId</code> within a document). Bare identifiers in <code>r3_operations</code> requests, R3 documents, and <code>r3_granted</code>/<code>r3_per_call</code> claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.2-1">Operation identifiers are scoped to the discovery endpoint the resource advertises for that vocabulary in <code>r3_vocabularies</code>. A resource advertises exactly one discovery endpoint per vocabulary, and each underlying format requires operation identifiers to be unique within a single definition (OpenAPI <code>operationId</code> within a document, MCP tool names within a server, GraphQL field names within a root operation type of a schema, AsyncAPI keys of the root <code>operations</code> object within a document). WSDL 1.1 does not, and the WSDL vocabulary applies only to documents in which its identifiers are unique <a href="#wsdl-vocabulary" class="auto internal xref">Section 4.3.6</a>. OData requires entity set names to be unique within an entity container, and a bound action or function is unique by name, binding parameter type, and, for a function, non-binding parameter names, all of which an OData entry carries <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>. Bare identifiers in <code>r3_operations</code> requests, R3 documents, and <code>r3_granted</code>/<code>r3_per_call</code> claims therefore resolve unambiguously against that one definition, and no additional qualifier appears in tokens.<a href="#section-4.2-1" class="pilcrow">¶</a></p>
 <p id="section-4.2-2">A resource that aggregates multiple backend services behind a single resource identifier MUST do one of the following: present them as one valid definition at the discovery endpoint (renaming colliding identifiers as needed to satisfy the format's uniqueness rules), or expose the services under separate resource identifiers (in which case the auth token's <code>aud</code> claim distinguishes them). Identical identifiers at <em>different</em> resources are already disambiguated by token binding: an auth token is bound to one resource via <code>aud</code>, and <code>r3_uri</code>/<code>r3_s256</code> pin the exact R3 document the grant was drawn from.<a href="#section-4.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1470,14 +1470,14 @@ svg {
         <h3 id="name-standard-vocabularies">
 <a href="#section-4.3" class="section-number selfRef">4.3. </a><a href="#name-standard-vocabularies" class="section-name selfRef">Standard Vocabularies</a>
         </h3>
-<p id="section-4.3-1">This document defines seven standard vocabularies. Third parties MAY define additional vocabularies using their own URI namespaces. Each vocabulary defines: the vocabulary URI, the structure of operation requests, how the resource maps operations to R3 documents, and the discovery endpoint.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.3-1">This document defines seven standard vocabularies. Third parties MAY define additional vocabularies using their own URI namespaces. Each vocabulary defines: the vocabulary URI, the structure of operation requests, how the resource maps operations to R3 documents, and the discovery endpoint. Each standard vocabulary takes its operation identifiers from the revision of its format named in its section.<a href="#section-4.3-1" class="pilcrow">¶</a></p>
 <p id="section-4.3-2">Standard vocabularies use the <code>urn:aauth:vocabulary:</code> namespace.<a href="#section-4.3-2" class="pilcrow">¶</a></p>
 <div id="mcp-vocabulary">
 <section id="section-4.3.1">
           <h4 id="name-mcp-vocabulary-urnaauthvoca">
 <a href="#section-4.3.1" class="section-number selfRef">4.3.1. </a><a href="#name-mcp-vocabulary-urnaauthvoca" class="section-name selfRef">MCP Vocabulary (<code>urn:aauth:vocabulary:mcp</code>)</a>
           </h4>
-<p id="section-4.3.1-1">For resources that expose an MCP server. The discovery endpoint is the MCP server URL. Agents discover available tool names via MCP tool discovery.<a href="#section-4.3.1-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.1-1">For resources that expose an MCP server, as defined by MCP revision 2025-06-18 (<span>[<a href="#MCP" class="cite xref">MCP</a>]</span>). The discovery endpoint is the MCP server URL. Agents discover available tool names via MCP tool discovery.<a href="#section-4.3.1-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.1-2">Each operation entry contains:<a href="#section-4.3.1-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.1-3.1">
@@ -1502,14 +1502,15 @@ svg {
           <h4 id="name-openapi-vocabulary-urnaauth">
 <a href="#section-4.3.2" class="section-number selfRef">4.3.2. </a><a href="#name-openapi-vocabulary-urnaauth" class="section-name selfRef">OpenAPI Vocabulary (<code>urn:aauth:vocabulary:openapi</code>)</a>
           </h4>
-<p id="section-4.3.2-1">For resources that expose an OpenAPI-described HTTP API. The discovery endpoint is the OpenAPI specification URL. Agents discover available operations by fetching and parsing the spec.<a href="#section-4.3.2-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.2-1">For resources that expose an HTTP API described by OpenAPI 3.2.1 (<span>[<a href="#OpenAPI" class="cite xref">OpenAPI</a>]</span>). The discovery endpoint is the OpenAPI specification URL. Agents discover available operations by fetching and parsing the spec.<a href="#section-4.3.2-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.2-2">Each operation entry contains:<a href="#section-4.3.2-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.2-3.1">
-              <strong><code>operationId</code></strong> (REQUIRED). The <code>operationId</code> as defined in the OpenAPI specification.<a href="#section-4.3.2-3.1" class="pilcrow">¶</a>
+              <strong><code>operationId</code></strong> (REQUIRED). The <code>operationId</code> of the Operation Object.<a href="#section-4.3.2-3.1" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.2-4">
+<p id="section-4.3.2-4">OpenAPI makes <code>operationId</code> optional. Every operation a resource exposes through R3 MUST have an <code>operationId</code>, which OpenAPI requires to be unique among all operations the document describes. An operation without one is not offered through R3. The rule covers operations under <code>webhooks</code> and <code>callbacks</code> as it covers those under <code>paths</code>, since OpenAPI's uniqueness rule spans all of them. A resource SHOULD NOT change an <code>operationId</code> it has advertised. A changed <code>operationId</code> names a different operation, which existing grants do not cover.<a href="#section-4.3.2-4" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.2-5">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:openapi",
   "operations": [
@@ -1518,7 +1519,7 @@ svg {
   ]
 }
 
-</pre><a href="#section-4.3.2-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.2-5" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1527,7 +1528,7 @@ svg {
           <h4 id="name-grpc-vocabulary-urnaauthvoc">
 <a href="#section-4.3.3" class="section-number selfRef">4.3.3. </a><a href="#name-grpc-vocabulary-urnaauthvoc" class="section-name selfRef">gRPC Vocabulary (<code>urn:aauth:vocabulary:grpc</code>)</a>
           </h4>
-<p id="section-4.3.3-1">For resources that expose a gRPC server. The discovery endpoint is the gRPC server reflection endpoint (supporting <code>grpc.reflection.v1.ServerReflection</code>) or a hosted <code>.proto</code> file URL.<a href="#section-4.3.3-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.3-1">For resources that expose a gRPC server, using gRPC over HTTP2 as of gRPC release 1.84.0 (<span>[<a href="#gRPC" class="cite xref">gRPC</a>]</span>) with services defined in proto3 (<span>[<a href="#Protobuf" class="cite xref">Protobuf</a>]</span>). The discovery endpoint is the gRPC server reflection endpoint (supporting <code>grpc.reflection.v1.ServerReflection</code>) or a hosted <code>.proto</code> file URL.<a href="#section-4.3.3-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.3-2">Each operation entry contains:<a href="#section-4.3.3-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.3-3.1">
@@ -1552,26 +1553,28 @@ svg {
           <h4 id="name-graphql-vocabulary-urnaauth">
 <a href="#section-4.3.4" class="section-number selfRef">4.3.4. </a><a href="#name-graphql-vocabulary-urnaauth" class="section-name selfRef">GraphQL Vocabulary (<code>urn:aauth:vocabulary:graphql</code>)</a>
           </h4>
-<p id="section-4.3.4-1">For resources that expose a GraphQL API. The discovery endpoint is the GraphQL endpoint. Agents discover available operations via GraphQL introspection (<code>__schema</code> query).<a href="#section-4.3.4-1" class="pilcrow">¶</a></p>
-<p id="section-4.3.4-2">Each operation entry contains:<a href="#section-4.3.4-2" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-1">For resources that expose a GraphQL API, as defined by the September 2025 edition of the GraphQL specification (<span>[<a href="#GraphQL" class="cite xref">GraphQL</a>]</span>). The discovery endpoint is the GraphQL endpoint. Agents discover the root operation types and their fields via GraphQL introspection (<code>__schema</code> query).<a href="#section-4.3.4-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-2">Each operation entry identifies one root field:<a href="#section-4.3.4-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.4-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). The GraphQL operation name. MUST be a named query, mutation, or subscription.<a href="#section-4.3.4-3.1" class="pilcrow">¶</a>
+              <strong><code>type</code></strong> (REQUIRED). The root operation type: one of <code>query</code>, <code>mutation</code>, or <code>subscription</code>.<a href="#section-4.3.4-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.4-3.2">
-              <strong><code>type</code></strong> (REQUIRED). One of <code>query</code>, <code>mutation</code>, or <code>subscription</code>.<a href="#section-4.3.4-3.2" class="pilcrow">¶</a>
+              <strong><code>field</code></strong> (REQUIRED). The name of a field of that root operation type in the resource's schema.<a href="#section-4.3.4-3.2" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.4-4">
+<p id="section-4.3.4-4">The resource validates each entry against its schema: <code>field</code> MUST be a field of the root operation type that <code>type</code> names.<a href="#section-4.3.4-4" class="pilcrow">¶</a></p>
+<p id="section-4.3.4-5">A GraphQL operation the agent executes is identified by its root operation type and every root field it selects, by field name and not by alias, including root fields selected through fragments. One operation can select several root fields. The operation name in the agent's executable document is not an identifier, since it is not part of the schema. An operation matches a claim <a href="#resource-enforcement" class="auto internal xref">Section 9.1</a> only when each root field it selects matches an entry with the same <code>type</code>. If any root field matches neither <code>r3_granted</code> nor <code>r3_per_call</code>, the resource rejects the operation. Otherwise, if any root field matches only <code>r3_per_call</code>, the resource handles the operation as a per-call request <a href="#per-call-proposals" class="auto internal xref">Section 10</a>.<a href="#section-4.3.4-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.4-6">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:graphql",
   "operations": [
-    { "operation": "CreateCalendarEvent", "type": "mutation" },
-    { "operation": "GetCalendarEvents", "type": "query" }
+    { "type": "mutation", "field": "createEvent" },
+    { "type": "query", "field": "events" }
   ]
 }
 
-</pre><a href="#section-4.3.4-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.4-6" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1580,14 +1583,14 @@ svg {
           <h4 id="name-asyncapi-vocabulary-urnaaut">
 <a href="#section-4.3.5" class="section-number selfRef">4.3.5. </a><a href="#name-asyncapi-vocabulary-urnaaut" class="section-name selfRef">AsyncAPI Vocabulary (<code>urn:aauth:vocabulary:asyncapi</code>)</a>
           </h4>
-<p id="section-4.3.5-1">For resources that emit events described by AsyncAPI. The discovery endpoint is the AsyncAPI specification URL.<a href="#section-4.3.5-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.5-1">For resources that emit events described by AsyncAPI 3.0.0 (<span>[<a href="#AsyncAPI" class="cite xref">AsyncAPI</a>]</span>). The discovery endpoint is the AsyncAPI specification URL.<a href="#section-4.3.5-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.5-2">Each operation entry contains:<a href="#section-4.3.5-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.5-3.1">
-              <strong><code>operationId</code></strong> (REQUIRED). The <code>operationId</code> as defined in the AsyncAPI specification.<a href="#section-4.3.5-3.1" class="pilcrow">¶</a>
+              <strong><code>operationId</code></strong> (REQUIRED). The operation's key in the root <code>operations</code> object of the resource's AsyncAPI document, which AsyncAPI calls the <code>operationId</code>. The Operation Object itself has no <code>operationId</code> field.<a href="#section-4.3.5-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.5-3.2">
-              <strong><code>action</code></strong> (OPTIONAL). The AsyncAPI action type: <code>send</code> or <code>receive</code>. Agents subscribing to events use <code>receive</code>.<a href="#section-4.3.5-3.2" class="pilcrow">¶</a>
+              <strong><code>action</code></strong> (OPTIONAL). <code>send</code> or <code>receive</code>. When present, it MUST equal the <code>action</code> of that operation in the resource's AsyncAPI document. AsyncAPI states <code>action</code> from the perspective of the application the document describes, which is the resource, so an event the resource emits is <code>send</code>.<a href="#section-4.3.5-3.2" class="pilcrow">¶</a>
 </li>
           </ul>
 <p id="section-4.3.5-4">When a resource grants an agent an AsyncAPI subscription operation via R3, the actual subscription registration and event delivery use the AAuth Events protocol (<span>[<a href="#I-D.hardt-aauth-events" class="cite xref">I-D.hardt-aauth-events</a>]</span>). The resource issues a subscription ticket URL in response to the authenticated request; the agent then completes subscription registration using a subscribe token per AAuth Events.<a href="#section-4.3.5-4" class="pilcrow">¶</a></p>
@@ -1609,17 +1612,18 @@ svg {
           <h4 id="name-wsdl-vocabulary-urnaauthvoc">
 <a href="#section-4.3.6" class="section-number selfRef">4.3.6. </a><a href="#name-wsdl-vocabulary-urnaauthvoc" class="section-name selfRef">WSDL Vocabulary (<code>urn:aauth:vocabulary:wsdl</code>)</a>
           </h4>
-<p id="section-4.3.6-1">For resources that expose a SOAP/WSDL-described web service. The discovery endpoint is the WSDL document URL.<a href="#section-4.3.6-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.6-1">For resources that expose a SOAP web service described by WSDL 1.1 (<span>[<a href="#WSDL" class="cite xref">WSDL</a>]</span>). The discovery endpoint is the WSDL document URL. This vocabulary covers WSDL 1.1 only.<a href="#section-4.3.6-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.6-2">Each operation entry contains:<a href="#section-4.3.6-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.6-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). The operation name as defined in the WSDL <code>portType</code> or <code>binding</code>.<a href="#section-4.3.6-3.1" class="pilcrow">¶</a>
+              <strong><code>operation</code></strong> (REQUIRED). The <code>name</code> of an <code>operation</code> in a WSDL <code>portType</code>.<a href="#section-4.3.6-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.6-3.2">
-              <strong><code>service</code></strong> (OPTIONAL). The WSDL service name, for disambiguation when multiple services expose the same operation name.<a href="#section-4.3.6-3.2" class="pilcrow">¶</a>
+              <strong><code>service</code></strong> (OPTIONAL). The <code>name</code> of a WSDL <code>service</code>. When present, the entry identifies only operations of a <code>portType</code> whose <code>binding</code> a <code>port</code> of that service references.<a href="#section-4.3.6-3.2" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.6-4">
+<p id="section-4.3.6-4">WSDL 1.1 does not require operation names to be unique. A <code>portType</code> may contain overloaded operations that share a name, and the ports of one service may be bound to port types that each define an operation of the same name. The vocabulary therefore applies only to a WSDL document in which the identifier of each operation the resource offers through R3, <code>operation</code> together with <code>service</code> where given, identifies exactly one operation. A resource cannot use this vocabulary for any other WSDL document, and MUST NOT advertise it with such a document as the discovery endpoint. The resource rejects an entry whose identifier matches more than one operation.<a href="#section-4.3.6-4" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.6-5">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:wsdl",
   "operations": [
@@ -1627,7 +1631,7 @@ svg {
   ]
 }
 
-</pre><a href="#section-4.3.6-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.6-5" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1636,26 +1640,38 @@ svg {
           <h4 id="name-odata-vocabulary-urnaauthvo">
 <a href="#section-4.3.7" class="section-number selfRef">4.3.7. </a><a href="#name-odata-vocabulary-urnaauthvo" class="section-name selfRef">OData Vocabulary (<code>urn:aauth:vocabulary:odata</code>)</a>
           </h4>
-<p id="section-4.3.7-1">For resources that expose an OData service. The discovery endpoint is the OData service root URL. Agents discover entity sets, functions, and actions via the <code>$metadata</code> document.<a href="#section-4.3.7-1" class="pilcrow">¶</a></p>
+<p id="section-4.3.7-1">For resources that expose an OData service whose model is described in CSDL as defined by OData Version 4.01 (<span>[<a href="#OData-CSDL" class="cite xref">OData-CSDL</a>]</span>). The discovery endpoint is the OData service root URL. Agents discover entity sets, functions, and actions via the <code>$metadata</code> document.<a href="#section-4.3.7-1" class="pilcrow">¶</a></p>
 <p id="section-4.3.7-2">Each operation entry contains:<a href="#section-4.3.7-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-4.3.7-3.1">
-              <strong><code>operation</code></strong> (REQUIRED). An entity set name, a bound function (<code>EntitySet/FunctionName</code>), or a bound action (<code>EntitySet/ActionName</code>).<a href="#section-4.3.7-3.1" class="pilcrow">¶</a>
+              <strong><code>operation</code></strong> (REQUIRED). An entity set name, or the namespace-qualified name of a bound action or bound function.<a href="#section-4.3.7-3.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-4.3.7-3.2">
-              <strong><code>methods</code></strong> (OPTIONAL). An array of HTTP methods for entity set CRUD (e.g., <code>["GET", "POST"]</code>). Omitted for bound functions and actions.<a href="#section-4.3.7-3.2" class="pilcrow">¶</a>
+              <strong><code>binding</code></strong> (REQUIRED for a bound action or function). The type of the operation's binding parameter, as the <code>Type</code> attribute of that parameter gives it in <code>$metadata</code>, such as <code>Calendar.Event</code> or <code>Collection(Calendar.Event)</code>. An entry without <code>binding</code> names an entity set.<a href="#section-4.3.7-3.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-4.3.7-3.3">
+              <strong><code>parameters</code></strong> (REQUIRED for a bound function). An array of the names of the function's non-binding parameters, in any order. An empty array names a function with none. MUST NOT be present for an entity set or a bound action.<a href="#section-4.3.7-3.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-4.3.7-3.4">
+              <strong><code>methods</code></strong> (OPTIONAL). For an entity set, an array of the HTTP methods covered on requests to the entity set and its entities (e.g., <code>["GET", "POST"]</code>). When omitted, the entry covers every method the resource supports for that entity set. MUST NOT be present for a bound action or function.<a href="#section-4.3.7-3.4" class="pilcrow">¶</a>
 </li>
           </ul>
-<div class="lang-json sourcecode" id="section-4.3.7-4">
+<p id="section-4.3.7-4">CSDL allows a bound action or function to be overloaded. Bound action overloads differ in binding parameter type, and bound function overloads in binding parameter type or in the set of non-binding parameter names. An entry's <code>operation</code> and <code>binding</code>, with <code>parameters</code> for a function, therefore select exactly one overload.<a href="#section-4.3.7-4" class="pilcrow">¶</a></p>
+<p id="section-4.3.7-5">An issuer narrowing the grant <a href="#auth-token-extensions" class="auto internal xref">Section 9</a> MAY narrow an entity set's <code>methods</code> to a subset of the methods the R3 document's entry covers.<a href="#section-4.3.7-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.3.7-6">
 <pre>{
   "vocabulary": "urn:aauth:vocabulary:odata",
   "operations": [
     { "operation": "Events", "methods": ["GET", "POST", "PATCH"] },
-    { "operation": "Events/SendCancellation" }
+    { "operation": "Calendar.SendCancellation",
+      "binding": "Calendar.Event" },
+    { "operation": "Calendar.FreeSlots",
+      "binding": "Collection(Calendar.Event)",
+      "parameters": ["start", "end"] }
   ]
 }
 
-</pre><a href="#section-4.3.7-4" class="pilcrow">¶</a>
+</pre><a href="#section-4.3.7-6" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -1801,9 +1817,8 @@ svg {
             </tr>
           </tbody>
         </table>
-<p id="section-5.4-3">For OData, the annotation is applied to the entity set or bound operation the R3 operation identifier names <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>.<a href="#section-5.4-3" class="pilcrow">¶</a></p>
-<p id="section-5.4-4">OpenAPI, using a specification extension on the Operation Object:<a href="#section-5.4-4" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-5.4-5">
+<p id="section-5.4-3">OpenAPI, using a specification extension on the Operation Object:<a href="#section-5.4-3" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-5.4-4">
 <pre>"/datasets/{id}/purchase": {
   "post": {
     "operationId": "purchaseDataset",
@@ -1812,10 +1827,10 @@ svg {
   }
 }
 
-</pre><a href="#section-5.4-5" class="pilcrow">¶</a>
+</pre><a href="#section-5.4-4" class="pilcrow">¶</a>
 </div>
-<p id="section-5.4-6">MCP, using <code>_meta</code> on the tool with a prefix per that specification's convention:<a href="#section-5.4-6" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-5.4-7">
+<p id="section-5.4-5">MCP, using <code>_meta</code> on the tool with a prefix per that specification's convention:<a href="#section-5.4-5" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-5.4-6">
 <pre>{
   "name": "purchase_dataset",
   "_meta": {
@@ -1824,9 +1839,27 @@ svg {
   }
 }
 
-</pre><a href="#section-5.4-7" class="pilcrow">¶</a>
+</pre><a href="#section-5.4-6" class="pilcrow">¶</a>
 </div>
-<p id="section-5.4-8">The OpenAPI encoding deliberately does not use the Operation Object's <code>security</code> field. AAuth does not correspond to any OpenAPI security scheme type, and tooling acting on a misdeclared scheme would do the wrong thing, where an unrecognized <code>x-</code> extension is ignored.<a href="#section-5.4-8" class="pilcrow">¶</a></p>
+<p id="section-5.4-7">The OpenAPI encoding deliberately does not use the Operation Object's <code>security</code> field. AAuth does not correspond to any OpenAPI security scheme type, and tooling acting on a misdeclared scheme would do the wrong thing, where an unrecognized <code>x-</code> extension is ignored.<a href="#section-5.4-7" class="pilcrow">¶</a></p>
+<p id="section-5.4-8">OData, using two terms declared in a vocabulary whose namespace is <code>dev.aauth.R3.V1</code> (<span>[<a href="#OData-CSDL" class="cite xref">OData-CSDL</a>]</span>):<a href="#section-5.4-8" class="pilcrow">¶</a></p>
+<div class="lang-xml sourcecode" id="section-5.4-9">
+<pre>&lt;edmx:Edmx xmlns:edmx="http://docs.oasis-open.org/odata/ns/edmx"
+           Version="4.0"&gt;
+  &lt;edmx:DataServices&gt;
+    &lt;Schema xmlns="http://docs.oasis-open.org/odata/ns/edm"
+            Namespace="dev.aauth.R3.V1" Alias="AAuth"&gt;
+      &lt;Term Name="AccessMode" Type="Edm.String"
+            AppliesTo="EntitySet Action Function"/&gt;
+      &lt;Term Name="Budget" Type="Edm.Boolean" DefaultValue="true"
+            AppliesTo="EntitySet Action Function"/&gt;
+    &lt;/Schema&gt;
+  &lt;/edmx:DataServices&gt;
+&lt;/edmx:Edmx&gt;
+
+</pre><a href="#section-5.4-9" class="pilcrow">¶</a>
+</div>
+<p id="section-5.4-10"><code>AccessMode</code> is a string carrying one of the values in <a href="#access-mode-annotation" class="auto internal xref">Section 5.1</a>. <code>Budget</code> is a boolean, and an <code>Annotation</code> naming it without a value is <code>true</code>, the term's <code>DefaultValue</code>. Each is applied to the entity set, bound action, or bound function the R3 operation identifier names <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>. A <code>$metadata</code> document brings the terms into scope with an <code>edmx:Include</code> naming the namespace. The alias <code>AAuth</code> used in this document is the one the vocabulary declares; a <code>$metadata</code> document chooses its own alias in <code>edmx:Include</code>, so a client identifies the terms by namespace.<a href="#section-5.4-10" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="no-annotation-encoding">
@@ -1997,9 +2030,10 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
             <strong>Infinite caching by the AS.</strong> A document that verifies against its hash need never be re-fetched.<a href="#section-7.2-4.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-7.2-4.2">
-            <strong>Permanent audit records.</strong> An auth token carrying <code>r3_s256</code> identifies the exact authorization semantics that were approved, regardless of subsequent changes at the same URI.<a href="#section-7.2-4.2" class="pilcrow">¶</a>
+            <strong>Audit records.</strong> An auth token carrying <code>r3_s256</code> identifies the exact authorization semantics that were approved, regardless of subsequent changes at the same URI.<a href="#section-7.2-4.2" class="pilcrow">¶</a>
 </li>
         </ul>
+<p id="section-7.2-5">Verifying such a record later needs the bytes that were hashed. Either of two things is enough: a retained copy of the document, or an <code>r3_uri</code> whose bytes never change, for example because the resource serves each revision at a new URI. Without either, <code>r3_s256</code> still names the approved document, but nothing remains to check it against.<a href="#section-7.2-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="resource-token-extensions">
@@ -2087,7 +2121,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
         <h3 id="name-auth-token-delivery">
 <a href="#section-8.2" class="section-number selfRef">8.2. </a><a href="#name-auth-token-delivery" class="section-name selfRef">Auth Token Delivery</a>
         </h3>
-<p id="section-8.2-1">In four-party access the PS verifies the AS's auth token before returning it to the agent (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its <code>r3_uri</code> and <code>r3_s256</code> equal those of the resource token the PS sent, and that every operation in <code>r3_granted</code> and <code>r3_per_call</code> appears in the <code>operations</code> of that R3 document. An auth token that fails either check fails delivery verification, and the PS returns <code>as_unreachable</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes).<a href="#section-8.2-1" class="pilcrow">¶</a></p>
+<p id="section-8.2-1">In four-party access the PS verifies the AS's auth token before returning it to the agent (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Auth Token Delivery). When the token carries R3 claims, the PS also verifies that its <code>r3_uri</code> and <code>r3_s256</code> equal those of the resource token the PS sent, and that every operation in <code>r3_granted</code> and <code>r3_per_call</code> appears in the <code>operations</code> of that R3 document. An OData entity set entry appears there when the document's entry for that entity set covers every method the token's entry covers <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>. An auth token that fails either check fails delivery verification, and the PS returns <code>as_unreachable</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes).<a href="#section-8.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="caching">
@@ -2095,7 +2129,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
         <h3 id="name-caching">
 <a href="#section-8.3" class="section-number selfRef">8.3. </a><a href="#name-caching" class="section-name selfRef">Caching</a>
         </h3>
-<p id="section-8.3-1">The issuer is not required to retain R3 documents beyond their immediate use in token issuance. Its audit log records <code>r3_uri</code> and <code>r3_s256</code>, which is enough to re-fetch and verify the document later.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
+<p id="section-8.3-1">The issuer is not required to retain R3 documents beyond their immediate use in token issuance. Its audit log records <code>r3_uri</code> and <code>r3_s256</code>, which identify the document. Checking the document later needs its bytes <a href="#content-addressing" class="auto internal xref">Section 7.2</a>.<a href="#section-8.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
@@ -2152,14 +2186,14 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 
 </pre><a href="#section-9-5" class="pilcrow">¶</a>
 </div>
-<p id="section-9-6"><strong><code>r3_uri</code></strong> and <strong><code>r3_s256</code></strong> provide audit provenance: a permanent, verifiable record of which R3 document was in effect at approval time. The issuer can verify the R3 document by fetching <code>r3_uri</code> and checking <code>r3_s256</code>.<a href="#section-9-6" class="pilcrow">¶</a></p>
+<p id="section-9-6"><strong><code>r3_uri</code></strong> and <strong><code>r3_s256</code></strong> provide audit provenance: a record of which R3 document was in effect at approval time, verifiable for as long as that document's bytes can be obtained <a href="#content-addressing" class="auto internal xref">Section 7.2</a>.<a href="#section-9-6" class="pilcrow">¶</a></p>
 <p id="section-9-7"><strong><code>r3_granted</code></strong> and <strong><code>r3_per_call</code></strong> use the same vocabulary-specific operation format as the R3 document's <code>operations</code> field and the agent's <code>r3_operations</code> request:<a href="#section-9-7" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-9-8.1">
           <strong><code>vocabulary</code></strong> (REQUIRED). The vocabulary URI.<a href="#section-9-8.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-8.2">
-          <strong><code>operations</code></strong> (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document.<a href="#section-9-8.2" class="pilcrow">¶</a>
+          <strong><code>operations</code></strong> (REQUIRED). An array of operations using the vocabulary-specific structure. The issuer MAY narrow the grant to fewer operations than defined in the R3 document, and for an OData entity set to a subset of the methods the R3 document's entry covers <a href="#odata-vocabulary" class="auto internal xref">Section 4.3.7</a>.<a href="#section-9-8.2" class="pilcrow">¶</a>
 </li>
       </ul>
 <p id="section-9-9">The distinction: <code>r3_granted</code> operations are fully authorized and the resource serves them. <code>r3_per_call</code> operations require the resource to challenge when the agent actually calls. On the challenge the resource builds a <strong>per-call proposal</strong> <a href="#per-call-proposals" class="auto internal xref">Section 10</a> — a content-addressed document carrying the specific parameters of the call — and the issuer evaluates those concrete parameters before issuing a per-call auth token.<a href="#section-9-9" class="pilcrow">¶</a></p>
@@ -2545,8 +2579,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 <a href="#section-13" class="section-number selfRef">13. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-13-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-13-1" class="pilcrow">¶</a></p>
-<p id="section-13-2">This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.<a href="#section-13-2" class="pilcrow">¶</a></p>
-<p id="section-13-3">There are currently no known implementations.<a href="#section-13-3" class="pilcrow">¶</a></p>
+<p id="section-13-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-13-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -2555,73 +2588,96 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 <a href="#section-14" class="section-number selfRef">14. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
 <p id="section-14-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-14-1" class="pilcrow">¶</a></p>
-<p id="section-14-2">Everything below is a change to the editor's copy, made while the design was being explored against implementations in progress. Earlier entries were logged under <code>-01</code> and <code>-02</code> before it was settled that the whole of this work becomes the first submission; they are one list here, which is <code>draft-hardt-aauth-r3-00</code>. Readers wanting the detail behind any entry will find it in the repository's history and pull requests.<a href="#section-14-2" class="pilcrow">¶</a></p>
+<p id="section-14-2">Everything under <code>draft-hardt-aauth-r3-00</code> is a change to the editor's copy, made while the design was being explored against implementations in progress. Earlier entries were logged under <code>-01</code> and <code>-02</code> before it was settled that the whole of this work becomes the first submission; they are one list here, which is <code>draft-hardt-aauth-r3-00</code>. Readers wanting the detail behind any entry will find it in the repository's history and pull requests.<a href="#section-14-2" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-14-3.1">
-          <p id="section-14-3.1.1">draft-hardt-aauth-r3-00<a href="#section-14-3.1.1" class="pilcrow">¶</a></p>
+          <p id="section-14-3.1.1">draft-hardt-aauth-r3-01<a href="#section-14-3.1.1" class="pilcrow">¶</a></p>
 <ul class="compact">
-<li class="compact" id="section-14-3.1.2.1">Aligned with AAuth Protocol -11 as published. A party fetching an R3 document signs as a server under the <code>jwks_uri</code> scheme, and the entitled PS is the resource token's <code>ps</code>, which on a per-call challenge comes from the auth token the request carried, not a person token. The PS renders <code>display</code> as resource-asserted content per Consent Presentation. Issuer Processing verifies the resource token and its <code>presented_token</code> per Resource Token Verification, and no longer provides for an AS reached other than by a PS-to-AS token request, since the PS is the only caller. A per-call auth token expires no later than the auth token presented on the call, and under <code>202</code> its retained result is the pending URL's exception to <code>410 Gone</code>. The access-mode ladder rests on a resource verifying a person token or an auth token before issuing a resource token. A runtime requirement may arrive on a <code>202</code> as well as a <code>401</code>. The JWT claim registrations name a change controller.<a href="#section-14-3.1.2.1" class="pilcrow">¶</a>
+<li class="compact" id="section-14-3.1.2.1">Each standard vocabulary cites its format as a normative reference and names the revision its identifiers come from: MCP 2025-06-18, OpenAPI 3.2.1, gRPC over HTTP2 as of gRPC 1.84.0 with proto3 service definitions, GraphQL September 2025, AsyncAPI 3.0.0, WSDL 1.1, and OData CSDL 4.01. Issue #249.<a href="#section-14-3.1.2.1" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.2">A person token or auth token satisfies an <code>agent-token</code> operation only where the resource does not decide on the agent identifier. Where it does, the resource answers <code>requirement=agent-token</code>, and the agent presents its agent token for that call.<a href="#section-14-3.1.2.2" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.2">An AsyncAPI operation is identified by its key in the root <code>operations</code> object. <code>action</code> stays OPTIONAL and, when present, MUST equal the <code>action</code> of that operation in the resource's AsyncAPI document, which states it from the resource's perspective. Issue #246.<a href="#section-14-3.1.2.2" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.3">A per-call approval that outlasts the presented auth token: the PS answers <code>expired_presented_token</code>, the agent refreshes top down and resubmits the call, and the PS SHOULD apply the approval it already recorded. Under <code>202</code> delivery the held invocation is re-requested.<a href="#section-14-3.1.2.3" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.3">Every OpenAPI operation offered through R3 MUST have an <code>operationId</code>, unique across the document, and the rule covers operations under <code>webhooks</code> and <code>callbacks</code>. An operation without one is not offered through R3. A resource SHOULD NOT change an advertised <code>operationId</code>; a changed one names a different operation, which existing grants do not cover. Issue #255.<a href="#section-14-3.1.2.3" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.4">
-              <code>r3_operations</code> MAY be sent in place of <code>scope</code> at the authorization endpoint.<a href="#section-14-3.1.2.4" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.4">Verifying an audit record later needs the R3 document's bytes, from a retained copy or from an <code>r3_uri</code> whose bytes never change. The audit claims no longer call the record permanent. Issue #247.<a href="#section-14-3.1.2.4" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.5">R3 Processing, Issuer Processing (was AS Processing), Auth Token Extensions, and Per-Call Proposals name the auth token's issuer: the PS in three-party access, the AS in four-party access.<a href="#section-14-3.1.2.5" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.5">Declared the OData annotation terms in vocabulary <code>dev.aauth.R3.V1</code>, alias <code>AAuth</code>: <code>AccessMode</code> is an <code>Edm.String</code> and <code>Budget</code> an <code>Edm.Boolean</code> defaulting to <code>true</code>, both applying to entity sets and bound actions and functions. Issue #248.<a href="#section-14-3.1.2.5" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.6">
-              <code>session-token</code> stays out of annotations for a stated reason: R3 grants travel in auth tokens, and a session token is the resource's own credential and carries none.<a href="#section-14-3.1.2.6" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.6">A GraphQL entry names a root operation type and a root field (<code>type</code> and <code>field</code>), validated against the schema, in place of the operation name, which is defined in the agent's executable document and not in the schema. An operation the agent executes matches a grant only when every root field it selects does. Issue #243.<a href="#section-14-3.1.2.6" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.7">Added Auth Token Delivery: in four-party access the PS verifies that the AS's auth token carries the resource token's <code>r3_uri</code> and <code>r3_s256</code>, and that <code>r3_granted</code> and <code>r3_per_call</code> fall within the R3 document's <code>operations</code>. A failure is <code>as_unreachable</code>.<a href="#section-14-3.1.2.7" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.7">The WSDL vocabulary covers WSDL 1.1 only, and only documents in which each offered operation's identifier, <code>operation</code> with <code>service</code> where given, identifies exactly one operation. A resource cannot use the vocabulary for a document with overloaded operations or with same-named operations it cannot tell apart, and MUST NOT advertise it for one. Issue #244.<a href="#section-14-3.1.2.7" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.8">Consistency pass against AAuth Protocol -11. The base-claim recitals in Resource Token Extensions and Auth Token Extensions are replaced by pointers to the protocol, since they had drifted twice; they also called the issuer an "Auth server", which is not a term. The access-mode ladder no longer rests on every request carrying an agent token, which -11 removed. The authorization endpoint example presents a person token. The single-use rule points at the protocol's Deferred Delivery rule for the retained result instead of restating it.<a href="#section-14-3.1.2.8" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.8">OData: an entity set entry without <code>methods</code> covers every method the resource supports for that entity set, and narrowing in <code>r3_granted</code> or <code>r3_per_call</code> means a subset of the methods the R3 document's entry covers. A bound action is identified by its namespace-qualified name and <code>binding</code>, its binding parameter type, and a bound function also by <code>parameters</code>, its non-binding parameter names, so an entry selects one overload. The <code>EntitySet/Name</code> form is removed. Issue #245.<a href="#section-14-3.1.2.8" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.9">Resource token recital: <code>presented_jti</code> is the <code>jti</code> of the token the request carried, the person token or, on a per-call challenge, the auth token, and <code>ps</code> and <code>sub</code> are copied from that token. Follows AAuth Protocol -11, issue #152 there.<a href="#section-14-3.1.2.9" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.1.2.9">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-14-3.1.2.9" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.10">Rewrote Why Not RAR and the Comparison with RAR table. The argument led with directionality — RAR client-declared, R3 resource-declared — which is no longer the live counterposition: OAuth Transaction Authorization Challenge (<span>[<a href="#I-D.rosomakho-oauth-txn-challenge" class="cite xref">I-D.rosomakho-oauth-txn-challenge</a>]</span>) has the protected resource sign <code>authorization_details</code> in a challenge from which the AS derives the granted authorization details. The comparison is now against resource-declared RAR, and rests on content addressing, agent opacity, and carriage by reference. The complementary position is kept and restated.<a href="#section-14-3.1.2.10" class="pilcrow">¶</a>
+          </ul>
 </li>
-            <li class="compact" id="section-14-3.1.2.11">Added Approving Release Rather Than Execution: for an operation with no side effects, a resource MAY run the call and seek approval to release the result rather than to execute. No wire change — <code>access_mode</code> stays <code>per-call</code> and the <code>202</code> deferred delivery already holds the invocation. The proposal then describes the actual result rather than inferring consequence from parameters, and there is nothing for the <code>401</code> comparison step to compare.<a href="#section-14-3.1.2.11" class="pilcrow">¶</a>
+        <li class="compact" id="section-14-3.2">
+          <p id="section-14-3.2.1">draft-hardt-aauth-r3-00<a href="#section-14-3.2.1" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-14-3.2.2.1">Aligned with AAuth Protocol -11 as published. A party fetching an R3 document signs as a server under the <code>jwks_uri</code> scheme, and the entitled PS is the resource token's <code>ps</code>, which on a per-call challenge comes from the auth token the request carried, not a person token. The PS renders <code>display</code> as resource-asserted content per Consent Presentation. Issuer Processing verifies the resource token and its <code>presented_token</code> per Resource Token Verification, and no longer provides for an AS reached other than by a PS-to-AS token request, since the PS is the only caller. A per-call auth token expires no later than the auth token presented on the call, and under <code>202</code> its retained result is the pending URL's exception to <code>410 Gone</code>. The access-mode ladder rests on a resource verifying a person token or an auth token before issuing a resource token. A runtime requirement may arrive on a <code>202</code> as well as a <code>401</code>. The JWT claim registrations name a change controller.<a href="#section-14-3.2.2.1" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.12">Added the OPTIONAL <code>result</code> member to the proposal document. Its presence signals that the resource has run the operation and is seeking approval to release the result; its resource-defined members describe what the result holds, which is what the PS judges the agent's next request against. The result itself is not carried, and no digest of it: the resource would be hashing bytes only it holds, which no reader of the proposal ever obtains to check it against.<a href="#section-14-3.1.2.12" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.2">A person token or auth token satisfies an <code>agent-token</code> operation only where the resource does not decide on the agent identifier. Where it does, the resource answers <code>requirement=agent-token</code>, and the agent presents its agent token for that call.<a href="#section-14-3.2.2.2" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.13">
-              <code>display</code> MUST state that the operation has run where the resource executed before seeking approval, and a resource MUST NOT execute before approval where execution is itself the audited, metered, or billed event. Also stated that the resource decides what of the result it puts in the proposal and what it releases — the same privacy control as for parameter digests, applied on the output side.<a href="#section-14-3.1.2.13" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.3">A per-call approval that outlasts the presented auth token: the PS answers <code>expired_presented_token</code>, the agent refreshes top down and resubmits the call, and the PS SHOULD apply the approval it already recorded. Under <code>202</code> delivery the held invocation is re-requested.<a href="#section-14-3.2.2.3" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.14">Budget accounting for a call executed but not released: a metered or billed execution is not a candidate for release gating, since approval MUST precede it; otherwise whether a declined release draws down a budget is the resource's metering policy, as for a failed call in AAuth Budgets (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>).<a href="#section-14-3.1.2.14" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.4">
+              <code>r3_operations</code> MAY be sent in place of <code>scope</code> at the authorization endpoint.<a href="#section-14-3.2.2.4" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.15">Brought the base-claim recitals in Resource Token Extensions and Auth Token Extensions up to AAuth Protocol -11. The <code>agent</code> claim is gone from both tokens: a resource token now carries <code>ps</code>, <code>sub</code>, and <code>presented_jti</code>, and an auth token carries <code>ps</code> and a REQUIRED directed <code>sub</code>, with <code>mission_s256</code> OPTIONAL. The examples were updated to match, including the auth token's <code>sub</code>, which showed an email address where the value is an opaque directed identifier.<a href="#section-14-3.1.2.15" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.5">R3 Processing, Issuer Processing (was AS Processing), Auth Token Extensions, and Per-Call Proposals name the auth token's issuer: the PS in three-party access, the AS in four-party access.<a href="#section-14-3.2.2.5" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.16">AS Processing required the AS to log "the agent identifier" against a resource token that no longer carries one. The step now names identifiers the AS actually holds — <code>ps</code>, <code>sub</code>, and <code>agent_jkt</code> from the resource token — and says where the agent identifier does come from: the <code>sub</code> of the <code>agent_token</code> the PS is REQUIRED to send on the PS-to-AS token request, or of the <code>subagent_token</code> where one is present. An AS reached any other way has no agent token and MUST NOT infer an agent identity.<a href="#section-14-3.1.2.16" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.6">
+              <code>session-token</code> stays out of annotations for a stated reason: R3 grants travel in auth tokens, and a session token is the resource's own credential and carries none.<a href="#section-14-3.2.2.6" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.17">R3 Document Access Restriction identified the entitled PS by the <code>ps</code> claim of the agent token. Under -11 an agent presents a person token in place of its agent token at the authorization endpoint, so the resource may never see an agent token, and that claim is OPTIONAL in any case. The entitled PS is now the issuer of the person token the resource verified, which is the REQUIRED <code>ps</code> claim of the resource token the resource itself issued.<a href="#section-14-3.1.2.17" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.7">Added Auth Token Delivery: in four-party access the PS verifies that the AS's auth token carries the resource token's <code>r3_uri</code> and <code>r3_s256</code>, and that <code>r3_granted</code> and <code>r3_per_call</code> fall within the R3 document's <code>operations</code>. A failure is <code>as_unreachable</code>.<a href="#section-14-3.2.2.7" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.18">Added operation access annotations: a resource states, on the operation in its own vocabulary, which credential the operation requires and whether it consumes budget. The vocabulary is where they go because it is the only description of the resource's operations an agent can read — R3 documents are PS- and AS-only. Annotations are sparse against the resource-wide <code>access_mode</code>, replace it rather than intersect with it, and stay advisory: the runtime <code>AAuth-Requirement</code> remains authoritative. Encodings defined for MCP, OpenAPI, AsyncAPI, and OData; none for gRPC, GraphQL, or WSDL, whose discovery mechanisms do not carry annotations to a generic caller.<a href="#section-14-3.1.2.18" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.8">Consistency pass against AAuth Protocol -11. The base-claim recitals in Resource Token Extensions and Auth Token Extensions are replaced by pointers to the protocol, since they had drifted twice; they also called the issuer an "Auth server", which is not a term. The access-mode ladder no longer rests on every request carrying an agent token, which -11 removed. The authorization endpoint example presents a person token. The single-use rule points at the protocol's Deferred Delivery rule for the retained result instead of restating it.<a href="#section-14-3.2.2.8" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.19">Added the <code>access_mode</code> value <code>per-call</code>, for a resource or an operation that authorizes each invocation individually against its parameters, and registered it in the AAuth Access Mode Value Registry.<a href="#section-14-3.1.2.19" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.9">Resource token recital: <code>presented_jti</code> is the <code>jti</code> of the token the request carried, the person token or, on a per-call challenge, the auth token, and <code>ps</code> and <code>sub</code> are copied from that token. Follows AAuth Protocol -11, issue #152 there.<a href="#section-14-3.2.2.9" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.20">Renamed the auth token claim <code>r3_conditional</code> to <code>r3_per_call</code>, matching the <code>per-call</code> access mode. "Conditional" did not say what the condition was.<a href="#section-14-3.1.2.20" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.10">Rewrote Why Not RAR and the Comparison with RAR table. The argument led with directionality — RAR client-declared, R3 resource-declared — which is no longer the live counterposition: OAuth Transaction Authorization Challenge (<span>[<a href="#I-D.rosomakho-oauth-txn-challenge" class="cite xref">I-D.rosomakho-oauth-txn-challenge</a>]</span>) has the protected resource sign <code>authorization_details</code> in a challenge from which the AS derives the granted authorization details. The comparison is now against resource-declared RAR, and rests on content addressing, agent opacity, and carriage by reference. The complementary position is kept and restated.<a href="#section-14-3.2.2.10" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.21">Removed the <code>version</code> field. R3 documents are content-addressed, so a revision is a different document at a different hash; <code>version</code> named nothing the hash did not, and nothing prevented two different documents carrying the same value.<a href="#section-14-3.1.2.21" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.11">Added Approving Release Rather Than Execution: for an operation with no side effects, a resource MAY run the call and seek approval to release the result rather than to execute. No wire change — <code>access_mode</code> stays <code>per-call</code> and the <code>202</code> deferred delivery already holds the invocation. The proposal then describes the actual result rather than inferring consequence from parameters, and there is nothing for the <code>401</code> comparison step to compare.<a href="#section-14-3.2.2.11" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.22">Per-call grants are single-use on either delivery, with completion answered idempotently from the retained result. The <code>401</code> retry gained the comparison semantics it lacked — structural equality for inline parameters, digest equality for <code>s256</code> parameters — and a resource that can hold the invocation SHOULD use the <code>202</code> deferred delivery AAuth Protocol defines, under which nothing is re-sent and nothing is compared. Addresses issue #92.<a href="#section-14-3.1.2.22" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.12">Added the OPTIONAL <code>result</code> member to the proposal document. Its presence signals that the resource has run the operation and is seeking approval to release the result; its resource-defined members describe what the result holds, which is what the PS judges the agent's next request against. The result itself is not carried, and no digest of it: the resource would be hashing bytes only it holds, which no reader of the proposal ever obtains to check it against.<a href="#section-14-3.2.2.12" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.23">Renamed <code>person_token_jti</code> to <code>presented_jti</code>, following AAuth Protocol.<a href="#section-14-3.1.2.23" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.13">
+              <code>display</code> MUST state that the operation has run where the resource executed before seeking approval, and a resource MUST NOT execute before approval where execution is itself the audited, metered, or billed event. Also stated that the resource decides what of the result it puts in the proposal and what it releases — the same privacy control as for parameter digests, applied on the output side.<a href="#section-14-3.2.2.13" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.24">Added per-call proposals: an <code>r3_conditional</code> operation is challenged at call time, and the resource builds a content-addressed proposal carrying the concrete parameters, which the AS evaluates and the resource binds on retry. A parameter MAY be carried as a digest so large or sensitive values stay between the agent and the resource.<a href="#section-14-3.1.2.24" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.14">Budget accounting for a call executed but not released: a metered or billed execution is not a candidate for release gating, since approval MUST precede it; otherwise whether a declined release draws down a budget is the resource's metering policy, as for a failed call in AAuth Budgets (<span>[<a href="#I-D.hardt-aauth-budgets" class="cite xref">I-D.hardt-aauth-budgets</a>]</span>).<a href="#section-14-3.2.2.14" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.25">Added the OPTIONAL <code>account</code> field, carrying the <code>account</code> value the authorization endpoint request named. <code>display</code> SHOULD name the account in terms the person recognises, the value itself being an identifier in the resource's namespace that may be opaque.<a href="#section-14-3.1.2.25" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.15">Brought the base-claim recitals in Resource Token Extensions and Auth Token Extensions up to AAuth Protocol -11. The <code>agent</code> claim is gone from both tokens: a resource token now carries <code>ps</code>, <code>sub</code>, and <code>presented_jti</code>, and an auth token carries <code>ps</code> and a REQUIRED directed <code>sub</code>, with <code>mission_s256</code> OPTIONAL. The examples were updated to match, including the auth token's <code>sub</code>, which showed an email address where the value is an opaque directed identifier.<a href="#section-14-3.2.2.15" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.26">Content addressing hashes the bytes as served; canonicalization removed.<a href="#section-14-3.1.2.26" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.16">AS Processing required the AS to log "the agent identifier" against a resource token that no longer carries one. The step now names identifiers the AS actually holds — <code>ps</code>, <code>sub</code>, and <code>agent_jkt</code> from the resource token — and says where the agent identifier does come from: the <code>sub</code> of the <code>agent_token</code> the PS is REQUIRED to send on the PS-to-AS token request, or of the <code>subagent_token</code> where one is present. An AS reached any other way has no agent token and MUST NOT infer an agent identity.<a href="#section-14-3.2.2.16" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.27">A resource MUST compose a single R3 document when the requested operations span more than one of its internal definitions.<a href="#section-14-3.1.2.27" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.17">R3 Document Access Restriction identified the entitled PS by the <code>ps</code> claim of the agent token. Under -11 an agent presents a person token in place of its agent token at the authorization endpoint, so the resource may never see an agent token, and that claim is OPTIONAL in any case. The entitled PS is now the issuer of the person token the resource verified, which is the REQUIRED <code>ps</code> claim of the resource token the resource itself issued.<a href="#section-14-3.2.2.17" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.28">Added operation identifier scope rules, and what a resource aggregating multiple backend services behind one resource identifier MUST do.<a href="#section-14-3.1.2.28" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.18">Added operation access annotations: a resource states, on the operation in its own vocabulary, which credential the operation requires and whether it consumes budget. The vocabulary is where they go because it is the only description of the resource's operations an agent can read — R3 documents are PS- and AS-only. Annotations are sparse against the resource-wide <code>access_mode</code>, replace it rather than intersect with it, and stay advisory: the runtime <code>AAuth-Requirement</code> remains authoritative. Encodings defined for MCP, OpenAPI, AsyncAPI, and OData; none for gRPC, GraphQL, or WSDL, whose discovery mechanisms do not carry annotations to a generic caller.<a href="#section-14-3.2.2.18" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.29">Aligned with the AAuth Protocol: <code>issuer</code> in resource metadata, and <code>dwk</code> values <code>aauth-access.json</code> and <code>aauth-person.json</code> in auth tokens.<a href="#section-14-3.1.2.29" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.19">Added the <code>access_mode</code> value <code>per-call</code>, for a resource or an operation that authorizes each invocation individually against its parameters, and registered it in the AAuth Access Mode Value Registry.<a href="#section-14-3.2.2.19" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-14-3.1.2.30">Initial draft.<a href="#section-14-3.1.2.30" class="pilcrow">¶</a>
+            <li class="compact" id="section-14-3.2.2.20">Renamed the auth token claim <code>r3_conditional</code> to <code>r3_per_call</code>, matching the <code>per-call</code> access mode. "Conditional" did not say what the condition was.<a href="#section-14-3.2.2.20" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.21">Removed the <code>version</code> field. R3 documents are content-addressed, so a revision is a different document at a different hash; <code>version</code> named nothing the hash did not, and nothing prevented two different documents carrying the same value.<a href="#section-14-3.2.2.21" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.22">Per-call grants are single-use on either delivery, with completion answered idempotently from the retained result. The <code>401</code> retry gained the comparison semantics it lacked — structural equality for inline parameters, digest equality for <code>s256</code> parameters — and a resource that can hold the invocation SHOULD use the <code>202</code> deferred delivery AAuth Protocol defines, under which nothing is re-sent and nothing is compared. Addresses issue #92.<a href="#section-14-3.2.2.22" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.23">Renamed <code>person_token_jti</code> to <code>presented_jti</code>, following AAuth Protocol.<a href="#section-14-3.2.2.23" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.24">Added per-call proposals: an <code>r3_conditional</code> operation is challenged at call time, and the resource builds a content-addressed proposal carrying the concrete parameters, which the AS evaluates and the resource binds on retry. A parameter MAY be carried as a digest so large or sensitive values stay between the agent and the resource.<a href="#section-14-3.2.2.24" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.25">Added the OPTIONAL <code>account</code> field, carrying the <code>account</code> value the authorization endpoint request named. <code>display</code> SHOULD name the account in terms the person recognises, the value itself being an identifier in the resource's namespace that may be opaque.<a href="#section-14-3.2.2.25" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.26">Content addressing hashes the bytes as served; canonicalization removed.<a href="#section-14-3.2.2.26" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.27">A resource MUST compose a single R3 document when the requested operations span more than one of its internal definitions.<a href="#section-14-3.2.2.27" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.28">Added operation identifier scope rules, and what a resource aggregating multiple backend services behind one resource identifier MUST do.<a href="#section-14-3.2.2.28" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.29">Aligned with the AAuth Protocol: <code>issuer</code> in resource metadata, and <code>dwk</code> values <code>aauth-access.json</code> and <code>aauth-person.json</code> in auth tokens.<a href="#section-14-3.2.2.29" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-14-3.2.2.30">Initial draft.<a href="#section-14-3.2.2.30" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2645,13 +2701,45 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
 <a href="#section-16.1" class="section-number selfRef">16.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
         </h3>
 <dl class="references">
+<dt id="AsyncAPI">[AsyncAPI]</dt>
+        <dd>
+<span class="refAuthor">AsyncAPI Initiative</span>, <span class="refTitle">"AsyncAPI Specification 3.0.0"</span>, <time datetime="2023" class="refDate">2023</time>, <span>&lt;<a href="https://www.asyncapi.com/docs/reference/specification/v3.0.0">https://www.asyncapi.com/docs/reference/specification/v3.0.0</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="GraphQL">[GraphQL]</dt>
+        <dd>
+<span class="refAuthor">GraphQL Foundation</span>, <span class="refTitle">"GraphQL Specification, September 2025 Edition"</span>, <time datetime="2025-09" class="refDate">September 2025</time>, <span>&lt;<a href="https://spec.graphql.org/September2025/">https://spec.graphql.org/September2025/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="I-D.hardt-oauth-aauth-protocol">[I-D.hardt-oauth-aauth-protocol]</dt>
         <dd>
 <span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Protocol"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol">https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol</a>&gt;</span>. </dd>
 <dd class="break"></dd>
+<dt id="MCP">[MCP]</dt>
+        <dd>
+<span class="refAuthor">Model Context Protocol</span>, <span class="refTitle">"Model Context Protocol Specification, Revision 2025-06-18"</span>, <time datetime="2025-06-18" class="refDate">18 June 2025</time>, <span>&lt;<a href="https://modelcontextprotocol.io/specification/2025-06-18">https://modelcontextprotocol.io/specification/2025-06-18</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OData-CSDL">[OData-CSDL]</dt>
+        <dd>
+<span class="refAuthor">Pizzo, M.</span>, <span class="refAuthor">Handl, R.</span>, and <span class="refAuthor">M. Zurmuehl</span>, <span class="refTitle">"OData Common Schema Definition Language (CSDL) XML Representation Version 4.01"</span>, <span class="refContent">OASIS Standard</span>, <time datetime="2020-05-11" class="refDate">11 May 2020</time>, <span>&lt;<a href="https://docs.oasis-open.org/odata/odata-csdl-xml/v4.01/odata-csdl-xml-v4.01.html">https://docs.oasis-open.org/odata/odata-csdl-xml/v4.01/odata-csdl-xml-v4.01.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="OpenAPI">[OpenAPI]</dt>
+        <dd>
+<span class="refAuthor">OpenAPI Initiative</span>, <span class="refTitle">"OpenAPI Specification v3.2.1"</span>, <time datetime="2026-09-10" class="refDate">10 September 2026</time>, <span>&lt;<a href="https://spec.openapis.org/oas/v3.2.1.html">https://spec.openapis.org/oas/v3.2.1.html</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="Protobuf">[Protobuf]</dt>
+        <dd>
+<span class="refAuthor">Google</span>, <span class="refTitle">"Protobuf Language Specification (Proto3)"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://protobuf.dev/reference/protobuf/proto3-spec/">https://protobuf.dev/reference/protobuf/proto3-spec/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
 <dt id="RFC8126">[RFC8126]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Cotton, M.</span>, <span class="refAuthor">Leiba, B.</span>, and <span class="refAuthor">T. Narten</span>, <span class="refTitle">"Guidelines for Writing an IANA Considerations Section in RFCs"</span>, <span class="seriesInfo">BCP 26</span>, <span class="seriesInfo">RFC 8126</span>, <span class="seriesInfo">DOI 10.17487/RFC8126</span>, <time datetime="2017-06" class="refDate">June 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8126">https://www.rfc-editor.org/info/rfc8126</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="WSDL">[WSDL]</dt>
+        <dd>
+<span class="refAuthor">Christensen, E.</span>, <span class="refAuthor">Curbera, F.</span>, <span class="refAuthor">Meredith, G.</span>, and <span class="refAuthor">S. Weerawarana</span>, <span class="refTitle">"Web Services Description Language (WSDL) 1.1"</span>, <span class="refContent">W3C Note</span>, <time datetime="2001-03-15" class="refDate">15 March 2001</time>, <span>&lt;<a href="https://www.w3.org/TR/2001/NOTE-wsdl-20010315">https://www.w3.org/TR/2001/NOTE-wsdl-20010315</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="gRPC">[gRPC]</dt>
+      <dd>
+<span class="refAuthor">gRPC Authors</span>, <span class="refTitle">"gRPC over HTTP2"</span>, <span class="refContent">gRPC release 1.84.0</span>, <time datetime="2026-09" class="refDate">September 2026</time>, <span>&lt;<a href="https://github.com/grpc/grpc/blob/v1.84.0/doc/PROTOCOL-HTTP2.md">https://github.com/grpc/grpc/blob/v1.84.0/doc/PROTOCOL-HTTP2.md</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
@@ -2672,10 +2760,6 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
         <dd>
 <span class="refAuthor">Rosomakho, Y.</span>, <span class="refAuthor">Campbell, B.</span>, <span class="refAuthor">McGuinness, K.</span>, and <span class="refAuthor">P. Kasselman</span>, <span class="refTitle">"OAuth Transaction Authorization Challenge"</span>, <time datetime="2026-06" class="refDate">June 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-rosomakho-oauth-txn-challenge">https://datatracker.ietf.org/doc/draft-rosomakho-oauth-txn-challenge</a>&gt;</span>. </dd>
 <dd class="break"></dd>
-<dt id="RFC7942">[RFC7942]</dt>
-        <dd>
-<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7942">https://www.rfc-editor.org/info/rfc7942</a>&gt;</span>. </dd>
-<dd class="break"></dd>
 <dt id="RFC9396">[RFC9396]</dt>
       <dd>
 <span class="refAuthor">Lodderstedt, T.</span>, <span class="refAuthor">Richer, J.</span>, and <span class="refAuthor">B. Campbell</span>, <span class="refTitle">"OAuth 2.0 Rich Authorization Requests"</span>, <span class="seriesInfo">RFC 9396</span>, <span class="seriesInfo">DOI 10.17487/RFC9396</span>, <time datetime="2023-05" class="refDate">May 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9396">https://www.rfc-editor.org/info/rfc9396</a>&gt;</span>. </dd>
@@ -2695,7 +2779,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
         </h3>
 <p id="appendix-A.1-1">OAuth 2.0 Rich Authorization Requests (<span>[<a href="#RFC9396" class="cite xref">RFC9396</a>]</span>) defines <code>authorization_details</code> as a structured description of the access being authorized. RAR is a natural reference point for this work, and R3 deliberately does not use or profile it.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
 <p id="appendix-A.1-2">The difference is not directionality. RAR does not require that the client author <code>authorization_details</code>, and OAuth Transaction Authorization Challenge (<span>[<a href="#I-D.rosomakho-oauth-txn-challenge" class="cite xref">I-D.rosomakho-oauth-txn-challenge</a>]</span>) has the resource author them: the protected resource returns a signed challenge whose <code>authorization_details</code> describe the operation it will not perform without approval, the AS validates the challenge and obtains that approval, and the access token it issues carries granted authorization details derived from the challenge. That is resource-declared authorization detail, expressed in RAR. Three properties of R3 survive that comparison.<a href="#appendix-A.1-2" class="pilcrow">¶</a></p>
-<p id="appendix-A.1-3"><strong>Content addressing.</strong> An R3 document is identified by the hash of the bytes the resource served <a href="#content-addressing" class="auto internal xref">Section 7.2</a>. The <code>r3_uri</code> and <code>r3_s256</code> in an auth token name the exact document that was in effect at approval time, and a later reader re-fetches those bytes and verifies the hash, so the audit record is checkable rather than asserted. A challenge carries its <code>authorization_details</code> inline — in the challenge, and again in the token — and nothing versions or addresses them. Two grants over the same operation are two independent copies with no identity relating them, and there is nothing to re-fetch.<a href="#appendix-A.1-3" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-3"><strong>Content addressing.</strong> An R3 document is identified by the hash of the bytes the resource served <a href="#content-addressing" class="auto internal xref">Section 7.2</a>. The <code>r3_uri</code> and <code>r3_s256</code> in an auth token name the exact document that was in effect at approval time, and a later reader holding those bytes, retained or served unchanged at <code>r3_uri</code>, verifies the hash, so the audit record is checkable rather than asserted. A challenge carries its <code>authorization_details</code> inline — in the challenge, and again in the token — and nothing versions or addresses them. Two grants over the same operation are two independent copies with no identity relating them, and there is nothing to re-fetch.<a href="#appendix-A.1-3" class="pilcrow">¶</a></p>
 <p id="appendix-A.1-4"><strong>Agent opacity.</strong> The agent relaying a transaction authorization challenge can read it: the challenge is a signed JWT the client is required to validate, its <code>reason</code> is intended for display, and its <code>reason_uri</code> is dereferenceable by the client. An R3 agent carries the hash of a document the resource will refuse to serve it <a href="#r3-document-access-restriction" class="auto internal xref">Section 11.1</a>. What the access does, what data it touches, and what cannot be undone reach the PS and the AS and never the agent.<a href="#appendix-A.1-4" class="pilcrow">¶</a></p>
 <p id="appendix-A.1-5"><strong>By-reference size.</strong> R3 parameters never enter a token. A large or sensitive value is carried as a digest with an optional excerpt <a href="#large-and-sensitive-payloads" class="auto internal xref">Section 10.3</a>, so the bytes travel directly from the agent to the resource and the proposal the PS renders holds only what the resource chose to put there. Inline <code>authorization_details</code> puts every value in the challenge and in the token, which bounds how much of a call can be described and leaves the resource no way to describe a value without disclosing it.<a href="#appendix-A.1-5" class="pilcrow">¶</a></p>
 <p id="appendix-A.1-6">RAR and R3 remain complementary. RAR is the OAuth-native way to express structured authorization detail, whichever party authors it, and a deployment already carrying <code>authorization_details</code> end to end has a working vocabulary for the operation being authorized. R3 addresses what an inline structure cannot provide: a fixed identity for the semantics that were approved, a description the agent cannot read, and parameters carried by digest.<a href="#appendix-A.1-6" class="pilcrow">¶</a></p>
@@ -2752,7 +2836,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:graphql</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">GraphQL</td>
-            <td class="text-left" rowspan="1" colspan="1">Operation name</td>
+            <td class="text-left" rowspan="1" colspan="1">Root operation type and root field</td>
             <td class="text-left" rowspan="1" colspan="1">GraphQL introspection</td>
           </tr>
           <tr>
@@ -2760,8 +2844,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:asyncapi</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">Event-driven</td>
-            <td class="text-left" rowspan="1" colspan="1">
-              <code>operationId</code>
+            <td class="text-left" rowspan="1" colspan="1">Key in <code>operations</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">AsyncAPI spec URL</td>
           </tr>
@@ -2770,7 +2853,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:wsdl</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">SOAP/WSDL</td>
-            <td class="text-left" rowspan="1" colspan="1">Operation name</td>
+            <td class="text-left" rowspan="1" colspan="1">Operation name, with service name where given</td>
             <td class="text-left" rowspan="1" colspan="1">WSDL document URL</td>
           </tr>
           <tr>
@@ -2778,7 +2861,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
               <code>urn:aauth:vocabulary:odata</code>
 </td>
             <td class="text-left" rowspan="1" colspan="1">OData</td>
-            <td class="text-left" rowspan="1" colspan="1">Entity set or bound operation</td>
+            <td class="text-left" rowspan="1" colspan="1">Entity set, or bound operation's qualified name and binding type, with non-binding parameter names for a function</td>
             <td class="text-left" rowspan="1" colspan="1">
               <code>$metadata</code> URL</td>
           </tr>
@@ -2825,7 +2908,8 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtcGVyc29uK2p3dCJ9
             <td class="text-left" rowspan="1" colspan="1">Audit trail</td>
             <td class="text-left" rowspan="1" colspan="1">Inline copy</td>
             <td class="text-left" rowspan="1" colspan="1">
-              <code>r3_uri</code> and <code>r3_s256</code>, re-fetchable</td>
+              <code>r3_uri</code> and <code>r3_s256</code>, checkable against a retained copy or unchanged bytes at <code>r3_uri</code>
+</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">Large values</td>
