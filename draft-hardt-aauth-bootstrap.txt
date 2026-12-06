@@ -471,8 +471,9 @@ Table of Contents
 
    The agent token's sub is an aauth:local@domain identifier.  The
    domain part is the AP.  The local part identifies the agent install
-   at the AP — it must be stable for the lifetime of the install so PSes
-   and other parties can recognize a returning agent.
+   at the AP.  The agent identifier, the whole aauth:local@domain value,
+   must be stable for the lifetime of the install so PSes and other
+   parties can recognize a returning agent.
 
    APs are free to choose any opaque scheme for the local part: a random
    string assigned at enrollment, a deterministic derivation from the
@@ -594,6 +595,11 @@ Table of Contents
    ephemeral key.  The AP correlates the two keys via the naming JWT's
    payload.
 
+   The AP rejects a naming JWT whose jti it has already accepted, until
+   that JWT's exp.  Each refresh therefore takes a new durable-key
+   signature: a party holding a stolen ephemeral key and one observed
+   naming JWT cannot refresh with them again.
+
 8.2.  Single-Key Refresh
 
    APs that opt for the single-durable pattern Section 4 sign the
@@ -678,6 +684,9 @@ Table of Contents
       the parent's own token carries no parent_agent.
    *  ps is copied from the parent's token.  A sub-agent's person is its
       parent's person.
+   *  cnf.jwk is the sub-agent's own key.  The issuing process refuses a
+      key with the same JWK Thumbprint as the parent's current signing
+      key ([I-D.hardt-oauth-aauth-protocol], Sub-Agent Identity).
    *  exp should not exceed the parent's current agent token exp.  A
       sub-agent that outlives its parent's token has nothing to be a
       sub-agent of; issue for the task's expected duration, and re-issue
@@ -717,9 +726,12 @@ Table of Contents
    3.  The AP verifies the parent's signature and token
        ([I-D.hardt-oauth-aauth-protocol], Agent Token Verification),
        checks that the token carries no parent_agent (a sub-agent may
-       not have sub-agents), and applies its policy: how many sub-agents
-       this parent may have live, what lifetime they get, whether this
-       parent may spawn at all.
+       not have sub-agents), refuses a sub-agent public key with the
+       same JWK Thumbprint as the parent's current signing key
+       ([I-D.hardt-oauth-aauth-protocol], Sub-Agent Identity), and
+       applies its policy: how many sub-agents this parent may have
+       live, what lifetime they get, whether this parent may spawn at
+       all.
    4.  The AP issues the sub-agent token: iss the same as in the
        parent's token, sub formed from the parent's local part and the
        discriminator (its own if the parent offered none, or if the
@@ -937,18 +949,29 @@ Table of Contents
 
    _Note: This section is to be removed before publishing as an RFC._
 
-   This section records the status of known implementations of the
-   patterns described in this document at the time of posting of this
-   Internet-Draft, and is based on a proposal described in [RFC7942].
-   The description of implementations in this section is intended to
-   assist the IETF in its decision processes in progressing drafts to
-   RFCs.
-
-   TBD
+   Known implementations are listed at
+   https://github.com/openid/aauth/blob/main/
+   resources.md#implementations
+   (https://github.com/openid/aauth/blob/main/
+   resources.md#implementations).
 
 15.  Document History
 
    _Note: This section is to be removed before publishing as an RFC._
+
+   *  draft-hardt-aauth-bootstrap-03
+
+      -  Two-Key Refresh: the AP rejects a naming JWT whose jti it has
+         already accepted, until that JWT's exp, so each refresh takes a
+         new durable-key signature.  Issue #251.
+      -  Sub-Agent Tokens: the AP refuses a sub-agent key with the same
+         JWK Thumbprint as the parent's current signing key, matching
+         AAuth Protocol -12.  Issue #234.
+      -  Implementation Status points to the list of known
+         implementations in the OpenID AAuth repository.  Issue #265.
+      -  Agent Identifier Strategies: the whole agent identifier, not
+         only its local part, is stable for the lifetime of the install.
+         Issue #308.
 
    *  draft-hardt-aauth-bootstrap-02
 
@@ -1070,11 +1093,6 @@ Table of Contents
               Google, "Play Integrity API", 2024,
               <https://developer.android.com/google/play/integrity/
               overview>.
-
-   [RFC7942]  Sheffer, Y. and A. Farrel, "Improving Awareness of Running
-              Code: The Implementation Status Section", BCP 205,
-              RFC 7942, DOI 10.17487/RFC7942, July 2016,
-              <https://www.rfc-editor.org/info/rfc7942>.
 
    [WebAuthn] W3C, "Web Authentication: An API for accessing Public Key
               Credentials - Level 3", 2024,

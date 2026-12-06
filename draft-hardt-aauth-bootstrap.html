@@ -1603,7 +1603,7 @@ svg {
       <h2 id="name-agent-identifier-strategies">
 <a href="#section-6" class="section-number selfRef">6. </a><a href="#name-agent-identifier-strategies" class="section-name selfRef">Agent Identifier Strategies</a>
       </h2>
-<p id="section-6-1">The agent token's <code>sub</code> is an <code>aauth:local@domain</code> identifier. The <code>domain</code> part is the AP. The <code>local</code> part identifies the agent install at the AP — it must be stable for the lifetime of the install so PSes and other parties can recognize a returning agent.<a href="#section-6-1" class="pilcrow">¶</a></p>
+<p id="section-6-1">The agent token's <code>sub</code> is an <code>aauth:local@domain</code> identifier. The <code>domain</code> part is the AP. The <code>local</code> part identifies the agent install at the AP. The agent identifier, the whole <code>aauth:local@domain</code> value, must be stable for the lifetime of the install so PSes and other parties can recognize a returning agent.<a href="#section-6-1" class="pilcrow">¶</a></p>
 <p id="section-6-2">APs are free to choose any opaque scheme for the local part: a random string assigned at enrollment, a deterministic derivation from the durable key's thumbprint, a sequential identifier, or a human-readable handle. When deriving from a thumbprint, use the durable key's thumbprint — the ephemeral key rotates on each refresh and is not a stable identifier. Whatever the scheme, the local part must meet the protocol's character and length rules, which allow uppercase letters and reserve <code>+</code> for sub-agents (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Agent Identifiers); a base64url-encoded thumbprint meets them as it stands. Receivers treat the identifier as opaque and compare it exactly, without case-folding.<a href="#section-6-2" class="pilcrow">¶</a></p>
 <div id="per-install-identity">
 <section id="section-6.1">
@@ -1689,6 +1689,7 @@ Signature-Key: sig=jkt-jwt;jwt="eyJhbGc..."
 </div>
 <p id="section-8.1-5">A request with a body to an AP endpoint — enrollment, refresh, or sub-agent issuance — should cover <code>content-digest</code> and <code>content-type</code>, as the protocol requires of a request with a body to a PS or AS (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Covered Components). A refresh body can carry attestation evidence, and an enrollment or sub-agent request carries a public key the AP binds into a token.<a href="#section-8.1-5" class="pilcrow">¶</a></p>
 <p id="section-8.1-6">The <code>jwt</code> parameter value is a JWT signed by the durable key, carrying the ephemeral public key in <code>cnf.jwk</code> along with the other claims the <code>jkt-jwt</code> scheme requires <span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>, and a <code>jti</code> for replay protection. The HTTP signature is produced by the ephemeral key. The AP correlates the two keys via the naming JWT's payload.<a href="#section-8.1-6" class="pilcrow">¶</a></p>
+<p id="section-8.1-7">The AP rejects a naming JWT whose <code>jti</code> it has already accepted, until that JWT's <code>exp</code>. Each refresh therefore takes a new durable-key signature: a party holding a stolen ephemeral key and one observed naming JWT cannot refresh with them again.<a href="#section-8.1-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="single-key-refresh">
@@ -1764,7 +1765,10 @@ Signature-Key: sig=jkt-jwt;jwt="eyJhbGc..."
             <code>ps</code> is copied from the parent's token. A sub-agent's person is its parent's person.<a href="#section-9.1-3.3" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-9.1-3.4">
-            <code>exp</code> should not exceed the parent's current agent token <code>exp</code>. A sub-agent that outlives its parent's token has nothing to be a sub-agent of; issue for the task's expected duration, and re-issue through the same process if the task runs longer.<a href="#section-9.1-3.4" class="pilcrow">¶</a>
+            <code>cnf.jwk</code> is the sub-agent's own key. The issuing process refuses a key with the same JWK Thumbprint as the parent's current signing key (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Sub-Agent Identity).<a href="#section-9.1-3.4" class="pilcrow">¶</a>
+</li>
+          <li class="compact" id="section-9.1-3.5">
+            <code>exp</code> should not exceed the parent's current agent token <code>exp</code>. A sub-agent that outlives its parent's token has nothing to be a sub-agent of; issue for the task's expected duration, and re-issue through the same process if the task runs longer.<a href="#section-9.1-3.5" class="pilcrow">¶</a>
 </li>
         </ul>
 <p id="section-9.1-4">The parent plays no protocol role in issuance here. The operator spawns the sub-agent, and the process that holds the AP key mints its token. What the parent does afterwards — obtain a person token for the sub-agent with <code>subagent_token</code>, pass it to the sub-agent, and later exchange the resource token the sub-agent receives for an auth token — is defined by the protocol (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Parent-Mediated Authorization).<a href="#section-9.1-4" class="pilcrow">¶</a></p>
@@ -1781,7 +1785,7 @@ Signature-Key: sig=jkt-jwt;jwt="eyJhbGc..."
 </li>
           <li id="section-9.2-2.2">The parent sends a signed request to the AP, signing with its own ephemeral key and presenting its own agent token under the <code>jwt</code> scheme (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>). The body carries the sub-agent's public key and, if the parent wants to name it, a discriminator. The signature covers <code>content-digest</code> and <code>content-type</code>, as recommended in <a href="#two-key-refresh" class="auto internal xref">Section 8.1</a>, which binds that key to the parent's signature.<a href="#section-9.2-2.2" class="pilcrow">¶</a>
 </li>
-          <li id="section-9.2-2.3">The AP verifies the parent's signature and token (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Agent Token Verification), checks that the token carries no <code>parent_agent</code> (a sub-agent may not have sub-agents), and applies its policy: how many sub-agents this parent may have live, what lifetime they get, whether this parent may spawn at all.<a href="#section-9.2-2.3" class="pilcrow">¶</a>
+          <li id="section-9.2-2.3">The AP verifies the parent's signature and token (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Agent Token Verification), checks that the token carries no <code>parent_agent</code> (a sub-agent may not have sub-agents), refuses a sub-agent public key with the same JWK Thumbprint as the parent's current signing key (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Sub-Agent Identity), and applies its policy: how many sub-agents this parent may have live, what lifetime they get, whether this parent may spawn at all.<a href="#section-9.2-2.3" class="pilcrow">¶</a>
 </li>
           <li id="section-9.2-2.4">The AP issues the sub-agent token: <code>iss</code> the same as in the parent's token, <code>sub</code> formed from the parent's <code>local</code> part and the discriminator (its own if the parent offered none, or if the parent's collides), <code>parent_agent</code> naming the parent, <code>ps</code> copied from the parent's token, <code>cnf.jwk</code> the sub-agent's public key, <code>exp</code> no later than the parent's token. The AP returns it to the parent, which passes it to the sub-agent.<a href="#section-9.2-2.4" class="pilcrow">¶</a>
 </li>
@@ -1968,8 +1972,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 <a href="#section-14" class="section-number selfRef">14. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-14-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-14-1" class="pilcrow">¶</a></p>
-<p id="section-14-2">This section records the status of known implementations of the patterns described in this document at the time of posting of this Internet-Draft, and is based on a proposal described in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.<a href="#section-14-2" class="pilcrow">¶</a></p>
-<p id="section-14-3">TBD<a href="#section-14-3" class="pilcrow">¶</a></p>
+<p id="section-14-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-14-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -1980,57 +1983,70 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 <p id="section-15-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-15-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-15-2.1">
-          <p id="section-15-2.1.1">draft-hardt-aauth-bootstrap-02<a href="#section-15-2.1.1" class="pilcrow">¶</a></p>
+          <p id="section-15-2.1.1">draft-hardt-aauth-bootstrap-03<a href="#section-15-2.1.1" class="pilcrow">¶</a></p>
 <ul class="compact normal">
-<li class="compact normal" id="section-15-2.1.2.1">Consistency pass against AAuth Protocol -11. Dropped the BCP 14 boilerplate, which an informational document that uses no keywords does not need. The web enrollment sketch no longer issues agent tokens "directed at" a PS: an agent has one person server, carried in <code>ps</code>. The agent-token lifetime bound is the protocol's recommended maximum, not a ceiling. Scheme names are given as prose.<a href="#section-15-2.1.2.1" class="pilcrow">¶</a>
+<li class="compact normal" id="section-15-2.1.2.1">Two-Key Refresh: the AP rejects a naming JWT whose <code>jti</code> it has already accepted, until that JWT's <code>exp</code>, so each refresh takes a new durable-key signature. Issue #251.<a href="#section-15-2.1.2.1" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-15-2.1.2.2">Added Many Agents, One Operator under Self-Hosted Agents: one published AP key, one self-issued token per agent with its own <code>sub</code> and <code>cnf</code> key, agent keys never published, custody by blast radius. The single-key description assumed one agent per domain, and a deployment read it as "each agent holds a key published at a well-known URL". Refresh, enrollment, and Security Considerations gained the several-agent case.<a href="#section-15-2.1.2.2" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-15-2.1.2.2">Sub-Agent Tokens: the AP refuses a sub-agent key with the same JWK Thumbprint as the parent's current signing key, matching AAuth Protocol -12. Issue #234.<a href="#section-15-2.1.2.2" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-15-2.1.2.3">Added Sub-Agent Tokens: the self-hosted case, where the operator's AP self-issues the sub-agent token with <code>parent_agent</code>, a <code>+</code> discriminator, the parent's <code>ps</code>, and a fresh <code>cnf</code> key; and the hosted-AP case, where the parent requests it with its own ephemeral key and token, and the AP checks the parent is top-level, applies policy, and returns the token. The protocol deferred acquisition here and nothing covered it.<a href="#section-15-2.1.2.3" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-15-2.1.2.3">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-15-2.1.2.3" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-15-2.1.2.4">Referenced the AAuth Protocol by its datatracker document URL, which tracks the latest revision.<a href="#section-15-2.1.2.4" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.5">Algorithm identifiers: <code>Ed25519</code> rather than the deprecated polymorphic <code>EdDSA</code>; the <code>cnf.jwk</code> example carries the <code>alg</code> member now required of every conveyed key.<a href="#section-15-2.1.2.5" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.6">The Introduction, Trust in the AP, and Identifier Stability name where the agent token goes: always to the PS, to an AS through the PS, and to a resource only in agent identity and resource-managed access. An agent has one PS, so the <code>sub</code> correlation concern is at resources, not across PSes.<a href="#section-15-2.1.2.6" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.7">The agent token carries <code>ps</code> whenever the agent has a person server.<a href="#section-15-2.1.2.7" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.8">A resource that calls downstream is its own AP and self-issues its agent token, which is not bound to one person.<a href="#section-15-2.1.2.8" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.9">The self-hosted AP key also signs the AP's revocations, under the <code>jwks_uri</code> scheme.<a href="#section-15-2.1.2.9" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.10">The agent identifier's local part follows the protocol's rules, which allow uppercase, and is compared exactly.<a href="#section-15-2.1.2.10" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.11">Refresh: the agent refreshes with five minutes left, then replaces its person tokens and auth tokens, so an agent-token lifetime must exceed that margin. The high-assurance example is 15–30 minutes, not 5–15.<a href="#section-15-2.1.2.11" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.12">The <code>jkt-jwt</code> naming JWT carries the ephemeral key in <code>cnf.jwk</code>, which the scheme requires.<a href="#section-15-2.1.2.12" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.13">A sub-agent token's <code>iss</code> equals its parent's, so only the parent's AP can issue it.<a href="#section-15-2.1.2.13" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.14">An AP revokes a compromised agent's current token at the PS, which revokes what it issued to that agent's <code>sub</code>. The ephemeral-key bound covers the person tokens and auth tokens obtained with the key. The PS reports nothing of a revocation back to the AP.<a href="#section-15-2.1.2.14" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.15">Protocol rules are cited by section name.<a href="#section-15-2.1.2.15" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.16">A request with a body to an AP endpoint should cover <code>content-digest</code> and <code>content-type</code>, as the protocol requires at a PS or AS. The refresh example shows it, and a new example shows the hosted sub-agent request, whose body carries the sub-agent's public key.<a href="#section-15-2.1.2.16" class="pilcrow">¶</a>
-</li>
-            <li class="compact normal" id="section-15-2.1.2.17">Per-Install Identity: the AP may know which of its accounts enrolled an install, but issues each install its own identifier and does not join installs into one agent. It no longer claims the AP keeps no account mappings, which the enrollment sketches contradicted.<a href="#section-15-2.1.2.17" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-15-2.1.2.4">Agent Identifier Strategies: the whole agent identifier, not only its <code>local</code> part, is stable for the lifetime of the install. Issue #308.<a href="#section-15-2.1.2.4" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
         <li class="normal" id="section-15-2.2">
-          <p id="section-15-2.2.1">draft-hardt-aauth-bootstrap-01<a href="#section-15-2.2.1" class="pilcrow">¶</a></p>
+          <p id="section-15-2.2.1">draft-hardt-aauth-bootstrap-02<a href="#section-15-2.2.1" class="pilcrow">¶</a></p>
 <ul class="compact normal">
-<li class="compact normal" id="section-15-2.2.2.1">Major rewrite. The document is now informational guidance for AP implementers. The previously-normative PS bootstrap protocol (PS <code>/bootstrap</code> endpoint, <code>bootstrap_token</code>, bootstrap announcement, agent server [now Agent Provider] <code>bootstrap_endpoint</code> / <code>refresh_endpoint</code> / <code>webauthn_endpoint</code>) has been removed. PS-side binding to a person now happens lazily on the agent's first interaction with the PS per the AAuth Protocol; the bootstrap document covers AP-side enrollment patterns only.<a href="#section-15-2.2.2.1" class="pilcrow">¶</a>
+<li class="compact normal" id="section-15-2.2.2.1">Consistency pass against AAuth Protocol -11. Dropped the BCP 14 boilerplate, which an informational document that uses no keywords does not need. The web enrollment sketch no longer issues agent tokens "directed at" a PS: an agent has one person server, carried in <code>ps</code>. The agent-token lifetime bound is the protocol's recommended maximum, not a ceiling. Scheme names are given as prose.<a href="#section-15-2.2.2.1" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-15-2.2.2.2">Removed Agent-Attested Display Values section; the <code>platform</code> and <code>device</code> parameters are defined and described in the AAuth Protocol.<a href="#section-15-2.2.2.2" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-15-2.2.2.2">Added Many Agents, One Operator under Self-Hosted Agents: one published AP key, one self-issued token per agent with its own <code>sub</code> and <code>cnf</code> key, agent keys never published, custody by blast radius. The single-key description assumed one agent per domain, and a deployment read it as "each agent holds a key published at a well-known URL". Refresh, enrollment, and Security Considerations gained the several-agent case.<a href="#section-15-2.2.2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.3">Added Sub-Agent Tokens: the self-hosted case, where the operator's AP self-issues the sub-agent token with <code>parent_agent</code>, a <code>+</code> discriminator, the parent's <code>ps</code>, and a fresh <code>cnf</code> key; and the hosted-AP case, where the parent requests it with its own ephemeral key and token, and the AP checks the parent is top-level, applies policy, and returns the token. The protocol deferred acquisition here and nothing covered it.<a href="#section-15-2.2.2.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.4">Referenced the AAuth Protocol by its datatracker document URL, which tracks the latest revision.<a href="#section-15-2.2.2.4" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.5">Algorithm identifiers: <code>Ed25519</code> rather than the deprecated polymorphic <code>EdDSA</code>; the <code>cnf.jwk</code> example carries the <code>alg</code> member now required of every conveyed key.<a href="#section-15-2.2.2.5" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.6">The Introduction, Trust in the AP, and Identifier Stability name where the agent token goes: always to the PS, to an AS through the PS, and to a resource only in agent identity and resource-managed access. An agent has one PS, so the <code>sub</code> correlation concern is at resources, not across PSes.<a href="#section-15-2.2.2.6" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.7">The agent token carries <code>ps</code> whenever the agent has a person server.<a href="#section-15-2.2.2.7" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.8">A resource that calls downstream is its own AP and self-issues its agent token, which is not bound to one person.<a href="#section-15-2.2.2.8" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.9">The self-hosted AP key also signs the AP's revocations, under the <code>jwks_uri</code> scheme.<a href="#section-15-2.2.2.9" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.10">The agent identifier's local part follows the protocol's rules, which allow uppercase, and is compared exactly.<a href="#section-15-2.2.2.10" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.11">Refresh: the agent refreshes with five minutes left, then replaces its person tokens and auth tokens, so an agent-token lifetime must exceed that margin. The high-assurance example is 15–30 minutes, not 5–15.<a href="#section-15-2.2.2.11" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.12">The <code>jkt-jwt</code> naming JWT carries the ephemeral key in <code>cnf.jwk</code>, which the scheme requires.<a href="#section-15-2.2.2.12" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.13">A sub-agent token's <code>iss</code> equals its parent's, so only the parent's AP can issue it.<a href="#section-15-2.2.2.13" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.14">An AP revokes a compromised agent's current token at the PS, which revokes what it issued to that agent's <code>sub</code>. The ephemeral-key bound covers the person tokens and auth tokens obtained with the key. The PS reports nothing of a revocation back to the AP.<a href="#section-15-2.2.2.14" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.15">Protocol rules are cited by section name.<a href="#section-15-2.2.2.15" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.16">A request with a body to an AP endpoint should cover <code>content-digest</code> and <code>content-type</code>, as the protocol requires at a PS or AS. The refresh example shows it, and a new example shows the hosted sub-agent request, whose body carries the sub-agent's public key.<a href="#section-15-2.2.2.16" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.2.2.17">Per-Install Identity: the AP may know which of its accounts enrolled an install, but issues each install its own identifier and does not join installs into one agent. It no longer claims the AP keeps no account mappings, which the enrollment sketches contradicted.<a href="#section-15-2.2.2.17" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
         <li class="normal" id="section-15-2.3">
-          <p id="section-15-2.3.1">draft-hardt-aauth-bootstrap-00<a href="#section-15-2.3.1" class="pilcrow">¶</a></p>
+          <p id="section-15-2.3.1">draft-hardt-aauth-bootstrap-01<a href="#section-15-2.3.1" class="pilcrow">¶</a></p>
 <ul class="compact normal">
-<li class="compact normal" id="section-15-2.3.2.1">Initial draft.<a href="#section-15-2.3.2.1" class="pilcrow">¶</a>
+<li class="compact normal" id="section-15-2.3.2.1">Major rewrite. The document is now informational guidance for AP implementers. The previously-normative PS bootstrap protocol (PS <code>/bootstrap</code> endpoint, <code>bootstrap_token</code>, bootstrap announcement, agent server [now Agent Provider] <code>bootstrap_endpoint</code> / <code>refresh_endpoint</code> / <code>webauthn_endpoint</code>) has been removed. PS-side binding to a person now happens lazily on the agent's first interaction with the PS per the AAuth Protocol; the bootstrap document covers AP-side enrollment patterns only.<a href="#section-15-2.3.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-15-2.3.2.2">Removed Agent-Attested Display Values section; the <code>platform</code> and <code>device</code> parameters are defined and described in the AAuth Protocol.<a href="#section-15-2.3.2.2" class="pilcrow">¶</a>
+</li>
+          </ul>
+</li>
+        <li class="normal" id="section-15-2.4">
+          <p id="section-15-2.4.1">draft-hardt-aauth-bootstrap-00<a href="#section-15-2.4.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-15-2.4.2.1">Initial draft.<a href="#section-15-2.4.2.1" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2080,10 +2096,6 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 <dt id="PlayIntegrity">[PlayIntegrity]</dt>
         <dd>
 <span class="refAuthor">Google</span>, <span class="refTitle">"Play Integrity API"</span>, <time datetime="2024" class="refDate">2024</time>, <span>&lt;<a href="https://developer.android.com/google/play/integrity/overview">https://developer.android.com/google/play/integrity/overview</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC7942">[RFC7942]</dt>
-        <dd>
-<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7942">https://www.rfc-editor.org/info/rfc7942</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="WebAuthn">[WebAuthn]</dt>
         <dd>
