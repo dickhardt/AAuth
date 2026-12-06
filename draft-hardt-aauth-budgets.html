@@ -1378,11 +1378,6 @@ svg {
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22">
             <p id="section-toc.1-1.22.1"><a href="#section-22" class="auto internal xref">22</a>. <a href="#name-implementation-status" class="internal xref">Implementation Status</a></p>
-<ul class="compact toc ulBare ulEmpty">
-<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1">
-                <p id="section-toc.1-1.22.2.1.1"><a href="#section-22.1" class="auto internal xref">22.1</a>.  <a href="#name-implementations-in-progress" class="internal xref">Implementations in Progress</a></p>
-</li>
-            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23">
             <p id="section-toc.1-1.23.1"><a href="#section-23" class="auto internal xref">23</a>. <a href="#name-document-history" class="internal xref">Document History</a></p>
@@ -1713,14 +1708,15 @@ svg {
             <strong><code>decimals</code></strong> (REQUIRED). A non-negative integer giving the scale of <code>amount</code>. When <code>unit</code> is an ISO 4217 code, <code>decimals</code> is NOT constrained to that currency's minor unit; see <a href="#why-explicit-scale" class="auto internal xref">Appendix A.2</a>.<a href="#section-4.5-4.3" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-4.5-5">The object appears alongside <code>scope</code> wherever both are present:<a href="#section-4.5-5" class="pilcrow">¶</a></p>
-<div class="lang-json sourcecode" id="section-4.5-6">
+<p id="section-4.5-5">A recipient MUST ignore members of a budget object it does not recognize.<a href="#section-4.5-5" class="pilcrow">¶</a></p>
+<p id="section-4.5-6">The object appears alongside <code>scope</code> wherever both are present:<a href="#section-4.5-6" class="pilcrow">¶</a></p>
+<div class="lang-json sourcecode" id="section-4.5-7">
 <pre>{
   "scope": "inference.completions",
   "budget": { "amount": 5000000, "unit": "USD", "decimals": 6 }
 }
 
-</pre><a href="#section-4.5-6" class="pilcrow">¶</a>
+</pre><a href="#section-4.5-7" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
@@ -2181,7 +2177,7 @@ AAuth-Budget: cost=221200
 <a href="#section-12.3" class="section-number selfRef">12.3. </a><a href="#name-ambiguous-failures" class="section-name selfRef">Ambiguous Failures</a>
         </h3>
 <p id="section-12.3-1">A request whose response never arrives — a dropped connection, an aborted stream — leaves the agent unable to say whether it was metered. No trailer arrives on an aborted stream, and the header that would have carried <code>cost</code> is on the response that was lost.<a href="#section-12.3-1" class="pilcrow">¶</a></p>
-<p id="section-12.3-2">The agent MUST assume the request cost as much as the resource had held for it: <code>reserved</code> where it saw one, and otherwise the request's maximum cost as the resource would have bounded it <a href="#overshoot" class="auto internal xref">Section 14.8</a>. It carries that assumption until a later response's <code>remaining</code> supersedes it, and it SHOULD NOT retry a chargeable request before then.<a href="#section-12.3-2" class="pilcrow">¶</a></p>
+<p id="section-12.3-2">The agent MUST assume the request cost as much as the resource had held for it: <code>reserved</code> where it saw one, and otherwise the request's maximum cost as the resource would have bounded it <a href="#overshoot" class="auto internal xref">Section 14.8</a>. An agent that cannot compute that maximum cost, for example because the resource does not publish its pricing, MUST assume the request cost the full <code>remaining</code> it last saw. It carries that assumption until a later response's <code>remaining</code> supersedes it, and it SHOULD NOT retry a chargeable request before then.<a href="#section-12.3-2" class="pilcrow">¶</a></p>
 <p id="section-12.3-3">Assuming the maximum is the conservative direction: an agent that under-assumes plans spending it does not have and discovers the shortfall as a <code>401</code> <a href="#exhaustion" class="auto internal xref">Section 13</a>.<a href="#section-12.3-3" class="pilcrow">¶</a></p>
 <p id="section-12.3-4">Inference APIs commonly emit final usage in the stream's terminal event. That is application-layer and does not provide the application independence this header exists for, so a resource that emits it and can also send a trailer SHOULD send both. What it does mean is that the exact number exists when the stream ends, and a resource whose runtime offers no trailer has it and no protocol carrier for it until the next response <a href="#cost-omitted" class="auto internal xref">Section 12.1</a>.<a href="#section-12.3-4" class="pilcrow">¶</a></p>
 </section>
@@ -2581,7 +2577,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
               <strong><code>month</code></strong>, <strong><code>year</code></strong>: since the start of the current UTC calendar month or year.<a href="#section-15.2.1-2.3" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-15.2.1-2.4">
-              <strong><code>all_time</code></strong> (REQUIRED): everything the resource has metered against budgets under this key.<a href="#section-15.2.1-2.4" class="pilcrow">¶</a>
+              <strong><code>all_time</code></strong> (REQUIRED unless it exceeds the bound of <a href="#range-limits" class="auto internal xref">Section 4.4</a>): everything the resource has metered against budgets under this key. When it is omitted, the other counters are still reported.<a href="#section-15.2.1-2.4" class="pilcrow">¶</a>
 </li>
           </ul>
 <p id="section-15.2.1-3">All period boundaries are UTC. This is a definition, not a deployment choice: no timezone appears in metadata or in the response, and every party computes the same figure. The cost is that "today" resets mid-afternoon in Auckland, which Stripe Issuing accepts for the same reason this document does — the counter is decision context, not a bill.<a href="#section-15.2.1-3" class="pilcrow">¶</a></p>
@@ -2615,13 +2611,13 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           <h4 id="name-the-signed-response">
 <a href="#section-15.2.4" class="section-number selfRef">15.2.4. </a><a href="#name-the-signed-response" class="section-name selfRef">The Signed Response</a>
           </h4>
-<p id="section-15.2.4-1">Signing the usage response is RECOMMENDED. A resource that signs uses an HTTP Sig with a key from the <code>jwks_uri</code> in its resource metadata <a href="#budget-units" class="auto internal xref">Section 5</a> — the same key material the PS already fetched to verify resource tokens. The signature MUST cover <code>@status</code>, <code>content-type</code>, and <code>content-digest</code>, and MUST be bound to the request by covering the request's <code>@authority</code> and <code>@path</code> with the <code>req</code> parameter (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>).<a href="#section-15.2.4-1" class="pilcrow">¶</a></p>
+<p id="section-15.2.4-1">Signing the usage response is RECOMMENDED. A resource that signs uses an HTTP Sig with a key from the <code>jwks_uri</code> in its resource metadata <a href="#budget-units" class="auto internal xref">Section 5</a> — the same key material the PS already fetched to verify resource tokens. The signature MUST cover <code>@status</code>, <code>content-type</code>, <code>content-digest</code>, and <code>signature-key</code>, and MUST be bound to the request by covering the request's <code>@authority</code> and <code>@path</code> with the <code>req</code> parameter (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>).<a href="#section-15.2.4-1" class="pilcrow">¶</a></p>
 <div class="lang-http sourcecode" id="section-15.2.4-2">
 <pre>HTTP/1.1 200 OK
 Content-Type: application/json
 Content-Digest: sha-256=:...:
 Signature-Input: sig=("@status" "content-type"
-    "content-digest" "@authority";req "@path";req);
+    "content-digest" "signature-key" "@authority";req "@path";req);
     created=1754620001
 Signature: sig=:...signature bytes...:
 Signature-Key: sig=jwks_uri;id="https://inference.example";
@@ -2747,7 +2743,7 @@ Signature-Key: sig=jwks_uri;id="https://inference.example";
 <p id="section-18-5"><strong>Pre-mission inference runs on a mission-less auth token</strong> and lands in the person's usage with no mission attribution. Mission boundaries become natural auth token re-issuance points, which costs nothing: the agent is already talking to its PS to create the mission.<a href="#section-18-5" class="pilcrow">¶</a></p>
 <p id="section-18-6"><strong>AP-bundled inference is out of scope.</strong> Where the agent provider pays for the agent's inference, the agent token is the credential, the person server never appears, and nothing in this document applies. This is the common deployment today, and readers will otherwise assume the extension covers it. The case that does engage this extension is a harness written by the agent provider spending against the <em>person's</em> inference account — which is where a ceiling matters most, because the agent provider's software is deciding how much of the person's money to consume.<a href="#section-18-6" class="pilcrow">¶</a></p>
 <p id="section-18-7"><strong>A TPX provider adds agent support without touching its meter.</strong> A TPX <span>[<a href="#TPX" class="cite xref">TPX</a>]</span> provider already prices per token, reports cost in each response's <code>usage</code>, and enforces a person-granted budget as a hard cap — for human-driven apps holding OAuth grants. Serving agents means accepting AAuth auth tokens carrying <code>budget</code> beside those grants: two authorization envelopes over one metering core. Deployed this way, this extension is the AAuth binding of TPX.<a href="#section-18-7" class="pilcrow">¶</a></p>
-<p id="section-18-8">Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors <a href="#implementation-status" class="auto internal xref">Section 22</a>.<a href="#section-18-8" class="pilcrow">¶</a></p>
+<p id="section-18-8">Neither envelope displaces the other. A person driving an app and an agent acting for that person are different situations, and a provider serving both has one meter under two front doors.<a href="#section-18-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="security-considerations">
@@ -2914,18 +2910,7 @@ Signature-Key: sig=jwks_uri;id="https://inference.example";
 <a href="#section-22" class="section-number selfRef">22. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-22-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-22-1" class="pilcrow">¶</a></p>
-<p id="section-22-2">This section records the status of known implementations of the protocol defined by this specification at the time of posting of this Internet-Draft, and is based on a proposal described in <span>[<a href="#RFC7942" class="cite xref">RFC7942</a>]</span>. The description of implementations in this section is intended to assist the IETF in its decision processes in progressing drafts to RFCs.<a href="#section-22-2" class="pilcrow">¶</a></p>
-<div id="implementations-in-progress">
-<section id="section-22.1">
-        <h3 id="name-implementations-in-progress">
-<a href="#section-22.1" class="section-number selfRef">22.1. </a><a href="#name-implementations-in-progress" class="section-name selfRef">Implementations in Progress</a>
-        </h3>
-<p id="section-22.1-1"><strong>tokenpony</strong> (Infinite Logic PBC) meters LLM inference and implements TPX <span>[<a href="#TPX" class="cite xref">TPX</a>]</span>, an OAuth 2.0 profile carrying the same grant for human-driven apps. That deployment is live, and this extension is being added over the same metering core, with AuthGravity as the person server and Harness News as the agent, in four-party access. TPX is a complete deployment on its own: it needs no person server and nothing from this document, and the two specifications share no wire surface — one meter, two independent authorization envelopes.<a href="#section-22.1-1" class="pilcrow">¶</a></p>
-<p id="section-22.1-2"><strong>Regent Protocol</strong> is in production at get4agent.com (marketplace resource and provisioning server): allocations, refusals with <code>required</code>, the streaming cost-omitted mode, the usage endpoint, and sub-agent delegation. Its open-source resource/PS middleware <code>regent-httpsig</code> (Python, Apache-2.0) publishes test vectors.<a href="#section-22.1-2" class="pilcrow">¶</a></p>
-<p id="section-22.1-3"><strong>The editor</strong> is implementing this extension in several services.<a href="#section-22.1-3" class="pilcrow">¶</a></p>
-<p id="section-22.1-4">Implementation reports and test vectors are expected from these efforts and will be recorded here.<a href="#section-22.1-4" class="pilcrow">¶</a></p>
-</section>
-</div>
+<p id="section-22-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-22-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -2934,11 +2919,26 @@ Signature-Key: sig=jwks_uri;id="https://inference.example";
 <a href="#section-23" class="section-number selfRef">23. </a><a href="#name-document-history" class="section-name selfRef">Document History</a>
       </h2>
 <p id="section-23-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-23-1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-23-2.1">
-          <p id="section-23-2.1.1">draft-hardt-aauth-budgets-00<a href="#section-23-2.1.1" class="pilcrow">¶</a></p>
-<ul class="compact">
-<li class="compact" id="section-23-2.1.2.1">Initial submission, written against draft-hardt-oauth-aauth-protocol-11.<a href="#section-23-2.1.2.1" class="pilcrow">¶</a>
+<ul class="normal">
+<li class="normal" id="section-23-2.1">
+          <p id="section-23-2.1.1">draft-hardt-aauth-budgets-01<a href="#section-23-2.1.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-23-2.1.2.1">Ambiguous Failures: an agent that cannot compute a request's maximum cost, for example because pricing is unpublished, assumes the request cost the full <code>remaining</code> it last saw. Issue #250.<a href="#section-23-2.1.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-23-2.1.2.2">The Budget Object: a recipient MUST ignore members of a budget object it does not recognize. Issue #286.<a href="#section-23-2.1.2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-23-2.1.2.3">Calendar Counters: <code>all_time</code> is REQUIRED unless it exceeds the 15-digit bound of Range Limits; when it is omitted, the other counters are still reported. Issue #287.<a href="#section-23-2.1.2.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-23-2.1.2.4">The Signed Response: the signature covers <code>signature-key</code>, as HTTP Signature Keys requires of a signed response that carries <code>Signature-Key</code>.<a href="#section-23-2.1.2.4" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-23-2.1.2.5">Implementation Status points to the list of known implementations in the OpenID AAuth repository, in place of the implementations in progress. Issue #265.<a href="#section-23-2.1.2.5" class="pilcrow">¶</a>
+</li>
+          </ul>
+</li>
+        <li class="normal" id="section-23-2.2">
+          <p id="section-23-2.2.1">draft-hardt-aauth-budgets-00<a href="#section-23-2.2.1" class="pilcrow">¶</a></p>
+<ul class="compact normal">
+<li class="compact normal" id="section-23-2.2.2.1">Initial submission, written against draft-hardt-oauth-aauth-protocol-11.<a href="#section-23-2.2.2.1" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -3032,10 +3032,6 @@ Signature-Key: sig=jwks_uri;id="https://inference.example";
 <dt id="ODRL">[ODRL]</dt>
         <dd>
 <span class="refAuthor">W3C</span>, <span class="refTitle">"ODRL Vocabulary and Expression 2.2"</span>, <time datetime="2018" class="refDate">2018</time>, <span>&lt;<a href="https://www.w3.org/TR/odrl-vocab/">https://www.w3.org/TR/odrl-vocab/</a>&gt;</span>. </dd>
-<dd class="break"></dd>
-<dt id="RFC7942">[RFC7942]</dt>
-        <dd>
-<span class="refAuthor">Sheffer, Y.</span> and <span class="refAuthor">A. Farrel</span>, <span class="refTitle">"Improving Awareness of Running Code: The Implementation Status Section"</span>, <span class="seriesInfo">BCP 205</span>, <span class="seriesInfo">RFC 7942</span>, <span class="seriesInfo">DOI 10.17487/RFC7942</span>, <time datetime="2016-07" class="refDate">July 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7942">https://www.rfc-editor.org/info/rfc7942</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9396">[RFC9396]</dt>
         <dd>
