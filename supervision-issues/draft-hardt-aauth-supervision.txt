@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                         4 December 2026
-Expires: 7 June 2027
+Intended status: Standards Track                         6 December 2026
+Expires: 9 June 2027
 
 
                            AAuth Supervision
@@ -47,7 +47,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 9 June 2027.
 
 Copyright Notice
 
@@ -523,11 +523,12 @@ Table of Contents
       it answers the agent 403 with denied
       ([I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and
       Mission Endpoint Errors).  The decision MAY carry a reason, a
-      Markdown string.  The PS passes it to the agent as the detail of
-      the denied error body ([I-D.hardt-oauth-aauth-protocol], Error
-      Response Format), or as the reason of a permission: denied
-      response Section 11.3.  For an auth token the decision MAY also
-      carry a suggested_budget Section 11.2.
+      Markdown string.  The PS passes it to the agent unchanged as the
+      detail of the denied error body, which is also Markdown
+      ([I-D.hardt-oauth-aauth-protocol], Error Response Format), or as
+      the reason of a permission: denied response Section 11.3.  For an
+      auth token the decision MAY also carry a suggested_budget
+      Section 11.2.
    *  ask: The SS does not decide, and the PS puts the act to the
       person.  The decision SHOULD carry a summary, a Markdown string
       the PS presents alongside the request; MAY carry a recommendation
@@ -1107,24 +1108,33 @@ Table of Contents
 14.  Replay and Recovery
 
    An SS holds state: the missions it has seen, the tokens issued under
-   them, the reach the person has given earlier answers.  A PS can bring
-   an SS up to date without the SS asking, since the SS never calls the
-   PS.
+   them, its earlier decisions, the reach the person has given earlier
+   answers Section 12.2, and what it learned from an R3 result
+   Section 11.2.  The PS holds the first two authoritatively, and can
+   send them to an SS without the SS asking, since the SS never calls
+   the PS.  The rest is the SS's own.
 
    *Routing change.* When an agent's deciding SS changes, the PS sends
-   the new SS, before any new act: agent.bound for the agent; for each
-   active mission, action: approved with the blob and s256, followed by
-   the mission's log entries in order, each as the event or report it
-   would have been; and person_token.issued and auth_token.issued for
-   each outstanding token.  The id of each replayed event is the id it
-   had, or one the PS mints if the entry predates its record of one.
+   the new SS, before any new act, what it holds authoritatively:
+   agent.bound for the agent; for each active mission, action: approved
+   with the blob and s256; and person_token.issued and auth_token.issued
+   for each outstanding token.  The id of each replayed event is the id
+   it had, or one the PS mints if the PS never sent it.
 
    *Unknown mission.* When the SS answers a request with unknown_mission
    Section 15, the PS replays that mission as above, then resends the
    request under the same sdi or id.
 
+   *SS state.* The SS's own state, such as its earlier decisions, the
+   apply choices the person made, and what it learned from an R3 result,
+   moves from the old SS to the new SS by a mechanism outside this
+   document.  An SS SHOULD offer a way to export its state and to import
+   another SS's.  When the old SS is unavailable, the new SS starts from
+   what the PS sends.
+
    The PS's mission log is authoritative Appendix A.3.  Replay is the PS
-   giving the SS a copy; it is not the SS's record becoming the PS's.
+   giving the SS a copy of what it holds; it is not the SS's record
+   becoming the PS's.
 
 15.  Errors
 
@@ -1336,6 +1346,17 @@ Table of Contents
          proposal, update, or completion and for a person token or auth
          token request, with the reason as the error's detail.  A deny
          for an update leaves the mission active.
+      -  Replay and Recovery: on a routing change the PS sends the new
+         SS only what it holds authoritatively, agent.bound, each active
+         mission's action: approved, and the issued events for
+         outstanding tokens, and no longer replays log entries.  The
+         SS's own state, including its decisions, the person's apply
+         choices, and what it learned from an R3 result, moves from SS
+         to SS by a mechanism outside this document, and an SS SHOULD
+         offer export and import.  Issues #257, #282.
+      -  A deny's Markdown reason reaches the agent unchanged as the
+         detail of the denied error, which the AAuth Protocol makes a
+         Markdown string.
       -  Implementation Status points to the list of known
          implementations in the OpenID AAuth repository.  Issue #265.
 
@@ -1393,7 +1414,8 @@ A.1.  Why the PS Never Decides
    wants it to be: the party that verifies, issues, and records, with no
    judgment of its own.  The reach of an answer Section 12.2 is
    therefore delivered to the SS and applied there, and a person with no
-   SS gets none.
+   SS gets none.  When the person changes supervisor, that policy moves
+   from the old SS to the new one, not through the PS Section 14.
 
 A.2.  Why Three Endpoints
 
@@ -1410,9 +1432,11 @@ A.3.  Why the PS Is Authoritative
    A person may have no SS, one, or several, one per agent.  Only the PS
    sees every act for the person, so only the PS can hold the whole
    record.  The SS holds what it needs, and may drop a mission when it
-   ends.  Replay makes any SS current from the PS's record.  An SS-held
-   record would also require the PS to read from the SS, and the SS is a
-   party the PS trusts to answer, not one it trusts to be reachable.
+   ends.  Replay gives any SS the missions and tokens in the PS's
+   record; the SS's own decisions and the reach of the person's answers
+   move from SS to SS Section 14.  An SS-held record would also require
+   the PS to read from the SS, and the SS is a party the PS trusts to
+   answer, not one it trusts to be reachable.
 
 A.4.  Why the SS Never Calls the PS
 

@@ -1051,7 +1051,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Hardt</td>
-<td class="center">Expires 7 June 2027</td>
+<td class="center">Expires 9 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1064,12 +1064,12 @@ svg {
 <dd class="internet-draft">draft-hardt-aauth-supervision-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-04" class="published">4 December 2026</time>
+<time datetime="2026-12-06" class="published">6 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-09">9 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1110,7 +1110,7 @@ svg {
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 9 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1756,7 +1756,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, a <code>budget</code> no larger than the resource offered <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.2">
-          <code>deny</code>: The PS refuses the act. Except at the permission endpoint, it answers the agent <code>403</code> with <code>denied</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a <code>reason</code>, a Markdown string. The PS passes it to the agent as the <code>detail</code> of the <code>denied</code> error body (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Error Response Format), or as the <code>reason</code> of a <code>permission: denied</code> response <a href="#ss-permission" class="auto internal xref">Section 11.3</a>. For an auth token the decision MAY also carry a <code>suggested_budget</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
+          <code>deny</code>: The PS refuses the act. Except at the permission endpoint, it answers the agent <code>403</code> with <code>denied</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a <code>reason</code>, a Markdown string. The PS passes it to the agent unchanged as the <code>detail</code> of the <code>denied</code> error body, which is also Markdown (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Error Response Format), or as the <code>reason</code> of a <code>permission: denied</code> response <a href="#ss-permission" class="auto internal xref">Section 11.3</a>. For an auth token the decision MAY also carry a <code>suggested_budget</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.3">
           <code>ask</code>: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a <code>summary</code>, a Markdown string the PS presents alongside the request; MAY carry a <code>recommendation</code> of <code>allow</code> or <code>deny</code>; for a mission proposal MAY carry a <code>proposed</code> refinement the PS presents for the person to confirm or edit <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>; and MAY carry <code>apply_options</code>, the reaches the SS offers the person for their answer <a href="#apply" class="auto internal xref">Section 12.2</a>. The PS reports what the person decided in a <code>decision.resolved</code> event <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>.<a href="#section-9-4.3" class="pilcrow">¶</a>
@@ -2359,10 +2359,11 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
       <h2 id="name-replay-and-recovery">
 <a href="#section-14" class="section-number selfRef">14. </a><a href="#name-replay-and-recovery" class="section-name selfRef">Replay and Recovery</a>
       </h2>
-<p id="section-14-1">An SS holds state: the missions it has seen, the tokens issued under them, the reach the person has given earlier answers. A PS can bring an SS up to date without the SS asking, since the SS never calls the PS.<a href="#section-14-1" class="pilcrow">¶</a></p>
-<p id="section-14-2"><strong>Routing change.</strong> When an agent's deciding SS changes, the PS sends the new SS, before any new act: <code>agent.bound</code> for the agent; for each active mission, <code>action: approved</code> with the blob and <code>s256</code>, followed by the mission's log entries in order, each as the event or report it would have been; and <code>person_token.issued</code> and <code>auth_token.issued</code> for each outstanding token. The <code>id</code> of each replayed event is the <code>id</code> it had, or one the PS mints if the entry predates its record of one.<a href="#section-14-2" class="pilcrow">¶</a></p>
+<p id="section-14-1">An SS holds state: the missions it has seen, the tokens issued under them, its earlier decisions, the reach the person has given earlier answers <a href="#apply" class="auto internal xref">Section 12.2</a>, and what it learned from an R3 <code>result</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>. The PS holds the first two authoritatively, and can send them to an SS without the SS asking, since the SS never calls the PS. The rest is the SS's own.<a href="#section-14-1" class="pilcrow">¶</a></p>
+<p id="section-14-2"><strong>Routing change.</strong> When an agent's deciding SS changes, the PS sends the new SS, before any new act, what it holds authoritatively: <code>agent.bound</code> for the agent; for each active mission, <code>action: approved</code> with the blob and <code>s256</code>; and <code>person_token.issued</code> and <code>auth_token.issued</code> for each outstanding token. The <code>id</code> of each replayed event is the <code>id</code> it had, or one the PS mints if the PS never sent it.<a href="#section-14-2" class="pilcrow">¶</a></p>
 <p id="section-14-3"><strong>Unknown mission.</strong> When the SS answers a request with <code>unknown_mission</code> <a href="#errors" class="auto internal xref">Section 15</a>, the PS replays that mission as above, then resends the request under the same <code>sdi</code> or <code>id</code>.<a href="#section-14-3" class="pilcrow">¶</a></p>
-<p id="section-14-4">The PS's mission log is authoritative <a href="#why-ps-authoritative" class="auto internal xref">Appendix A.3</a>. Replay is the PS giving the SS a copy; it is not the SS's record becoming the PS's.<a href="#section-14-4" class="pilcrow">¶</a></p>
+<p id="section-14-4"><strong>SS state.</strong> The SS's own state, such as its earlier decisions, the <code>apply</code> choices the person made, and what it learned from an R3 <code>result</code>, moves from the old SS to the new SS by a mechanism outside this document. An SS SHOULD offer a way to export its state and to import another SS's. When the old SS is unavailable, the new SS starts from what the PS sends.<a href="#section-14-4" class="pilcrow">¶</a></p>
+<p id="section-14-5">The PS's mission log is authoritative <a href="#why-ps-authoritative" class="auto internal xref">Appendix A.3</a>. Replay is the PS giving the SS a copy of what it holds; it is not the SS's record becoming the PS's.<a href="#section-14-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="errors">
@@ -2603,7 +2604,11 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 </li>
             <li class="compact" id="section-20-2.1.2.10">A <code>deny</code> becomes the AAuth Protocol's <code>403</code> <code>denied</code> for a mission proposal, update, or completion and for a person token or auth token request, with the <code>reason</code> as the error's <code>detail</code>. A <code>deny</code> for an update leaves the mission active.<a href="#section-20-2.1.2.10" class="pilcrow">¶</a>
 </li>
-            <li class="compact" id="section-20-2.1.2.11">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-20-2.1.2.11" class="pilcrow">¶</a>
+            <li class="compact" id="section-20-2.1.2.11">Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, <code>agent.bound</code>, each active mission's <code>action: approved</code>, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's <code>apply</code> choices, and what it learned from an R3 <code>result</code>, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.<a href="#section-20-2.1.2.11" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.12">A <code>deny</code>'s Markdown <code>reason</code> reaches the agent unchanged as the <code>detail</code> of the <code>denied</code> error, which the AAuth Protocol makes a Markdown string.<a href="#section-20-2.1.2.12" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.13">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-20-2.1.2.13" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -2675,7 +2680,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-why-the-ps-never-decides">
 <a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-why-the-ps-never-decides" class="section-name selfRef">Why the PS Never Decides</a>
         </h3>
-<p id="appendix-A.1-1">A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer <a href="#apply" class="auto internal xref">Section 12.2</a> is therefore delivered to the SS and applied there, and a person with no SS gets none.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-1">A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer <a href="#apply" class="auto internal xref">Section 12.2</a> is therefore delivered to the SS and applied there, and a person with no SS gets none. When the person changes supervisor, that policy moves from the old SS to the new one, not through the PS <a href="#replay" class="auto internal xref">Section 14</a>.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-three-endpoints">
@@ -2691,7 +2696,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-why-the-ps-is-authoritative">
 <a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-why-the-ps-is-authoritative" class="section-name selfRef">Why the PS Is Authoritative</a>
         </h3>
-<p id="appendix-A.3-1">A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay makes any SS current from the PS's record. An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.3-1">A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay gives any SS the missions and tokens in the PS's record; the SS's own decisions and the reach of the person's answers move from SS to SS <a href="#replay" class="auto internal xref">Section 14</a>. An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-ss-never-calls">
