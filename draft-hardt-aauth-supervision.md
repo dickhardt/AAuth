@@ -56,16 +56,6 @@ organization = "Hellō"
   </front>
 </reference>
 
-<reference anchor="I-D.hardt-aauth-budgets" target="https://datatracker.ietf.org/doc/draft-hardt-aauth-budgets">
-  <front>
-    <title>AAuth Budgets</title>
-    <author initials="D." surname="Hardt" fullname="Dick Hardt">
-      <organization>Hellō</organization>
-    </author>
-    <date year="2026"/>
-  </front>
-</reference>
-
 .# Abstract
 
 This document defines AAuth Supervision — the interface between a Person Server (PS) and a Supervision Server (SS) under the AAuth Protocol ([@!I-D.hardt-oauth-aauth-protocol]). The AAuth Protocol names a Supervisor that evaluates each act an agent asks its PS to authorize: the person by default, or a supervision server the PS consults on the person's behalf. This document specifies how a person connects a supervision server to their PS, how the PS puts each decision to it, how the server answers, and how the PS tells it what happened.
@@ -281,8 +271,8 @@ An SS answers a supervision request in one of four ways. Three are decisions: th
 
 A decision is a `200 OK` whose body is a JSON object with a `decision` member of:
 
-- `allow`: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a `scope` narrower than requested, a `budget` no larger than the resource offered (#ss-auth-token), an `exp` earlier than the PS would otherwise issue, or for a mission proposal the refined mission (#ss-mission-proposal).
-- `deny`: The PS refuses the act. Except at the permission endpoint, it answers the agent `403` with `denied` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a `reason`, a Markdown string. The PS passes it to the agent unchanged as the `detail` of the `denied` error body, which is also Markdown ([@!I-D.hardt-oauth-aauth-protocol], Error Response Format), or as the `reason` of a `permission: denied` response (#ss-permission). For an auth token the decision MAY also carry a `suggested_budget` (#ss-auth-token).
+- `allow`: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a `scope` narrower than requested, an `exp` earlier than the PS would otherwise issue, or for a mission proposal the refined mission (#ss-mission-proposal).
+- `deny`: The PS refuses the act. Except at the permission endpoint, it answers the agent `403` with `denied` ([@!I-D.hardt-oauth-aauth-protocol], Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a `reason`, a Markdown string. The PS passes it to the agent unchanged as the `detail` of the `denied` error body, which is also Markdown ([@!I-D.hardt-oauth-aauth-protocol], Error Response Format), or as the `reason` of a `permission: denied` response (#ss-permission).
 - `ask`: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a `summary`, a Markdown string the PS presents alongside the request; MAY carry a `recommendation` of `allow` or `deny`; for a mission proposal MAY carry a `proposed` refinement the PS presents for the person to confirm or edit (#ss-mission-proposal); and MAY carry `apply_options`, the reaches the SS offers the person for their answer (#apply). The PS reports what the person decided in a `decision.resolved` event (#event-decision-resolved).
 
 ```http
@@ -526,11 +516,9 @@ An `allow` MAY carry `exp`, a time no later than which the issued token's `exp` 
 - `upstream_token`, `subagent_token` (OPTIONAL): As above.
 - `justification` (OPTIONAL): The agent's justification, as it sent it.
 
-An `allow` MAY carry `scope`, a scope narrower than the resource token requested, `budget`, and `exp`. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed `scope`, `budget`, or `exp` to the AS treats the `allow` as an `ask` and puts the act to the person.
+An `allow` MAY carry `scope`, a scope narrower than the resource token requested, and `exp`. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed `scope` or `exp` to the AS treats the `allow` as an `ask` and puts the act to the person.
 
-The `budget` member is a budget object ([@?I-D.hardt-aauth-budgets], The Budget Object), and MAY be present only when the resource token carries `budget`. Its `unit` and `decimals` MUST equal those of the resource token's `budget`, and its `amount` MUST NOT exceed the resource token's. The PS applies it as it applies a narrowed `scope`: it issues the auth token with that `budget`, or in four-party access sends it as the `budget` parameter of the PS-to-AS token request ([@?I-D.hardt-aauth-budgets], PS-to-AS Token Request Extensions). An `allow` without `budget` grants the resource token's `budget` unchanged, as an `allow` without `scope` grants the scope requested.
-
-On `deny`, the PS answers the agent's auth token request with `denied`. A `deny` MAY carry `suggested_budget` ([@?I-D.hardt-aauth-budgets], Declining with Guidance): a budget object with the `unit` and `decimals` of the resource token's `budget` and the `amount` the SS would currently accept. The PS includes it in the `denied` error response.
+On `deny`, the PS answers the agent's auth token request with `denied`.
 
 ## Permission {#ss-permission}
 
@@ -562,14 +550,14 @@ The event endpoint carries what happened. Every request is a report with an `eve
 | `event` | Members | Meaning |
 |---|---|---|
 | `person_token.issued` | `sdi`, `jti`, `aud`, `exp` | The PS issued a person token under the decision `sdi` |
-| `auth_token.issued` | `sdi`, `jti`, `aud`, `scope`, `budget`, `exp`, `issuer` | The PS issued an auth token, or an AS did on the PS's federation, under `sdi`; `issuer` is the PS or the AS |
+| `auth_token.issued` | `sdi`, `jti`, `aud`, `scope`, `exp`, `issuer` | The PS issued an auth token, or an AS did on the PS's federation, under `sdi`; `issuer` is the PS or the AS |
 | `decision.resolved` | (#event-decision-resolved) | What the person decided after an `ask` or when the SS was unavailable, or that an act ended unanswered while the PS polled the SS |
 | `audit.recorded` | `action`, `description`, `parameters`, `result` | The agent logged an action at the PS's audit endpoint, as it sent it |
 | `interaction.requested` | `type`, `url` | The agent asked the PS to carry an interaction request to the person, and the PS did. Not a decision (#why-interaction-is-an-event) |
 | `agent.bound` | `agent_iss`, `agent_sub` | The PS bound the agent to the person on first approval |
 | `revocation.received` | `token_type`, `iss`, `jti`, `exp` | The PS received a revocation: an agent token from the agent provider, or a resource token from a resource. The SS is told; it has no part in the cascade |
 
-Every event carries the envelope (#envelope). `interaction.requested` is sent for every interaction request the PS carried to the person, of any `type`; `url` is present for `interaction` and `payment`. The `code` of a relayed interaction is not forwarded. `token_type` is `agent_token` for a revocation from an agent provider and `resource_token` for a revocation from a resource. The `budget` of `auth_token.issued` is the `budget` claim of the auth token issued, and is absent when the token carries none.
+Every event carries the envelope (#envelope). `interaction.requested` is sent for every interaction request the PS carried to the person, of any `type`; `url` is present for `interaction` and `payment`. The `code` of a relayed interaction is not forwarded. `token_type` is `agent_token` for a revocation from an agent provider and `resource_token` for a revocation from a resource.
 
 ## Decision Resolved {#event-decision-resolved}
 
@@ -731,7 +719,6 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - `revocation.received` `token_type` is `agent_token` or `resource_token`. Issue #283.
   - A PS that cannot convey a narrowed `scope` or `exp` to the AS treats the `allow` as an `ask`. Issue #284.
   - `interaction.requested` is sent for an interaction request of any `type`. Issue #285.
-  - An `auth_token` `allow` MAY carry `budget`, a budget object no larger than the resource token's, which the PS applies to the auth token as it applies a narrowed `scope`. A `deny` MAY carry `suggested_budget` as AAuth Budgets defines it. `auth_token.issued` carries the `budget` granted. Issue #259.
   - Signed Decisions: the signature covers `signature-key`, as HTTP Signature Keys requires of a signed response that carries `Signature-Key`.
   - A `deny` becomes the AAuth Protocol's `403` `denied` for a mission proposal, update, or completion and for a person token or auth token request, with the `reason` as the error's `detail`. A `deny` for an update leaves the mission active.
   - Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, `agent.bound`, each active mission's `action: approved`, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's `apply` choices, and what it learned from an R3 `result`, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.
