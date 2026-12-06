@@ -275,7 +275,7 @@ Table of Contents
      C.1.  Identity and Foundation
        C.1.1.  Why Per-Instance Agent Identity
        C.1.2.  Why Agents Are Under an Agent Provider
-       C.1.3.  Why an Agent Has a Person
+       C.1.3.  Why Every Agent Has a Person
        C.1.4.  Why Person Tokens
        C.1.5.  Why a Mission Belongs to an Agent
        C.1.6.  Why No Agent Identifier Reaches a Resource
@@ -471,11 +471,13 @@ Table of Contents
    *  *Person*: A user or organization — the legal person — on whose
       behalf an agent acts and who is accountable for the agent's
       actions.
-   *  *Agent*: An HTTP client ([RFC9110], Section 3.5) identified by an
-      agent identifier Section 5.2 and signing with the key its agent
-      token binds to that identifier.  An agent MAY act on behalf of a
-      person.  It MAY have a person server, declared via the ps claim in
-      the agent token.
+   *  *Agent*: An HTTP client ([RFC9110], Section 3.5) acting on behalf
+      of a person, identified by an agent identifier Section 5.2 and
+      signing with the key its agent token binds to that identifier.  A
+      resource that sees only the agent's agent token learns which agent
+      is calling, not which person it acts for.  An agent MAY have a
+      person server, declared via the ps claim in the agent token, which
+      binds the agent to its person Section 13.14.
    *  *Agent Provider (AP)*: A server that manages agent identity and
       issues agent tokens to agents.  Trusted by the person to issue
       agent tokens only to authorized agents.
@@ -2668,9 +2670,10 @@ Table of Contents
 
    *  agent: The agent identifier (aauth:local@domain).
    *  approved_at: ISO 8601 timestamp of when the mission was approved.
-      Two approvals with the same members and the same approved_at have
-      the same bytes and so the same s256; a PS MAY add a member to
-      distinguish otherwise identical approvals.
+      A PS MUST NOT approve a mission whose s256 equals that of a
+      mission it has already approved.  When a new blob would have the
+      same bytes as one it already approved, the PS uses a later
+      approved_at, and MAY use fractional seconds to do so.
    *  description: Markdown string describing the approved mission
       scope.
 
@@ -2796,7 +2799,11 @@ Table of Contents
 
    The PS MUST return as update the exact bytes s256 was computed over,
    and MUST serve those same bytes wherever it later exposes the update,
-   as it does for the mission blob Section 8.2.1.
+   as it does for the mission blob Section 8.2.1.  The PS MUST NOT give
+   two accepted updates to a mission the same s256.  The bytes it
+   persists include the time it accepted the update, and when two
+   updates would otherwise have the same bytes it uses a later time, as
+   for approved_at.
 
    An update does not change the mission.  The blob is immutable,
    mission_s256 is unchanged, and every token carrying it remains valid
@@ -6584,9 +6591,14 @@ Initial request (with Prefer: wait=N)
          member's label names.  A Signature-Key with more than one
          member is invalid_signature.  Other signatures, such as a
          proxy's, are not AAuth signatures.  Issue #275.
-      -  Terminology: an agent is identified by its agent identifier and
-         signs with the key its agent token binds to it.  An agent MAY
-         act on behalf of a person.  Issue #303.
+      -  Terminology: an agent acts on behalf of a person, is identified
+         by its agent identifier, and signs with the key its agent token
+         binds to it.  A resource that sees only the agent token does
+         not learn the person.  Issue #303.
+      -  A PS gives every mission it approves, and every accepted update
+         to a mission, a unique s256, using a later approved_at or
+         acceptance time where the bytes would otherwise repeat.
+         Replaces the MAY added for #242.  Issue #305.
       -  An agent identifier, the agent token's sub, is stable across
          issuance of fresh agent tokens as well as rotation of the
          request-signing key.  Issue #308.
@@ -7219,13 +7231,15 @@ C.1.2.  Why Agents Are Under an Agent Provider
    which keys receive agent tokens, and publishes the JWKS they are
    verified against.
 
-C.1.3.  Why an Agent Has a Person
+C.1.3.  Why Every Agent Has a Person
 
-   The person an agent acts on behalf of is the entity accountable for
-   the agent's actions.  AAuth enables a person server to maintain this
-   link, making it visible and enforceable across the protocol.  When
-   present, the PS ensures there is always an accountable party for
-   authorization decisions, audit, and liability.
+   Every agent acts on behalf of a person — the entity accountable for
+   the agent's actions.  Where the agent presents only its agent token,
+   the person is still there; the resource does not learn who they are.
+   AAuth enables a person server to maintain this link, making it
+   visible and enforceable across the protocol.  When present, the PS
+   ensures there is always an accountable party for authorization
+   decisions, audit, and liability.
 
 C.1.4.  Why Person Tokens
 

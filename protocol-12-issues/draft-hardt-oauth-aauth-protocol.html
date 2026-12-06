@@ -1851,7 +1851,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
                     <p id="section-toc.1-1.22.2.1.2.2.1"><a href="#appendix-C.1.2" class="auto internal xref">C.1.2</a>.  <a href="#name-why-agents-are-under-an-age" class="internal xref">Why Agents Are Under an Agent Provider</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1.2.3">
-                    <p id="section-toc.1-1.22.2.1.2.3.1"><a href="#appendix-C.1.3" class="auto internal xref">C.1.3</a>.  <a href="#name-why-an-agent-has-a-person" class="internal xref">Why an Agent Has a Person</a></p>
+                    <p id="section-toc.1-1.22.2.1.2.3.1"><a href="#appendix-C.1.3" class="auto internal xref">C.1.3</a>.  <a href="#name-why-every-agent-has-a-perso" class="internal xref">Why Every Agent Has a Person</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1.2.4">
                     <p id="section-toc.1-1.22.2.1.2.4.1"><a href="#appendix-C.1.4" class="auto internal xref">C.1.4</a>.  <a href="#name-why-person-tokens" class="internal xref">Why Person Tokens</a></p>
@@ -2093,7 +2093,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
           <strong>Person</strong>: A user or organization — the legal person — on whose behalf an agent acts and who is accountable for the agent's actions.<a href="#section-3-2.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-2.2">
-          <strong>Agent</strong>: An HTTP client (<span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>, Section 3.5) identified by an agent identifier <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a> and signing with the key its agent token binds to that identifier. An agent MAY act on behalf of a person. It MAY have a person server, declared via the <code>ps</code> claim in the agent token.<a href="#section-3-2.2" class="pilcrow">¶</a>
+          <strong>Agent</strong>: An HTTP client (<span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>, Section 3.5) acting on behalf of a person, identified by an agent identifier <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a> and signing with the key its agent token binds to that identifier. A resource that sees only the agent's agent token learns which agent is calling, not which person it acts for. An agent MAY have a person server, declared via the <code>ps</code> claim in the agent token, which binds the agent to its person <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>.<a href="#section-3-2.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-2.3">
           <strong>Agent Provider (AP)</strong>: A server that manages agent identity and issues agent tokens to agents. Trusted by the person to issue agent tokens only to authorized agents.<a href="#section-3-2.3" class="pilcrow">¶</a>
@@ -4165,7 +4165,7 @@ Content-Type: application/json
             <code>agent</code>: The agent identifier (<code>aauth:local@domain</code>).<a href="#section-8.2-8.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-8.2-8.2">
-            <code>approved_at</code>: ISO 8601 timestamp of when the mission was approved. Two approvals with the same members and the same <code>approved_at</code> have the same bytes and so the same <code>s256</code>; a PS MAY add a member to distinguish otherwise identical approvals.<a href="#section-8.2-8.2" class="pilcrow">¶</a>
+            <code>approved_at</code>: ISO 8601 timestamp of when the mission was approved. A PS MUST NOT approve a mission whose <code>s256</code> equals that of a mission it has already approved. When a new blob would have the same bytes as one it already approved, the PS uses a later <code>approved_at</code>, and MAY use fractional seconds to do so.<a href="#section-8.2-8.2" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-8.2-8.3">
             <code>description</code>: Markdown string describing the approved mission scope.<a href="#section-8.2-8.3" class="pilcrow">¶</a>
@@ -4246,7 +4246,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
 
 </pre><a href="#section-8.4-5" class="pilcrow">¶</a>
 </div>
-<p id="section-8.4-6">The PS MUST return as <code>update</code> the exact bytes <code>s256</code> was computed over, and MUST serve those same bytes wherever it later exposes the update, as it does for the mission blob <a href="#mission-identifier" class="auto internal xref">Section 8.2.1</a>.<a href="#section-8.4-6" class="pilcrow">¶</a></p>
+<p id="section-8.4-6">The PS MUST return as <code>update</code> the exact bytes <code>s256</code> was computed over, and MUST serve those same bytes wherever it later exposes the update, as it does for the mission blob <a href="#mission-identifier" class="auto internal xref">Section 8.2.1</a>. The PS MUST NOT give two accepted updates to a mission the same <code>s256</code>. The bytes it persists include the time it accepted the update, and when two updates would otherwise have the same bytes it uses a later time, as for <code>approved_at</code>.<a href="#section-8.4-6" class="pilcrow">¶</a></p>
 <p id="section-8.4-7">An update does not change the mission. The blob is immutable, <code>mission_s256</code> is unchanged, and every token carrying it remains valid — which is the point: the agent keeps working while the record catches up.<a href="#section-8.4-7" class="pilcrow">¶</a></p>
 <p id="section-8.4-8">What the update changes is the context the PS evaluates against. From acceptance onward, the mission's meaning is the approved blob <strong>plus its accepted updates</strong>, and a party auditing the mission MUST read both. The blob alone records what the person approved at the outset, not what they approved in total.<a href="#section-8.4-8" class="pilcrow">¶</a></p>
 <p id="section-8.4-9">An update may narrow or broaden the work. Both require the person's acceptance when the PS decides the change warrants it, and the PS applies the same judgment to an update that it applied to the proposal. When the work has changed enough that the original description no longer describes it, that is a new mission rather than an update, and the old one is terminated as <code>superseded</code> <a href="#mission-management" class="auto internal xref">Section 8.6</a>.<a href="#section-8.4-9" class="pilcrow">¶</a></p>
@@ -7774,9 +7774,11 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-17-2.1.2.29">Verification (Server): a request's <code>Signature-Key</code> carries exactly one member, and the server verifies the signature that member's label names. A <code>Signature-Key</code> with more than one member is <code>invalid_signature</code>. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.<a href="#section-17-2.1.2.29" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-17-2.1.2.30">Terminology: an agent is identified by its agent identifier and signs with the key its agent token binds to it. An agent MAY act on behalf of a person. Issue #303.<a href="#section-17-2.1.2.30" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-17-2.1.2.30">Terminology: an agent acts on behalf of a person, is identified by its agent identifier, and signs with the key its agent token binds to it. A resource that sees only the agent token does not learn the person. Issue #303.<a href="#section-17-2.1.2.30" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-17-2.1.2.31">An agent identifier, the agent token's <code>sub</code>, is stable across issuance of fresh agent tokens as well as rotation of the request-signing key. Issue #308.<a href="#section-17-2.1.2.31" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-17-2.1.2.31">A PS gives every mission it approves, and every accepted update to a mission, a unique <code>s256</code>, using a later <code>approved_at</code> or acceptance time where the bytes would otherwise repeat. Replaces the MAY added for #242. Issue #305.<a href="#section-17-2.1.2.31" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.32">An agent identifier, the agent token's <code>sub</code>, is stable across issuance of fresh agent tokens as well as rotation of the request-signing key. Issue #308.<a href="#section-17-2.1.2.32" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -8365,12 +8367,12 @@ Content-Type: application/json
 <p id="appendix-C.1.2-1">Placing agents under an agent provider serves two purposes. First, <strong>scale</strong>: a single agent provider can issue, rotate, and revoke agent tokens across a fleet of thousands of instances. Resources and PSes verify agent tokens by fetching the AP's JWKS — one trust anchor for all agents from that provider — rather than performing individual key management with each instance. Second, <strong>policy enforcement</strong>: the AP is a natural PEP for agents. It controls which agent instances receive tokens, what identity claims they carry, and when tokens are denied or revoked. An agent can be its own AP, as a self-hosted agent is <a href="#roles" class="auto internal xref">Section 4.3</a> and an intermediary must be <a href="#intermediary-agent-identity" class="auto internal xref">Section 10.1.1.1</a>. Its operator is then the enforcement point: the operator decides which keys receive agent tokens, and publishes the JWKS they are verified against.<a href="#appendix-C.1.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="why-an-agent-has-a-person">
+<div id="why-every-agent-has-a-person">
 <section id="appendix-C.1.3">
-          <h4 id="name-why-an-agent-has-a-person">
-<a href="#appendix-C.1.3" class="section-number selfRef">C.1.3. </a><a href="#name-why-an-agent-has-a-person" class="section-name selfRef">Why an Agent Has a Person</a>
+          <h4 id="name-why-every-agent-has-a-perso">
+<a href="#appendix-C.1.3" class="section-number selfRef">C.1.3. </a><a href="#name-why-every-agent-has-a-perso" class="section-name selfRef">Why Every Agent Has a Person</a>
           </h4>
-<p id="appendix-C.1.3-1">The person an agent acts on behalf of is the entity accountable for the agent's actions. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.<a href="#appendix-C.1.3-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.1.3-1">Every agent acts on behalf of a person — the entity accountable for the agent's actions. Where the agent presents only its agent token, the person is still there; the resource does not learn who they are. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.<a href="#appendix-C.1.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-person-tokens">
