@@ -1049,7 +1049,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Hardt</td>
-<td class="center">Expires 7 June 2027</td>
+<td class="center">Expires 9 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-hardt-oauth-aauth-protocol-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-04" class="published">4 December 2026</time>
+<time datetime="2026-12-06" class="published">6 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Standards Track</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-07">7 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-09">9 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1110,7 +1110,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 7 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 9 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -2145,7 +2145,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
           <strong>HTTP Sig</strong>: An HTTP Message Signature (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) created per the AAuth HTTP Message Signatures profile defined in this specification <a href="#http-message-signatures-profile" class="auto internal xref">Section 11.3</a>, using a key conveyed via the <code>Signature-Key</code> header (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>).<a href="#section-3-7.4" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-7.5">
-          <strong>Markdown</strong>: AAuth uses Markdown (<span>[<a href="#CommonMark" class="cite xref">CommonMark</a>]</span>) as the human-readable content format for mission descriptions, justifications, clarifications, and scope descriptions. Implementations MUST sanitize Markdown before rendering to users. <strong>Editor's note:</strong> recommended section structures for the Markdown-valued parameters of this document (mission descriptions, updates, and completion summaries; justifications; clarifications and clarification responses; permission, audit, and interaction descriptions) are to be defined together in a later revision, so that they are consistent across parameters.<a href="#section-3-7.5" class="pilcrow">¶</a>
+          <strong>Markdown</strong>: AAuth uses Markdown (<span>[<a href="#CommonMark" class="cite xref">CommonMark</a>]</span>) as the human-readable content format for mission descriptions, justifications, clarifications, scope descriptions, and the <code>detail</code> member of error responses <a href="#error-response-format" class="auto internal xref">Section 11.9.2</a>. Implementations MUST sanitize Markdown before rendering to users. <strong>Editor's note:</strong> recommended section structures for the Markdown-valued parameters of this document (mission descriptions, updates, and completion summaries; justifications; clarifications and clarification responses; permission, audit, and interaction descriptions) are to be defined together in a later revision, so that they are consistent across parameters.<a href="#section-3-7.5" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-7.6">
           <strong>Interaction</strong>: User authentication, consent, or other action at an interaction endpoint <a href="#user-interaction" class="auto internal xref">Section 7.3</a>. Triggered when a server returns <code>202 Accepted</code> with <code>requirement=interaction</code>.<a href="#section-3-7.6" class="pilcrow">¶</a>
@@ -3820,6 +3820,22 @@ Content-Type: application/json
                 <td class="text-left" rowspan="1" colspan="1">424</td>
                 <td class="text-left" rowspan="1" colspan="1">The PS has no channel available to relay this <code>interaction</code> or <code>payment</code> to the user. Non-terminal: the agent directs the user to the <code>url</code>/<code>code</code> itself <a href="#interaction-relay" class="auto internal xref">Section 11.6.3.2</a>. Distinct from the terminal <code>user_unreachable</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>.</td>
               </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <code>mission_not_found</code>
+</td>
+                <td class="text-left" rowspan="1" colspan="1">404</td>
+                <td class="text-left" rowspan="1" colspan="1">The mission named by <code>mission_s256</code> does not exist or the requesting agent does not own it <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>
+</td>
+              </tr>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <code>mission_terminated</code>
+</td>
+                <td class="text-left" rowspan="1" colspan="1">403</td>
+                <td class="text-left" rowspan="1" colspan="1">The mission is no longer active <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>
+</td>
+              </tr>
             </tbody>
           </table>
 </section>
@@ -4279,7 +4295,7 @@ Signature-Key: sig=jwt;jwt="eyJhbGc..."
             <strong>active</strong>: The mission is in progress. The agent can make requests against it.<a href="#section-8.6-2.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-8.6-2.2">
-            <strong>terminated</strong>: The mission is permanently ended. The PS MUST reject requests with <code>mission_terminated</code>.<a href="#section-8.6-2.2" class="pilcrow">¶</a>
+            <strong>terminated</strong>: The mission is permanently ended. The PS MUST reject requests that name it, per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>.<a href="#section-8.6-2.2" class="pilcrow">¶</a>
 </li>
         </ul>
 <p id="section-8.6-3">A terminated mission MUST NOT return to <code>active</code>. A caller that needs to continue the work proposes a new mission.<a href="#section-8.6-3" class="pilcrow">¶</a></p>
@@ -5560,25 +5576,26 @@ Signature-Key: sig=jwt;jwt="eyJhbGciOiJFZDI1NTE5IiwidHlwIjoiYWEtYWdlbnQrand0Iiwi
           <h4 id="name-verification-server">
 <a href="#section-11.3.4" class="section-number selfRef">11.3.4. </a><a href="#name-verification-server" class="section-name selfRef">Verification (Server)</a>
           </h4>
-<p id="section-11.3.4-1">When a server receives a signed request, it MUST perform the following steps. Any failure MUST result in a <code>401</code> response with the appropriate <code>Signature-Error</code> header (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>).<a href="#section-11.3.4-1" class="pilcrow">¶</a></p>
-<ol start="1" type="1" class="compact type-1" id="section-11.3.4-2">
-<li id="section-11.3.4-2.1">Extract the <code>Signature</code>, <code>Signature-Input</code>, and <code>Signature-Key</code> headers. If any are missing, return <code>invalid_signature</code>.<a href="#section-11.3.4-2.1" class="pilcrow">¶</a>
+<p id="section-11.3.4-1">An AAuth request's <code>Signature-Key</code> header carries exactly one member. A server verifies the signature whose label that member names, and returns <code>invalid_signature</code> when <code>Signature-Key</code> has more than one member. A request MAY carry other signatures, such as one a proxy adds with a key established by other means (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 4.3). They are not AAuth signatures, and this document does not define their verification.<a href="#section-11.3.4-1" class="pilcrow">¶</a></p>
+<p id="section-11.3.4-2">When a server receives a signed request, it MUST perform the following steps on that signature. Any failure MUST result in a <code>401</code> response with the appropriate <code>Signature-Error</code> header (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>).<a href="#section-11.3.4-2" class="pilcrow">¶</a></p>
+<ol start="1" type="1" class="compact type-1" id="section-11.3.4-3">
+<li id="section-11.3.4-3.1">Extract the <code>Signature</code>, <code>Signature-Input</code>, and <code>Signature-Key</code> headers. If any are missing, or <code>Signature-Key</code> has more than one member, return <code>invalid_signature</code>.<a href="#section-11.3.4-3.1" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.2">Verify that the <code>Signature-Input</code> covers the required components <a href="#covered-components" class="auto internal xref">Section 11.3.3.1</a> and any additional components the server requires. If not, return <code>invalid_input</code> with <code>required_input</code>.<a href="#section-11.3.4-2.2" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.2">Verify that the <code>Signature-Input</code> covers the required components <a href="#covered-components" class="auto internal xref">Section 11.3.3.1</a> and any additional components the server requires. If not, return <code>invalid_input</code> with <code>required_input</code>.<a href="#section-11.3.4-3.2" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.3">Verify the <code>created</code> parameter is present and within the server's signature validity window of the server's current time. The default window is 60 seconds; servers MAY advertise a different window via metadata (<code>signature_window</code> in resource metadata). Return <code>invalid_signature</code> if <code>created</code> is older than the window, and <code>clock_skew</code> if it is further ahead of the server's clock than the window. Servers and agents SHOULD synchronize their clocks using NTP (<span>[<a href="#RFC5905" class="cite xref">RFC5905</a>]</span>).<a href="#section-11.3.4-2.3" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.3">Verify the <code>created</code> parameter is present and within the server's signature validity window of the server's current time. The default window is 60 seconds; servers MAY advertise a different window via metadata (<code>signature_window</code> in resource metadata). Return <code>invalid_signature</code> if <code>created</code> is older than the window, and <code>clock_skew</code> if it is further ahead of the server's clock than the window. Servers and agents SHOULD synchronize their clocks using NTP (<span>[<a href="#RFC5905" class="cite xref">RFC5905</a>]</span>).<a href="#section-11.3.4-3.3" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.4">Select the <code>Signature-Key</code> dictionary member for the label being verified and read its scheme. If the scheme is not one the server implements, including any scheme this profile does not use at an endpoint this document defines <a href="#keying-material" class="auto internal xref">Section 11.3.2</a> and any unregistered value, return <code>unsupported_scheme</code> with an <code>Accept-Signature-Scheme</code> header naming the schemes the server accepts. A server MUST NOT fail in a scheme-specific or undefined manner on an unrecognized scheme.<a href="#section-11.3.4-2.4" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.4">Read the scheme of the <code>Signature-Key</code> member. If the scheme is not one the server implements, including any scheme this profile does not use at an endpoint this document defines <a href="#keying-material" class="auto internal xref">Section 11.3.2</a> and any unregistered value, return <code>unsupported_scheme</code> with an <code>Accept-Signature-Scheme</code> header naming the schemes the server accepts. A server MUST NOT fail in a scheme-specific or undefined manner on an unrecognized scheme.<a href="#section-11.3.4-3.4" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.5">Obtain the public key from the <code>Signature-Key</code> header according to the scheme (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>). Return <code>invalid_key</code> if the key cannot be parsed, <code>unknown_key</code> if the key is not found at the <code>jwks_uri</code>, <code>invalid_jwt</code> if a JWT scheme fails verification, <code>expired_jwt</code> if the JWT has expired, <code>clock_skew</code> if the server applies the OPTIONAL bound on <code>iat</code> <a href="#common-verification" class="auto internal xref">Section 11.5.2</a> and the JWT's <code>iat</code> is further ahead of the server's clock than the validity window, <code>revoked_jwt</code> if the JWT verifies but the server holds a revocation for it <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, or <code>issuer_missing</code> / <code>issuer_mismatch</code> if the issuer's metadata document fails the checks in <a href="#metadata-documents" class="auto internal xref">Section 11.2</a>.<a href="#section-11.3.4-2.5" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.5">Obtain the public key from the <code>Signature-Key</code> header according to the scheme (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>). Return <code>invalid_key</code> if the key cannot be parsed, <code>unknown_key</code> if the key is not found at the <code>jwks_uri</code>, <code>invalid_jwt</code> if a JWT scheme fails verification, <code>expired_jwt</code> if the JWT has expired, <code>clock_skew</code> if the server applies the OPTIONAL bound on <code>iat</code> <a href="#common-verification" class="auto internal xref">Section 11.5.2</a> and the JWT's <code>iat</code> is further ahead of the server's clock than the validity window, <code>revoked_jwt</code> if the JWT verifies but the server holds a revocation for it <a href="#token-revocation" class="auto internal xref">Section 11.12</a>, or <code>issuer_missing</code> / <code>issuer_mismatch</code> if the issuer's metadata document fails the checks in <a href="#metadata-documents" class="auto internal xref">Section 11.2</a>.<a href="#section-11.3.4-3.5" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.6">Determine the signature algorithm from the <code>alg</code> member of the obtained key <a href="#signature-algorithms" class="auto internal xref">Section 11.3.1</a>. Return <code>unsupported_algorithm</code> if <code>alg</code> is absent, is a polymorphic identifier, or names an algorithm or key type the server does not implement, and include an <code>Accept-Signature-Alg</code> header naming the algorithms the server accepts. Return <code>invalid_key</code> if the key's <code>kty</code> or <code>crv</code> disagrees with its <code>alg</code>.<a href="#section-11.3.4-2.6" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.6">Determine the signature algorithm from the <code>alg</code> member of the obtained key <a href="#signature-algorithms" class="auto internal xref">Section 11.3.1</a>. Return <code>unsupported_algorithm</code> if <code>alg</code> is absent, is a polymorphic identifier, or names an algorithm or key type the server does not implement, and include an <code>Accept-Signature-Alg</code> header naming the algorithms the server accepts. Return <code>invalid_key</code> if the key's <code>kty</code> or <code>crv</code> disagrees with its <code>alg</code>.<a href="#section-11.3.4-3.6" class="pilcrow">¶</a>
 </li>
-            <li id="section-11.3.4-2.7">Verify the HTTP Message Signature (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) using the obtained public key and determined algorithm. Return <code>invalid_signature</code> if verification fails.<a href="#section-11.3.4-2.7" class="pilcrow">¶</a>
+            <li id="section-11.3.4-3.7">Verify the HTTP Message Signature (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>) using the obtained public key and determined algorithm. Return <code>invalid_signature</code> if verification fails.<a href="#section-11.3.4-3.7" class="pilcrow">¶</a>
 </li>
           </ol>
-<p id="section-11.3.4-3">An <code>Accept-Signature-Alg</code> header names exactly the algorithms the server accepts. A server MAY omit either <code>Accept-Signature-*</code> header where enumerating what it accepts to an unauthenticated caller is judged a disclosure risk.<a href="#section-11.3.4-3" class="pilcrow">¶</a></p>
-<p id="section-11.3.4-4">This profile uses <code>401</code> for every signature failure, where the HTTP Signature Keys specification uses <code>400</code> for most of them <a href="#why-401-signature-failures" class="auto internal xref">Appendix C.2.5</a>. A <code>403</code> response denies access after the signature verified. Per (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>), such a response MUST NOT include a <code>Signature-Error</code>, <code>Accept-Signature-Scheme</code>, or <code>Accept-Signature-Alg</code> header. This applies to the AAuth errors returned with <code>403</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>, <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>, and <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>.<a href="#section-11.3.4-4" class="pilcrow">¶</a></p>
+<p id="section-11.3.4-4">An <code>Accept-Signature-Alg</code> header names exactly the algorithms the server accepts. A server MAY omit either <code>Accept-Signature-*</code> header where enumerating what it accepts to an unauthenticated caller is judged a disclosure risk.<a href="#section-11.3.4-4" class="pilcrow">¶</a></p>
+<p id="section-11.3.4-5">This profile uses <code>401</code> for every signature failure, where the HTTP Signature Keys specification uses <code>400</code> for most of them <a href="#why-401-signature-failures" class="auto internal xref">Appendix C.2.5</a>. A <code>403</code> response denies access after the signature verified. Per (<span>[<a href="#I-D.hardt-httpbis-signature-key" class="cite xref">I-D.hardt-httpbis-signature-key</a>]</span>), such a response MUST NOT include a <code>Signature-Error</code>, <code>Accept-Signature-Scheme</code>, or <code>Accept-Signature-Alg</code> header. This applies to the AAuth errors returned with <code>403</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>, <a href="#mission-endpoint-errors" class="auto internal xref">Section 8.7</a>, and <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>.<a href="#section-11.3.4-5" class="pilcrow">¶</a></p>
 <div id="scheme-rejection">
 <section id="section-11.3.4.1">
             <h5 id="name-signature-key-scheme-reject">
@@ -6152,7 +6169,7 @@ Content-Type: application/json
               <code>error</code> (REQUIRED): String. A single error code, as defined by the endpoint returning the error. This is an RFC 9457 extension member; receivers MUST determine how to proceed from this member.<a href="#section-11.9.2-2.1" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.9.2-2.2">
-              <code>detail</code> (OPTIONAL): String. A human-readable explanation specific to this occurrence of the error.<a href="#section-11.9.2-2.2" class="pilcrow">¶</a>
+              <code>detail</code> (OPTIONAL): A Markdown string (<span>[<a href="#CommonMark" class="cite xref">CommonMark</a>]</span>). A human-readable explanation specific to this occurrence of the error. A receiver MUST sanitize it before rendering.<a href="#section-11.9.2-2.2" class="pilcrow">¶</a>
 </li>
           </ul>
 <p id="section-11.9.2-3">Other RFC 9457 members (<code>type</code>, <code>title</code>, <code>status</code>, <code>instance</code>) MAY be present with their RFC 9457 semantics. AAuth does not define problem type URIs; receivers MUST NOT rely on <code>type</code> to identify AAuth errors.<a href="#section-11.9.2-3" class="pilcrow">¶</a></p>
@@ -6656,7 +6673,7 @@ Content-Type: application/json
               <strong>Resource revokes a resource token it issued</strong>: The resource calls the revocation endpoint of the party named in the token's <code>aud</code>, and in four-party that of the <code>ps</code> as well. The recipient MUST NOT issue an auth token against that resource token, rejects a token request naming it with <code>revoked_resource_token</code> <a href="#token-endpoint-error-codes" class="auto internal xref">Section 11.9.3</a>, and SHOULD terminate a pending request it started for it, which the agent reads as <code>revoked</code> <a href="#polling-error-codes" class="auto internal xref">Section 11.9.4</a>. The recipient records the <code>(iss, jti)</code> whether or not it has seen the token, and MAY discard the entry once the current time is past the <code>exp</code> the revocation named plus clock skew.<a href="#section-11.12.4-1.5" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.12.4-1.6">
-              <strong>PS terminates a mission</strong>: The PS terminates the mission with a termination reason <a href="#mission-management" class="auto internal xref">Section 8.6</a>, such as <code>revoked</code> or <code>completed</code>. All subsequent token requests referencing that mission's <code>s256</code> are rejected with <code>mission_terminated</code> <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. For every reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission, and terminate what it federated by the four-party path above. Only tokens carrying that mission's <code>s256</code> are affected. Tokens issued under a mission that reached its <code>expires_at</code> have already expired <a href="#mission-approval" class="auto internal xref">Section 8.2</a>.<a href="#section-11.12.4-1.6" class="pilcrow">¶</a>
+              <strong>PS terminates a mission</strong>: The PS terminates the mission with a termination reason <a href="#mission-management" class="auto internal xref">Section 8.6</a>, such as <code>revoked</code> or <code>completed</code>. The PS answers subsequent requests naming that mission's <code>s256</code> per <a href="#mission-status-errors" class="auto internal xref">Section 8.8</a>. For every reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission, and terminate what it federated by the four-party path above. Only tokens carrying that mission's <code>s256</code> are affected. Tokens issued under a mission that reached its <code>expires_at</code> have already expired <a href="#mission-approval" class="auto internal xref">Section 8.2</a>.<a href="#section-11.12.4-1.6" class="pilcrow">¶</a>
 </li>
             <li class="compact" id="section-11.12.4-1.7">
               <strong>Agent provider revokes an agent token it issued</strong>: The agent provider calls the PS's revocation endpoint. The PS MUST deny subsequent requests presenting that agent token, and SHOULD revoke the person tokens and auth tokens it issued for that agent, and terminate what it federated by the four-party path above. The cascade is by agent identity: the PS revokes every person token and auth token it issued to that agent's <code>sub</code>, whichever agent token the agent presented when it asked. For a parent agent, that includes the tokens the PS issued in parent-mediated requests the parent made <a href="#parent-mediated-authorization" class="auto internal xref">Section 10.2.3</a>, although they are bound to its sub-agents' keys: the parent requested them. The revocation does not alter the agent-person binding <a href="#agent-person-binding" class="auto internal xref">Section 13.14</a>. An agent token the same provider issues later is verified on its own terms. The PS answers the agent provider with an empty <code>200</code> once its cascade is terminal.<a href="#section-11.12.4-1.7" class="pilcrow">¶</a>
@@ -7749,7 +7766,13 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-17-2.1.2.25">Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives <code>mission_not_found</code>, never <code>mission_terminated</code>. <code>mission_not_found</code> and <code>mission_terminated</code> are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.<a href="#section-17-2.1.2.25" class="pilcrow">¶</a>
 </li>
-            <li class="compact normal" id="section-17-2.1.2.26">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-17-2.1.2.26" class="pilcrow">¶</a>
+            <li class="compact normal" id="section-17-2.1.2.26">Revocation Cascade and Mission Management point to Mission Status Errors for a request naming a terminated mission, rather than naming <code>mission_terminated</code>. Interaction Endpoint Errors lists <code>mission_not_found</code> and <code>mission_terminated</code>. Issue #226.<a href="#section-17-2.1.2.26" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.27">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-17-2.1.2.27" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.28">Error Response Format: <code>detail</code> is a Markdown string, sanitized before rendering.<a href="#section-17-2.1.2.28" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.29">Verification (Server): a request's <code>Signature-Key</code> carries exactly one member, and the server verifies the signature that member's label names. A <code>Signature-Key</code> with more than one member is <code>invalid_signature</code>. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.<a href="#section-17-2.1.2.29" class="pilcrow">¶</a>
 </li>
           </ul>
 </li>
@@ -8462,7 +8485,7 @@ Content-Type: application/json
           <h4 id="name-why-these-covered-component">
 <a href="#appendix-C.2.4" class="section-number selfRef">C.2.4. </a><a href="#name-why-these-covered-component" class="section-name selfRef">Why These Covered Components</a>
           </h4>
-<p id="appendix-C.2.4-1">The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. <code>@method</code> prevents a captured signature from being replayed with a different method; <code>@authority</code> prevents cross-host replay; <code>@path</code> binds it to the endpoint; <code>signature-key</code> prevents key substitution. <code>@path</code> excludes the query, so <code>@query</code> is mandated when there is one: it binds the query, and it keeps requests that differ only in their query apart in the replay cache <a href="#freshness-and-replay" class="auto internal xref">Section 11.3.4.2</a>.<a href="#appendix-C.2.4-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.2.4-1">The four mandated components each close a request-substitution attack, and all four are derivable by the agent at signing time on every platform, including browsers. <code>@method</code> prevents a captured signature from being replayed with a different method; <code>@authority</code> prevents cross-host replay; <code>@path</code> binds it to the endpoint; <code>signature-key</code> prevents key substitution. Every signature covers <code>signature-key</code>, so only the original signer can populate it, which is why an AAuth request carries one <code>Signature-Key</code> member <a href="#verification" class="auto internal xref">Section 11.3.4</a>. <code>@path</code> excludes the query, so <code>@query</code> is mandated when there is one: it binds the query, and it keeps requests that differ only in their query apart in the replay cache <a href="#freshness-and-replay" class="auto internal xref">Section 11.3.4.2</a>.<a href="#appendix-C.2.4-1" class="pilcrow">¶</a></p>
 <p id="appendix-C.2.4-2"><code>content-digest</code> and <code>content-type</code> are mandated at PS and AS endpoints because their request bodies carry members that decide what is authorized (<code>justification</code>, <code>mission_s256</code>, <code>resource</code>, the mission proposal itself), and every such endpoint takes a JSON body of known shape, so a digest costs the sender nothing. Resources serve arbitrary APIs, including bodyless requests and streamed uploads, so they declare what they need through <code>additional_signature_components</code> instead. A resource's authorization endpoint and revocation endpoint are the exceptions because this document defines them, not the resource's API: the authorization endpoint's body carries <code>scope</code> and <code>account</code>, which decide what is authorized, and the revocation endpoint's body selects a token and adds to retained state.<a href="#appendix-C.2.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>

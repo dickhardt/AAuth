@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                         4 December 2026
-Expires: 7 June 2027
+Intended status: Standards Track                         6 December 2026
+Expires: 9 June 2027
 
 
                              AAuth Protocol
@@ -50,7 +50,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 9 June 2027.
 
 Copyright Notice
 
@@ -542,14 +542,15 @@ Table of Contents
       Signature-Key header ([I-D.hardt-httpbis-signature-key]).
    *  *Markdown*: AAuth uses Markdown ([CommonMark]) as the human-
       readable content format for mission descriptions, justifications,
-      clarifications, and scope descriptions.  Implementations MUST
-      sanitize Markdown before rendering to users. *Editor's note:*
-      recommended section structures for the Markdown-valued parameters
-      of this document (mission descriptions, updates, and completion
-      summaries; justifications; clarifications and clarification
-      responses; permission, audit, and interaction descriptions) are to
-      be defined together in a later revision, so that they are
-      consistent across parameters.
+      clarifications, scope descriptions, and the detail member of error
+      responses Section 11.9.2.  Implementations MUST sanitize Markdown
+      before rendering to users. *Editor's note:* recommended section
+      structures for the Markdown-valued parameters of this document
+      (mission descriptions, updates, and completion summaries;
+      justifications; clarifications and clarification responses;
+      permission, audit, and interaction descriptions) are to be defined
+      together in a later revision, so that they are consistent across
+      parameters.
    *  *Interaction*: User authentication, consent, or other action at an
       interaction endpoint Section 7.3.  Triggered when a server returns
       202 Accepted with requirement=interaction.
@@ -2301,6 +2302,15 @@ Table of Contents
    |                         |        | terminal user_unreachable      |
    |                         |        | Section 11.9.3.                |
    +-------------------------+--------+--------------------------------+
+   | mission_not_found       | 404    | The mission named by           |
+   |                         |        | mission_s256 does not          |
+   |                         |        | exist or the requesting        |
+   |                         |        | agent does not own it          |
+   |                         |        | Section 8.8                    |
+   +-------------------------+--------+--------------------------------+
+   | mission_terminated      | 403    | The mission is no longer       |
+   |                         |        | active Section 8.8             |
+   +-------------------------+--------+--------------------------------+
 
                                   Table 8
 
@@ -2843,7 +2853,7 @@ Table of Contents
    *  *active*: The mission is in progress.  The agent can make requests
       against it.
    *  *terminated*: The mission is permanently ended.  The PS MUST
-      reject requests with mission_terminated.
+      reject requests that name it, per Section 8.8.
 
    A terminated mission MUST NOT return to active.  A caller that needs
    to continue the work proposes a new mission.
@@ -4329,13 +4339,22 @@ Table of Contents
 
 11.3.4.  Verification (Server)
 
+   An AAuth request's Signature-Key header carries exactly one member.
+   A server verifies the signature whose label that member names, and
+   returns invalid_signature when Signature-Key has more than one
+   member.  A request MAY carry other signatures, such as one a proxy
+   adds with a key established by other means ([RFC9421], Section 4.3).
+   They are not AAuth signatures, and this document does not define
+   their verification.
+
    When a server receives a signed request, it MUST perform the
-   following steps.  Any failure MUST result in a 401 response with the
-   appropriate Signature-Error header
+   following steps on that signature.  Any failure MUST result in a 401
+   response with the appropriate Signature-Error header
    ([I-D.hardt-httpbis-signature-key]).
 
    1.  Extract the Signature, Signature-Input, and Signature-Key
-       headers.  If any are missing, return invalid_signature.
+       headers.  If any are missing, or Signature-Key has more than one
+       member, return invalid_signature.
    2.  Verify that the Signature-Input covers the required components
        Section 11.3.3.1 and any additional components the server
        requires.  If not, return invalid_input with required_input.
@@ -4347,14 +4366,13 @@ Table of Contents
        clock_skew if it is further ahead of the server's clock than the
        window.  Servers and agents SHOULD synchronize their clocks using
        NTP ([RFC5905]).
-   4.  Select the Signature-Key dictionary member for the label being
-       verified and read its scheme.  If the scheme is not one the
-       server implements, including any scheme this profile does not use
-       at an endpoint this document defines Section 11.3.2 and any
-       unregistered value, return unsupported_scheme with an Accept-
-       Signature-Scheme header naming the schemes the server accepts.  A
-       server MUST NOT fail in a scheme-specific or undefined manner on
-       an unrecognized scheme.
+   4.  Read the scheme of the Signature-Key member.  If the scheme is
+       not one the server implements, including any scheme this profile
+       does not use at an endpoint this document defines Section 11.3.2
+       and any unregistered value, return unsupported_scheme with an
+       Accept-Signature-Scheme header naming the schemes the server
+       accepts.  A server MUST NOT fail in a scheme-specific or
+       undefined manner on an unrecognized scheme.
    5.  Obtain the public key from the Signature-Key header according to
        the scheme ([I-D.hardt-httpbis-signature-key]).  Return
        invalid_key if the key cannot be parsed, unknown_key if the key
@@ -4941,8 +4959,9 @@ Initial request (with Prefer: wait=N)
    *  error (REQUIRED): String.  A single error code, as defined by the
       endpoint returning the error.  This is an RFC 9457 extension
       member; receivers MUST determine how to proceed from this member.
-   *  detail (OPTIONAL): String.  A human-readable explanation specific
-      to this occurrence of the error.
+   *  detail (OPTIONAL): A Markdown string ([CommonMark]).  A human-
+      readable explanation specific to this occurrence of the error.  A
+      receiver MUST sanitize it before rendering.
 
    Other RFC 9457 members (type, title, status, instance) MAY be present
    with their RFC 9457 semantics.  AAuth does not define problem type
@@ -5427,14 +5446,14 @@ Initial request (with Prefer: wait=N)
       the entry once the current time is past the exp the revocation
       named plus clock skew.
    *  *PS terminates a mission*: The PS terminates the mission with a
-      termination reason Section 8.6, such as revoked or completed.  All
-      subsequent token requests referencing that mission's s256 are
-      rejected with mission_terminated Section 8.8.  For every reason,
-      the PS SHOULD revoke the person tokens and auth tokens it issued
-      under the mission, and terminate what it federated by the four-
-      party path above.  Only tokens carrying that mission's s256 are
-      affected.  Tokens issued under a mission that reached its
-      expires_at have already expired Section 8.2.
+      termination reason Section 8.6, such as revoked or completed.  The
+      PS answers subsequent requests naming that mission's s256 per
+      Section 8.8.  For every reason, the PS SHOULD revoke the person
+      tokens and auth tokens it issued under the mission, and terminate
+      what it federated by the four-party path above.  Only tokens
+      carrying that mission's s256 are affected.  Tokens issued under a
+      mission that reached its expires_at have already expired
+      Section 8.2.
    *  *Agent provider revokes an agent token it issued*: The agent
       provider calls the PS's revocation endpoint.  The PS MUST deny
       subsequent requests presenting that agent token, and SHOULD revoke
@@ -6551,8 +6570,19 @@ Initial request (with Prefer: wait=N)
          mission_not_found and mission_terminated are token endpoint
          errors.  Call chaining is exempt from the ownership check.
          Issue #226.
+      -  Revocation Cascade and Mission Management point to Mission
+         Status Errors for a request naming a terminated mission, rather
+         than naming mission_terminated.  Interaction Endpoint Errors
+         lists mission_not_found and mission_terminated.  Issue #226.
       -  Implementation Status points to the list of known
          implementations in the OpenID AAuth repository.  Issue #265.
+      -  Error Response Format: detail is a Markdown string, sanitized
+         before rendering.
+      -  Verification (Server): a request's Signature-Key carries
+         exactly one member, and the server verifies the signature that
+         member's label names.  A Signature-Key with more than one
+         member is invalid_signature.  Other signatures, such as a
+         proxy's, are not AAuth signatures.  Issue #275.
 
    *  draft-hardt-oauth-aauth-protocol-11
 
@@ -7384,10 +7414,12 @@ C.2.4.  Why These Covered Components
    every platform, including browsers. @method prevents a captured
    signature from being replayed with a different method; @authority
    prevents cross-host replay; @path binds it to the endpoint;
-   signature-key prevents key substitution. @path excludes the query, so
-   @query is mandated when there is one: it binds the query, and it
-   keeps requests that differ only in their query apart in the replay
-   cache Section 11.3.4.2.
+   signature-key prevents key substitution.  Every signature covers
+   signature-key, so only the original signer can populate it, which is
+   why an AAuth request carries one Signature-Key member Section 11.3.4.
+   @path excludes the query, so @query is mandated when there is one: it
+   binds the query, and it keeps requests that differ only in their
+   query apart in the replay cache Section 11.3.4.2.
 
    content-digest and content-type are mandated at PS and AS endpoints
    because their request bodies carry members that decide what is
