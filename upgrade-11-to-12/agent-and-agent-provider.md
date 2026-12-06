@@ -42,6 +42,7 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
   - -11: the base components were `@method`, `@authority`, `@path`, and `signature-key`. `@path` excludes the query. "This profile defines no nonce mechanism."
   - -12: when the request target has a query, MUST also cover `@query`.
   - SHOULD include a `nonce` signature parameter, a random value, when you send more than one request with the same `@method`, `@authority`, `@path`, and `@query` within one second. A `nonce` MUST NOT repeat for the same key within the signature validity window. You no longer need to wait for the next second.
+- [ ] **AG-15 Send one `Signature-Key` member.** A request's `Signature-Key` header carries exactly one member, and the server verifies the signature whose label it names. A server answers `invalid_signature` when there is more than one. -11 did not say how many signatures a request carries. (Verification (Server))
 
 ## Agent: polling
 

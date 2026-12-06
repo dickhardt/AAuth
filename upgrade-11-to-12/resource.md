@@ -7,7 +7,7 @@ For a resource implemented against draft-hardt-oauth-aauth-protocol-11. Sections
 
 Each item has an ID for tracking. Items marked **(optional)** add capability; everything else is required to conform to -12.
 
-A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, RS-9 to RS-11, RS-14, and RS-15. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
+A resource that uses only agent identity access or resource-managed access needs only RS-1 to RS-3, RS-7, RS-9 to RS-11, and RS-14 to RS-16. RS-4 to RS-6 and RS-8 apply to a resource that accepts person tokens or auth tokens.
 
 ## Key changes
 
@@ -51,6 +51,10 @@ A resource that uses only agent identity access or resource-managed access needs
   - -12: when the request target has a query, require `@query` in the covered components. Answer a request without it with `invalid_input` and `required_input`.
   - If you keep a replay cache, key it by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, with `nonce` and `@query` empty when absent.
   - MUST NOT require `nonce`.
+- [ ] **RS-16 Verify the one `Signature-Key` member's signature.** (Verification (Server))
+  - -11: step 4 selected "the `Signature-Key` dictionary member for the label being verified" and did not say which label that is, or how many signatures a request carries.
+  - -12: `Signature-Key` carries exactly one member. Verify the signature whose label it names. Answer `invalid_signature` when `Signature-Key` has more than one member.
+  - Ignore other signatures on the request, such as a proxy's or a CDN's. They are not AAuth signatures.
 
 ## Pending requests
 
@@ -69,4 +73,4 @@ A resource that uses only agent identity access or resource-managed access needs
 
 ## If you call downstream resources (call chaining)
 
-- [ ] **RS-12 Apply the agent changes to your downstream requests.** You act as an agent there, so AG-2 to AG-5 and AG-10 to AG-13 of [agent-and-agent-provider.md](agent-and-agent-provider.md) apply: present the token each endpoint asks for, cover the body at the downstream authorization endpoint, cover body components only when there is a body, poll with the same credential, handle `denied` on the initial request, treat a `202` without `Location` as the result, cover `@query`, and read `agent-claims`. (Call Chaining)
+- [ ] **RS-12 Apply the agent changes to your downstream requests.** You act as an agent there, so AG-2 to AG-5, AG-10 to AG-13, and AG-15 of [agent-and-agent-provider.md](agent-and-agent-provider.md) apply: present the token each endpoint asks for, cover the body at the downstream authorization endpoint, cover body components only when there is a body, poll with the same credential, handle `denied` on the initial request, treat a `202` without `Location` as the result, cover `@query`, read `agent-claims`, and send one `Signature-Key` member. (Call Chaining)

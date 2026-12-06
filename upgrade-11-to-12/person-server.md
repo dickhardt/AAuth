@@ -62,6 +62,10 @@ Each item has an ID for tracking. Items marked **(optional)** add capability; ev
 - [ ] **PS-19 Require `@query`, and key a replay cache on `nonce` and `@query`.** (Covered Components, Signature Parameters, Freshness and Replay)
   - When the request target has a query, require `@query` in the covered components, and cover it on requests you sign to an AS. -11 had no `@query` requirement.
   - If you keep a replay cache, key it by `(signing-key-thumbprint, created, nonce, @method, @authority, @path, @query)`, with `nonce` and `@query` empty when absent. MUST NOT require `nonce`.
+- [ ] **PS-21 Verify the one `Signature-Key` member's signature.** (Verification (Server))
+  - -11: step 4 selected "the `Signature-Key` dictionary member for the label being verified" and did not say which label that is, or how many signatures a request carries.
+  - -12: `Signature-Key` carries exactly one member. Verify the signature whose label it names. Answer `invalid_signature` when `Signature-Key` has more than one member.
+  - Ignore other signatures on the request, such as a proxy's. They are not AAuth signatures.
 
 ## Missions
 
