@@ -4,8 +4,8 @@
 
 TBD                                                             D. Hardt
 Internet-Draft                                                     Hellō
-Intended status: Standards Track                          3 October 2026
-Expires: 6 April 2027
+Intended status: Standards Track                         6 December 2026
+Expires: 9 June 2027
 
 
                              AAuth Protocol
@@ -50,7 +50,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 April 2027.
+   This Internet-Draft will expire on 9 June 2027.
 
 Copyright Notice
 
@@ -1877,7 +1877,8 @@ Table of Contents
    3.  The PS redirects the user to the resource's interaction endpoint
        using the standard callback pattern, where ps_callback_url is a
        PS-generated, per-flow URL:
-       {interaction.url}?code={interaction.code}&callback={ps_callback_url}
+       {interaction.url}?code={interaction.code}&callback={ps_callback_
+       url}
    4.  The resource completes its own flow.  The resource MUST redirect
        the user to the callback URL when its flow completes,
        successfully or with an error per Section 7.3.1.
@@ -3739,18 +3740,18 @@ Table of Contents
    Published at /.well-known/aauth-agent.json:
 
    {
-     "issuer": "https://agent.example",
-     "jwks_uri": "https://agent.example/.well-known/jwks.json",
-     "name": "Example AI Assistant",
-     "description": "**Example AI Assistant** drafts and sends email on your behalf.",
-     "logo_uri": "https://agent.example/logo.png",
-     "logo_dark_uri": "https://agent.example/logo-dark.png",
-     "documentation_uri": "https://agent.example/docs",
-     "callback_endpoint": "https://agent.example/callback",
-     "event_endpoint": "https://agent.example/events",
+     "issuer": "https://ap.example",
+     "jwks_uri": "https://ap.example/.well-known/jwks.json",
+     "name": "Example Agent Provider",
+     "description": "**Example Agent Provider** issues identities to agents.",
+     "logo_uri": "https://ap.example/logo.png",
+     "logo_dark_uri": "https://ap.example/logo-dark.png",
+     "documentation_uri": "https://ap.example/docs",
+     "callback_endpoint": "https://ap.example/callback",
+     "event_endpoint": "https://ap.example/events",
      "localhost_callback_allowed": true,
-     "tos_uri": "https://agent.example/tos",
-     "policy_uri": "https://agent.example/privacy"
+     "tos_uri": "https://ap.example/tos",
+     "policy_uri": "https://ap.example/privacy"
    }
 
    Role-specific fields:
