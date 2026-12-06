@@ -1851,7 +1851,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
                     <p id="section-toc.1-1.22.2.1.2.2.1"><a href="#appendix-C.1.2" class="auto internal xref">C.1.2</a>.  <a href="#name-why-agents-are-under-an-age" class="internal xref">Why Agents Are Under an Agent Provider</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1.2.3">
-                    <p id="section-toc.1-1.22.2.1.2.3.1"><a href="#appendix-C.1.3" class="auto internal xref">C.1.3</a>.  <a href="#name-why-every-agent-has-a-perso" class="internal xref">Why Every Agent Has a Person</a></p>
+                    <p id="section-toc.1-1.22.2.1.2.3.1"><a href="#appendix-C.1.3" class="auto internal xref">C.1.3</a>.  <a href="#name-why-an-agent-has-a-person" class="internal xref">Why an Agent Has a Person</a></p>
 </li>
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1.2.4">
                     <p id="section-toc.1-1.22.2.1.2.4.1"><a href="#appendix-C.1.4" class="auto internal xref">C.1.4</a>.  <a href="#name-why-person-tokens" class="internal xref">Why Person Tokens</a></p>
@@ -2093,7 +2093,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
           <strong>Person</strong>: A user or organization — the legal person — on whose behalf an agent acts and who is accountable for the agent's actions.<a href="#section-3-2.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-2.2">
-          <strong>Agent</strong>: An HTTP client (<span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>, Section 3.5) acting on behalf of a person. Identified by an agent identifier URI using the <code>aauth</code> scheme, of the form <code>aauth:local@domain</code> <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a>. An agent MAY have a person server, declared via the <code>ps</code> claim in the agent token.<a href="#section-3-2.2" class="pilcrow">¶</a>
+          <strong>Agent</strong>: An HTTP client (<span>[<a href="#RFC9110" class="cite xref">RFC9110</a>]</span>, Section 3.5) identified by an agent identifier <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a> and signing with the key its agent token binds to that identifier. An agent MAY act on behalf of a person. It MAY have a person server, declared via the <code>ps</code> claim in the agent token.<a href="#section-3-2.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-3-2.3">
           <strong>Agent Provider (AP)</strong>: A server that manages agent identity and issues agent tokens to agents. Trusted by the person to issue agent tokens only to authorized agents.<a href="#section-3-2.3" class="pilcrow">¶</a>
@@ -2630,7 +2630,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
 </li>
         </ul>
 <p id="section-5.2-7">Implementations MUST perform exact string comparison on agent identifiers (case-sensitive): <code>aauth:Agent@agent.example</code> and <code>aauth:agent@agent.example</code> are different agents, and an implementation MUST NOT case-fold the <code>local</code> part.<a href="#section-5.2-7" class="pilcrow">¶</a></p>
-<p id="section-5.2-8">An agent identifier is stable across rotations of the agent's request-signing key, the key in <code>cnf.jwk</code>, while the durable key the agent enrolled with at its agent provider stays unchanged. The agent token binds it to the agent's current signing key. In AAuth Bootstrap (<span>[<a href="#I-D.hardt-aauth-bootstrap" class="cite xref">I-D.hardt-aauth-bootstrap</a>]</span>), replacing the durable key makes a new agent.<a href="#section-5.2-8" class="pilcrow">¶</a></p>
+<p id="section-5.2-8">An agent identifier is stable across issuance of fresh agent tokens and across rotations of the agent's request-signing key, the key in <code>cnf.jwk</code>, while the durable key the agent enrolled with at its agent provider stays unchanged. The agent token binds it to the agent's current signing key. In AAuth Bootstrap (<span>[<a href="#I-D.hardt-aauth-bootstrap" class="cite xref">I-D.hardt-aauth-bootstrap</a>]</span>), replacing the durable key makes a new agent.<a href="#section-5.2-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="agent-tokens">
@@ -2659,7 +2659,7 @@ Raw markdown source is at <a href="https://raw.githubusercontent.com/dickhardt/A
 </li>
           </ul>
 <p id="section-5.3.1-3">Required payload claims specific to agent tokens:
-- <code>sub</code>: Agent identifier (stable across rotations of the request-signing key <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a>)<a href="#section-5.3.1-3" class="pilcrow">¶</a></p>
+- <code>sub</code>: Agent identifier (stable across fresh agent tokens and rotations of the request-signing key <a href="#agent-identifiers" class="auto internal xref">Section 5.2</a>)<a href="#section-5.3.1-3" class="pilcrow">¶</a></p>
 <p id="section-5.3.1-4">Optional payload claims:
 - <code>ps</code>: The HTTPS URL of the agent's person server. Configured per agent instance. When present, it tells a resource that the agent has a person server and which one, before the resource has verified a person token — enough to decide whether to challenge for one. The PS of an issued authorization is the <code>iss</code> of the person token the resource verified <a href="#person-token-structure" class="auto internal xref">Section 7.1.2</a>, not this claim. This claim is distinct from <code>iss</code> (which identifies the agent provider that issued the token).
 - <code>parent_agent</code>: Sub-agent marker <a href="#sub-agents" class="auto internal xref">Section 10.2</a>. When present, the agent is a sub-agent and the value is the identifier of its parent agent. A sub-agent MUST NOT request authorization directly; its parent obtains auth tokens on its behalf <a href="#sub-agents" class="auto internal xref">Section 10.2</a>.<a href="#section-5.3.1-4" class="pilcrow">¶</a></p>
@@ -7774,6 +7774,10 @@ Content-Type: application/json
 </li>
             <li class="compact normal" id="section-17-2.1.2.29">Verification (Server): a request's <code>Signature-Key</code> carries exactly one member, and the server verifies the signature that member's label names. A <code>Signature-Key</code> with more than one member is <code>invalid_signature</code>. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.<a href="#section-17-2.1.2.29" class="pilcrow">¶</a>
 </li>
+            <li class="compact normal" id="section-17-2.1.2.30">Terminology: an agent is identified by its agent identifier and signs with the key its agent token binds to it. An agent MAY act on behalf of a person. Issue #303.<a href="#section-17-2.1.2.30" class="pilcrow">¶</a>
+</li>
+            <li class="compact normal" id="section-17-2.1.2.31">An agent identifier, the agent token's <code>sub</code>, is stable across issuance of fresh agent tokens as well as rotation of the request-signing key. Issue #308.<a href="#section-17-2.1.2.31" class="pilcrow">¶</a>
+</li>
           </ul>
 </li>
         <li class="normal" id="section-17-2.2">
@@ -8361,12 +8365,12 @@ Content-Type: application/json
 <p id="appendix-C.1.2-1">Placing agents under an agent provider serves two purposes. First, <strong>scale</strong>: a single agent provider can issue, rotate, and revoke agent tokens across a fleet of thousands of instances. Resources and PSes verify agent tokens by fetching the AP's JWKS — one trust anchor for all agents from that provider — rather than performing individual key management with each instance. Second, <strong>policy enforcement</strong>: the AP is a natural PEP for agents. It controls which agent instances receive tokens, what identity claims they carry, and when tokens are denied or revoked. An agent can be its own AP, as a self-hosted agent is <a href="#roles" class="auto internal xref">Section 4.3</a> and an intermediary must be <a href="#intermediary-agent-identity" class="auto internal xref">Section 10.1.1.1</a>. Its operator is then the enforcement point: the operator decides which keys receive agent tokens, and publishes the JWKS they are verified against.<a href="#appendix-C.1.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="why-every-agent-has-a-person">
+<div id="why-an-agent-has-a-person">
 <section id="appendix-C.1.3">
-          <h4 id="name-why-every-agent-has-a-perso">
-<a href="#appendix-C.1.3" class="section-number selfRef">C.1.3. </a><a href="#name-why-every-agent-has-a-perso" class="section-name selfRef">Why Every Agent Has a Person</a>
+          <h4 id="name-why-an-agent-has-a-person">
+<a href="#appendix-C.1.3" class="section-number selfRef">C.1.3. </a><a href="#name-why-an-agent-has-a-person" class="section-name selfRef">Why an Agent Has a Person</a>
           </h4>
-<p id="appendix-C.1.3-1">Every agent acts on behalf of a person — the entity accountable for the agent's actions. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.<a href="#appendix-C.1.3-1" class="pilcrow">¶</a></p>
+<p id="appendix-C.1.3-1">The person an agent acts on behalf of is the entity accountable for the agent's actions. AAuth enables a person server to maintain this link, making it visible and enforceable across the protocol. When present, the PS ensures there is always an accountable party for authorization decisions, audit, and liability.<a href="#appendix-C.1.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-person-tokens">
