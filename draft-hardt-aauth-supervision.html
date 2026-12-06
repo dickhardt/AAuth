@@ -1311,7 +1311,15 @@ svg {
             <p id="section-toc.1-1.21.1"><a href="#section-21" class="auto internal xref">21</a>. <a href="#name-acknowledgments" class="internal xref">Acknowledgments</a></p>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22">
-            <p id="section-toc.1-1.22.1"><a href="#section-22" class="auto internal xref">22</a>. <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+            <p id="section-toc.1-1.22.1"><a href="#section-22" class="auto internal xref">22</a>. <a href="#name-references" class="internal xref">References</a></p>
+<ul class="compact toc ulBare ulEmpty">
+<li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.1">
+                <p id="section-toc.1-1.22.2.1.1"><a href="#section-22.1" class="auto internal xref">22.1</a>.  <a href="#name-normative-references" class="internal xref">Normative References</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.22.2.2">
+                <p id="section-toc.1-1.22.2.2.1"><a href="#section-22.2" class="auto internal xref">22.2</a>.  <a href="#name-informative-references" class="internal xref">Informative References</a></p>
+</li>
+            </ul>
 </li>
           <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.23">
             <p id="section-toc.1-1.23.1"><a href="#appendix-A" class="auto internal xref">Appendix A</a>.  <a href="#name-design-rationale" class="internal xref">Design Rationale</a></p>
@@ -1626,7 +1634,7 @@ svg {
         <h3 id="name-delivery">
 <a href="#section-7.4" class="section-number selfRef">7.4. </a><a href="#name-delivery" class="section-name selfRef">Delivery</a>
         </h3>
-<p id="section-7.4-1">The PS delivers requests for one <code>(sub, SS)</code> pair in the order the acts occurred. The PS retries a request that did not receive a terminal response, under the same <code>id</code> or <code>sdi</code>, until it does. The SS deduplicates on <code>(iss, id)</code> and answers a repeated event with <code>201</code> and nothing new recorded. A repeated supervision request is answered per <a href="#idempotence" class="auto internal xref">Section 9.3</a>.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
+<p id="section-7.4-1">The PS delivers requests for one <code>(sub, SS)</code> pair in the order the acts occurred. The PS retries an event or a report, under the same <code>id</code>, until it receives a terminal response. It retries a supervision request, under the same <code>sdi</code>, until it receives a terminal response or the SS becomes unavailable for that decision <a href="#unavailable" class="auto internal xref">Section 13</a>. The SS deduplicates on <code>(iss, id)</code> and answers a repeated event with <code>201</code> and nothing new recorded. A repeated supervision request is answered per <a href="#idempotence" class="auto internal xref">Section 9.3</a>.<a href="#section-7.4-1" class="pilcrow">¶</a></p>
 <p id="section-7.4-2">The PS SHOULD send <code>Prefer: wait</code> (<span>[<a href="#RFC7240" class="cite xref">RFC7240</a>]</span>) on every supervision request, and a wait of 30 seconds is RECOMMENDED, so that an SS which decides within it never has to hold a pending record. An SS that cannot answer within the wait returns a deferred response <a href="#deferred-decisions" class="auto internal xref">Section 9.1</a>.<a href="#section-7.4-2" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1748,7 +1756,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           <code>allow</code>: The PS proceeds with the act. The decision MAY narrow it, with members the endpoint defines: a <code>scope</code> narrower than requested, an <code>exp</code> earlier than the PS would otherwise issue, or for a mission proposal the refined mission <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>.<a href="#section-9-4.1" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.2">
-          <code>deny</code>: The PS refuses the act. The decision MAY carry a <code>reason</code>, a Markdown string, which the PS passes to the agent where the protocol gives the agent a reason.<a href="#section-9-4.2" class="pilcrow">¶</a>
+          <code>deny</code>: The PS refuses the act. Except at the permission endpoint, it answers the agent <code>403</code> with <code>denied</code> (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Token Endpoint Error Codes and Mission Endpoint Errors). The decision MAY carry a <code>reason</code>, a Markdown string. The PS passes it to the agent unchanged as the <code>detail</code> of the <code>denied</code> error body, which is also Markdown (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Error Response Format), or as the <code>reason</code> of a <code>permission: denied</code> response <a href="#ss-permission" class="auto internal xref">Section 11.3</a>.<a href="#section-9-4.2" class="pilcrow">¶</a>
 </li>
         <li class="compact" id="section-9-4.3">
           <code>ask</code>: The SS does not decide, and the PS puts the act to the person. The decision SHOULD carry a <code>summary</code>, a Markdown string the PS presents alongside the request; MAY carry a <code>recommendation</code> of <code>allow</code> or <code>deny</code>; for a mission proposal MAY carry a <code>proposed</code> refinement the PS presents for the person to confirm or edit <a href="#ss-mission-proposal" class="auto internal xref">Section 10.1</a>; and MAY carry <code>apply_options</code>, the reaches the SS offers the person for their answer <a href="#apply" class="auto internal xref">Section 12.2</a>. The PS reports what the person decided in a <code>decision.resolved</code> event <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>.<a href="#section-9-4.3" class="pilcrow">¶</a>
@@ -1775,7 +1783,7 @@ Content-Type: application/json
 <a href="#section-9.1" class="section-number selfRef">9.1. </a><a href="#name-deferred-decisions" class="section-name selfRef">Deferred Decisions</a>
         </h3>
 <p id="section-9.1-1">An SS that cannot answer within the PS's wait returns a <code>202 Accepted</code> deferred response (<span>[<a href="#I-D.hardt-oauth-aauth-protocol" class="cite xref">I-D.hardt-oauth-aauth-protocol</a>]</span>, Deferred Responses) with <code>Location</code> and <code>Retry-After</code>. The PS polls the pending URL with a signed GET, signing under the same identity that made the request, and sends no body. The SS MUST verify that identity and MUST answer <code>unknown_pending</code> <a href="#errors" class="auto internal xref">Section 15</a> to a poll from any other. The terminal response is the decision, and is signed when the SS signs <a href="#signed-decisions" class="auto internal xref">Section 9.4</a>.<a href="#section-9.1-1" class="pilcrow">¶</a></p>
-<p id="section-9.1-2">The PS polls until it has a decision or until the agent's own pending request at the PS would expire. At that point the PS treats the SS as unavailable for this decision <a href="#unavailable" class="auto internal xref">Section 13</a>, and a decision the SS returns afterwards is discarded.<a href="#section-9.1-2" class="pilcrow">¶</a></p>
+<p id="section-9.1-2">The PS polls until it has a decision or until the agent's own pending request at the PS expires. When the agent's request expires while the PS is still polling, the act ends unanswered, and the PS reports <code>decision.resolved</code> with <code>answer</code> <code>abandoned</code> and <code>supervisor</code> <code>unavailable</code> <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>. A decision the SS returns afterwards is discarded.<a href="#section-9.1-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="ss-clarification">
@@ -1811,7 +1819,7 @@ Content-Type: application/json
         <h3 id="name-idempotence">
 <a href="#section-9.3" class="section-number selfRef">9.3. </a><a href="#name-idempotence" class="section-name selfRef">Idempotence</a>
         </h3>
-<p id="section-9.3-1">A repeated supervision request under an <code>sdi</code> the SS has already answered MUST be answered with the same decision, and where the SS signs, the same signed response. A repeated request under an <code>sdi</code> the SS is still deciding is answered <code>202</code> with the same <code>Location</code>. The SS keeps decisions it has given at least until the <code>exp</code> of any token the decision could have allowed, and MAY keep them longer.<a href="#section-9.3-1" class="pilcrow">¶</a></p>
+<p id="section-9.3-1">A repeated supervision request under an <code>sdi</code> the SS has already answered MUST be answered with the same decision, and where the SS signs, signed for the repeated request <a href="#signed-decisions" class="auto internal xref">Section 9.4</a>. A request under an <code>sdi</code> the SS has answered that differs from the request it answered MUST be rejected with <code>invalid_request</code>. A repeated request under an <code>sdi</code> the SS is still deciding is answered <code>202</code> with the same <code>Location</code>. The SS keeps each decision it has given, and where it signs, the signed response as the record of the request it first answered, at least until the <code>exp</code> of any token the decision could have allowed, and MAY keep them longer.<a href="#section-9.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="signed-decisions">
@@ -1827,7 +1835,7 @@ Content-Digest: sha-256=:X48E9qOokqqrvdts8nOJRJN3OWDUoyWxBf7kbu9DBPE=:
 Signature-Key: sig=jwks_uri;id="https://ss.example";
     dwk="aauth-supervisor.json";kid="ss-key-1"
 Signature-Input: sig=("@status" "content-type" "content-digest"
-    "content-digest";req "@authority";req "@path";req);
+    "signature-key" "content-digest";req "@authority";req "@path";req);
     created=1790600030;keyid="ss-key-1"
 Signature: sig=:...:
 
@@ -1839,7 +1847,7 @@ Signature: sig=:...:
 
 </pre><a href="#section-9.4-2" class="pilcrow">¶</a>
 </div>
-<p id="section-9.4-3">The PS asks for the signature with <code>Accept-Signature</code> (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 5.1) on the request, naming the components it wants covered. The signature MUST cover <code>@status</code>, <code>content-type</code>, and <code>content-digest</code>, and SHOULD cover the request's <code>content-digest</code>, <code>@authority</code>, and <code>@path</code> as <code>;req</code> components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its <code>;req</code> components bind it to that poll; the binding to the supervision request is the <code>sdi</code> in the body.<a href="#section-9.4-3" class="pilcrow">¶</a></p>
+<p id="section-9.4-3">The PS asks for the signature with <code>Accept-Signature</code> (<span>[<a href="#RFC9421" class="cite xref">RFC9421</a>]</span>, Section 5.1) on the request, naming the components it wants covered. The signature MUST cover <code>@status</code>, <code>content-type</code>, <code>content-digest</code>, and <code>signature-key</code>, and SHOULD cover the request's <code>content-digest</code>, <code>@authority</code>, and <code>@path</code> as <code>;req</code> components, which bind a synchronous decision to the request it answers. A decision returned at a pending URL is a response to the PS's GET, and its <code>;req</code> components bind it to that poll; the binding to the supervision request is the <code>sdi</code> in the body.<a href="#section-9.4-3" class="pilcrow">¶</a></p>
 <p id="section-9.4-4">The PS MUST verify the signature against the key set the SS's metadata names, and MUST verify that the <code>id</code> in the response's <code>Signature-Key</code> is the <code>issuer</code> of the SS it called. A signed response that fails either check is treated as <code>server_error</code>. An unsigned terminal response from an SS that publishes a <code>jwks_uri</code> is likewise treated as <code>server_error</code>.<a href="#section-9.4-4" class="pilcrow">¶</a></p>
 <p id="section-9.4-5">The PS records the exchange, the request as it signed it and the response as it received it, as the log entry for the decision. The response identifies its signer in itself, so the entry can be verified later without knowing which SS was configured at the time.<a href="#section-9.4-5" class="pilcrow">¶</a></p>
 <blockquote id="section-9.4-6">
@@ -1985,7 +1993,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         </ul>
 <p id="section-10.1-7">The PS assembles the mission blob from these, computes <code>s256</code>, issues the person tokens, records the mission, and returns the approval to the agent, all as the AAuth Protocol defines. The SS refines; the PS builds.<a href="#section-10.1-7" class="pilcrow">¶</a></p>
 <p id="section-10.1-8">An <code>ask</code> MAY carry the same members under <code>proposed</code>. The PS presents them to the person as the supervisor's proposed refinement, the person confirms or edits them, and the PS builds the blob from what the person approved.<a href="#section-10.1-8" class="pilcrow">¶</a></p>
-<p id="section-10.1-9">A <code>deny</code> ends the proposal. The PS returns the denial to the agent with the <code>reason</code>, if any.<a href="#section-10.1-9" class="pilcrow">¶</a></p>
+<p id="section-10.1-9">A <code>deny</code> ends the proposal. The PS answers the agent <code>403</code> with <code>denied</code>, carrying the <code>reason</code>, if any, as <code>detail</code>.<a href="#section-10.1-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="approved">
@@ -2024,7 +2032,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-update">
 <a href="#section-10.3" class="section-number selfRef">10.3. </a><a href="#name-update" class="section-name selfRef">Update</a>
         </h3>
-<p id="section-10.3-1">The PS forwards the agent's update to <code>{mission_endpoint}/{mission_s256}</code> with <code>action: update</code> and the agent's <code>description</code>. The SS answers with a decision. On <code>allow</code>, the PS accepts the update, appends it to the mission log, and returns its <code>s256</code> to the agent. On <code>ask</code>, the person reviews it at the PS. The decision MAY narrow nothing: an update is accepted or not.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
+<p id="section-10.3-1">The PS forwards the agent's update to <code>{mission_endpoint}/{mission_s256}</code> with <code>action: update</code> and the agent's <code>description</code>. The SS answers with a decision. On <code>allow</code>, the PS accepts the update, appends it to the mission log, and returns its <code>s256</code> to the agent. On <code>ask</code>, the person reviews it at the PS. On <code>deny</code>, the PS answers the agent <code>403</code> with <code>denied</code>, and the mission stays active. The decision MAY narrow nothing: an update is accepted or not.<a href="#section-10.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="completion">
@@ -2032,7 +2040,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-completion">
 <a href="#section-10.4" class="section-number selfRef">10.4. </a><a href="#name-completion" class="section-name selfRef">Completion</a>
         </h3>
-<p id="section-10.4-1">The PS forwards the agent's completion proposal with <code>action: completion</code> and the agent's <code>summary</code>. On <code>allow</code>, the PS terminates the mission with reason <code>completed</code> and returns <code>200 OK</code> to the agent, and then reports the termination <a href="#ss-mission-terminated" class="auto internal xref">Section 10.5</a>. On <code>ask</code>, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in <code>decision.resolved</code>. On <code>deny</code>, the mission stays active and the agent is told.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
+<p id="section-10.4-1">The PS forwards the agent's completion proposal with <code>action: completion</code> and the agent's <code>summary</code>. On <code>allow</code>, the PS terminates the mission with reason <code>completed</code> and returns <code>200 OK</code> to the agent, and then reports the termination <a href="#ss-mission-terminated" class="auto internal xref">Section 10.5</a>. On <code>ask</code>, the person reviews the summary at the PS, and may question the agent through clarification chat there before accepting; the PS reports the outcome in <code>decision.resolved</code>. On <code>deny</code>, the mission stays active and the PS answers the agent <code>403</code> with <code>denied</code>.<a href="#section-10.4-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="ss-mission-terminated">
@@ -2050,7 +2058,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
       <h2 id="name-decision-endpoint">
 <a href="#section-11" class="section-number selfRef">11. </a><a href="#name-decision-endpoint" class="section-name selfRef">Decision Endpoint</a>
       </h2>
-<p id="section-11-1">The decision endpoint carries an act under the person's authority, with or without a mission. Every request is a supervision request with an <code>act</code> member naming which. The PS forwards the tokens and body the agent presented, so the SS sees what the PS saw.<a href="#section-11-1" class="pilcrow">¶</a></p>
+<p id="section-11-1">The decision endpoint carries an act under the person's authority, with or without a mission. Every request is a supervision request with an <code>act</code> member naming which. The PS forwards the tokens and body the agent presented, and for an R3 request the R3 document it fetched (<code>r3_document</code>), so the SS sees what the PS saw.<a href="#section-11-1" class="pilcrow">¶</a></p>
 <div id="person-token">
 <section id="section-11.1">
         <h3 id="name-person-token">
@@ -2085,10 +2093,10 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <code>subagent_token</code> (OPTIONAL): Present when a parent agent requests for a sub-agent, as the agent sent it.<a href="#section-11.1-2.4" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-11.1-3">An <code>allow</code> MAY carry <code>exp</code>, a time no later than which the issued token's <code>exp</code> MUST be.<a href="#section-11.1-3" class="pilcrow">¶</a></p>
+<p id="section-11.1-3">An <code>allow</code> MAY carry <code>exp</code>, a time no later than which the issued token's <code>exp</code> MUST be. On <code>deny</code>, the PS answers the agent's person token request with <code>denied</code>.<a href="#section-11.1-3" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="auth-token">
+<div id="ss-auth-token">
 <section id="section-11.2">
         <h3 id="name-auth-token">
 <a href="#section-11.2" class="section-number selfRef">11.2. </a><a href="#name-auth-token" class="section-name selfRef">Auth Token</a>
@@ -2114,16 +2122,20 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <code>resource_token</code>, <code>presented_token</code> (REQUIRED): As the agent sent them. The resource token carries the resource, the scope it requires, and any budget or other requirement the resource attached.<a href="#section-11.2-2.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-11.2-2.2">
-            <code>upstream_token</code>, <code>subagent_token</code> (OPTIONAL): As above.<a href="#section-11.2-2.2" class="pilcrow">¶</a>
+            <code>r3_document</code> (REQUIRED when the resource token carries <code>r3_uri</code>): The R3 document the PS fetched at <code>r3_uri</code> and verified against <code>r3_s256</code> (<span>[<a href="#I-D.hardt-aauth-r3" class="cite xref">I-D.hardt-aauth-r3</a>]</span>, R3 Processing), base64url-encoded without padding: the R3 document for the request, or on a per-call challenge the per-call proposal. The SS cannot fetch it (<span>[<a href="#I-D.hardt-aauth-r3" class="cite xref">I-D.hardt-aauth-r3</a>]</span>, R3 Document Access Restriction).<a href="#section-11.2-2.2" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-11.2-2.3">
-            <code>justification</code> (OPTIONAL): The agent's justification, as it sent it.<a href="#section-11.2-2.3" class="pilcrow">¶</a>
+            <code>upstream_token</code>, <code>subagent_token</code> (OPTIONAL): As above.<a href="#section-11.2-2.3" class="pilcrow">¶</a>
+</li>
+          <li class="compact" id="section-11.2-2.4">
+            <code>justification</code> (OPTIONAL): The agent's justification, as it sent it.<a href="#section-11.2-2.4" class="pilcrow">¶</a>
 </li>
         </ul>
-<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-3">An <code>allow</code> MAY carry <code>scope</code>, a scope narrower than the resource token requested, and <code>exp</code>. The PS applies them to the auth token it issues, or passes them to the AS it federates with where the AS accepts them; how a PS narrows a federated request is the AS's business and is not treated here. A PS that cannot convey a narrowed <code>scope</code> or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code> and puts the act to the person.<a href="#section-11.2-3" class="pilcrow">¶</a></p>
+<p id="section-11.2-4">On <code>deny</code>, the PS answers the agent's auth token request with <code>denied</code>.<a href="#section-11.2-4" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="permission">
+<div id="ss-permission">
 <section id="section-11.3">
         <h3 id="name-permission">
 <a href="#section-11.3" class="section-number selfRef">11.3. </a><a href="#name-permission" class="section-name selfRef">Permission</a>
@@ -2200,7 +2212,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <td class="text-left" rowspan="1" colspan="1">
               <a href="#event-decision-resolved" class="auto internal xref">Section 12.1</a>
 </td>
-            <td class="text-left" rowspan="1" colspan="1">What the person decided after an <code>ask</code>, or when the SS was unavailable</td>
+            <td class="text-left" rowspan="1" colspan="1">What the person decided after an <code>ask</code> or when the SS was unavailable, or that an act ended unanswered while the PS polled the SS</td>
           </tr>
           <tr>
             <td class="text-left" rowspan="1" colspan="1">
@@ -2218,7 +2230,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <td class="text-left" rowspan="1" colspan="1">
               <code>type</code>, <code>url</code>
 </td>
-            <td class="text-left" rowspan="1" colspan="1">The agent asked the PS to relay an interaction to the person, and the PS did. Not a decision <a href="#why-interaction-is-an-event" class="auto internal xref">Appendix A.7</a>
+            <td class="text-left" rowspan="1" colspan="1">The agent asked the PS to carry an interaction request to the person, and the PS did. Not a decision <a href="#why-interaction-is-an-event" class="auto internal xref">Appendix A.7</a>
 </td>
           </tr>
           <tr>
@@ -2241,13 +2253,13 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
           </tr>
         </tbody>
       </table>
-<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. The <code>code</code> of a relayed interaction is not forwarded.<a href="#section-12-3" class="pilcrow">¶</a></p>
+<p id="section-12-3">Every event carries the envelope <a href="#envelope" class="auto internal xref">Section 7.2</a>. <code>interaction.requested</code> is sent for every interaction request the PS carried to the person, of any <code>type</code>; <code>url</code> is present for <code>interaction</code> and <code>payment</code>. The <code>code</code> of a relayed interaction is not forwarded. <code>token_type</code> is <code>agent_token</code> for a revocation from an agent provider and <code>resource_token</code> for a revocation from a resource.<a href="#section-12-3" class="pilcrow">¶</a></p>
 <div id="event-decision-resolved">
 <section id="section-12.1">
         <h3 id="name-decision-resolved">
 <a href="#section-12.1" class="section-number selfRef">12.1. </a><a href="#name-decision-resolved" class="section-name selfRef">Decision Resolved</a>
         </h3>
-<p id="section-12.1-1">After an <code>ask</code>, and after any decision the PS put to the person because the SS was unavailable <a href="#unavailable" class="auto internal xref">Section 13</a>, the PS reports what the person decided:<a href="#section-12.1-1" class="pilcrow">¶</a></p>
+<p id="section-12.1-1">After an <code>ask</code>, and after any decision the PS put to the person because the SS was unavailable <a href="#unavailable" class="auto internal xref">Section 13</a>, the PS reports what the person decided. It also reports an act that ended unanswered while it polled the SS <a href="#deferred-decisions" class="auto internal xref">Section 9.1</a>.<a href="#section-12.1-1" class="pilcrow">¶</a></p>
 <div class="lang-json sourcecode" id="section-12.1-2">
 <pre>{
   "event": "decision.resolved",
@@ -2270,7 +2282,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 </div>
 <ul class="compact">
 <li class="compact" id="section-12.1-3.1">
-            <code>answer</code> (REQUIRED): <code>allow</code> or <code>deny</code>, or <code>abandoned</code> when the person did not answer before the request expired.<a href="#section-12.1-3.1" class="pilcrow">¶</a>
+            <code>answer</code> (REQUIRED): <code>allow</code> or <code>deny</code>, or <code>abandoned</code> when the person did not answer before the request expired or the request expired while the PS polled the SS.<a href="#section-12.1-3.1" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-12.1-3.2">
             <code>apply</code> (OPTIONAL): The reach the person gave their answer <a href="#apply" class="auto internal xref">Section 12.2</a>. Absent means <code>once</code>.<a href="#section-12.1-3.2" class="pilcrow">¶</a>
@@ -2285,7 +2297,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
             <code>transcript</code> (OPTIONAL): The clarification chat between the person and the agent at the PS, if any, in order. Each entry has <code>from</code>, one of <code>person</code> or <code>agent</code>, and <code>text</code>, Markdown.<a href="#section-12.1-3.5" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-12.1-3.6">
-            <code>supervisor</code> (OPTIONAL): <code>unavailable</code> when the PS put the act to the person because it could not reach the SS. There is no <code>recommendation</code> in that case.<a href="#section-12.1-3.6" class="pilcrow">¶</a>
+            <code>supervisor</code> (OPTIONAL): <code>unavailable</code> when the PS put the act to the person because it could not reach the SS, or when the request expired while the PS polled the SS. There is no <code>recommendation</code> in that case.<a href="#section-12.1-3.6" class="pilcrow">¶</a>
 </li>
           <li class="compact" id="section-12.1-3.7">
             <code>reason</code> (OPTIONAL): A reason the person gave, Markdown. A PS MAY offer the person a reason field and MUST NOT require one.<a href="#section-12.1-3.7" class="pilcrow">¶</a>
@@ -2336,7 +2348,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
       <h2 id="name-unavailable-supervisor">
 <a href="#section-13" class="section-number selfRef">13. </a><a href="#name-unavailable-supervisor" class="section-name selfRef">Unavailable Supervisor</a>
       </h2>
-<p id="section-13-1">An SS is unavailable for a decision when the PS cannot reach it: the connection fails or times out, the response is malformed, the SS answers <code>server_error</code>, or the SS answers <code>rate_limited</code> with a <code>Retry-After</code> past the point the agent's request would expire. An SS that answers <code>202</code> is not unavailable; the PS polls it as <a href="#deferred-decisions" class="auto internal xref">Section 9.1</a> describes, and it becomes unavailable for that decision only when the agent's request would expire first.<a href="#section-13-1" class="pilcrow">¶</a></p>
+<p id="section-13-1">An SS is unavailable for a decision when the PS cannot reach it: the connection fails or times out, the response is malformed, the SS answers <code>server_error</code>, or the SS answers <code>rate_limited</code> with a <code>Retry-After</code> past the point the agent's request would expire. An SS that answers <code>202</code> is not unavailable. The PS polls it, and the act ends unanswered if the agent's request expires first <a href="#deferred-decisions" class="auto internal xref">Section 9.1</a>.<a href="#section-13-1" class="pilcrow">¶</a></p>
 <p id="section-13-2">When the SS is unavailable, the PS puts the act to the person, as it would with no SS configured. The <code>sdi</code> stands, the PS's log entry records that the SS was not consulted, and when the SS is reachable again the PS reports the outcome in <code>decision.resolved</code> with <code>supervisor: unavailable</code>. Events that could not be delivered are delivered then, in order.<a href="#section-13-2" class="pilcrow">¶</a></p>
 <p id="section-13-3">The PS does not decide in the SS's absence. It asks the person or it waits.<a href="#section-13-3" class="pilcrow">¶</a></p>
 </section>
@@ -2346,10 +2358,11 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
       <h2 id="name-replay-and-recovery">
 <a href="#section-14" class="section-number selfRef">14. </a><a href="#name-replay-and-recovery" class="section-name selfRef">Replay and Recovery</a>
       </h2>
-<p id="section-14-1">An SS holds state: the missions it has seen, the tokens issued under them, the reach the person has given earlier answers. A PS can bring an SS up to date without the SS asking, since the SS never calls the PS.<a href="#section-14-1" class="pilcrow">¶</a></p>
-<p id="section-14-2"><strong>Routing change.</strong> When an agent's deciding SS changes, the PS sends the new SS, before any new act: <code>agent.bound</code> for the agent; for each active mission, <code>action: approved</code> with the blob and <code>s256</code>, followed by the mission's log entries in order, each as the event or report it would have been; and <code>person_token.issued</code> and <code>auth_token.issued</code> for each outstanding token. The <code>id</code> of each replayed event is the <code>id</code> it had, or one the PS mints if the entry predates its record of one.<a href="#section-14-2" class="pilcrow">¶</a></p>
+<p id="section-14-1">An SS holds state: the missions it has seen, the tokens issued under them, its earlier decisions, the reach the person has given earlier answers <a href="#apply" class="auto internal xref">Section 12.2</a>, and what it learned from an R3 <code>result</code> <a href="#ss-auth-token" class="auto internal xref">Section 11.2</a>. The PS holds the first two authoritatively, and can send them to an SS without the SS asking, since the SS never calls the PS. The rest is the SS's own.<a href="#section-14-1" class="pilcrow">¶</a></p>
+<p id="section-14-2"><strong>Routing change.</strong> When an agent's deciding SS changes, the PS sends the new SS, before any new act, what it holds authoritatively: <code>agent.bound</code> for the agent; for each active mission, <code>action: approved</code> with the blob and <code>s256</code>; and <code>person_token.issued</code> and <code>auth_token.issued</code> for each outstanding token. The <code>id</code> of each replayed event is the <code>id</code> it had, or one the PS mints if the PS never sent it.<a href="#section-14-2" class="pilcrow">¶</a></p>
 <p id="section-14-3"><strong>Unknown mission.</strong> When the SS answers a request with <code>unknown_mission</code> <a href="#errors" class="auto internal xref">Section 15</a>, the PS replays that mission as above, then resends the request under the same <code>sdi</code> or <code>id</code>.<a href="#section-14-3" class="pilcrow">¶</a></p>
-<p id="section-14-4">The PS's mission log is authoritative <a href="#why-ps-authoritative" class="auto internal xref">Appendix A.3</a>. Replay is the PS giving the SS a copy; it is not the SS's record becoming the PS's.<a href="#section-14-4" class="pilcrow">¶</a></p>
+<p id="section-14-4"><strong>SS state.</strong> The SS's own state, such as its earlier decisions, the <code>apply</code> choices the person made, and what it learned from an R3 <code>result</code>, moves from the old SS to the new SS by a mechanism outside this document. An SS SHOULD offer a way to export its state and to import another SS's. When the old SS is unavailable, the new SS starts from what the PS sends.<a href="#section-14-4" class="pilcrow">¶</a></p>
+<p id="section-14-5">The PS's mission log is authoritative <a href="#why-ps-authoritative" class="auto internal xref">Appendix A.3</a>. Replay is the PS giving the SS a copy of what it holds; it is not the SS's record becoming the PS's.<a href="#section-14-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="errors">
@@ -2493,7 +2506,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-what-the-supervisor-sees">
 <a href="#section-17.1" class="section-number selfRef">17.1. </a><a href="#name-what-the-supervisor-sees" class="section-name selfRef">What the Supervisor Sees</a>
         </h3>
-<p id="section-17.1-1">The SS sees everything the PS puts to it for the agents routed to it: mission text, justifications, the resources an agent reaches, the actions it takes, and what the person decides. That is the point; a supervisor that saw less could decide less. It is the person's own choice of a party to see it, made agent by agent <a href="#routing" class="auto internal xref">Section 6</a>, and the PS SHOULD say so when the person registers an SS.<a href="#section-17.1-1" class="pilcrow">¶</a></p>
+<p id="section-17.1-1">The SS sees everything the PS puts to it for the agents routed to it: mission text, justifications, the resources an agent reaches, the actions it takes, and what the person decides. For an R3 request it receives the R3 document or per-call proposal the PS fetched, including its <code>parameters</code>. That is the point; a supervisor that saw less could decide less. It is the person's own choice of a party to see it, made agent by agent <a href="#routing" class="auto internal xref">Section 6</a>, and the PS SHOULD say so when the person registers an SS.<a href="#section-17.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="identifiers">
@@ -2555,7 +2568,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <a href="#section-19" class="section-number selfRef">19. </a><a href="#name-implementation-status" class="section-name selfRef">Implementation Status</a>
       </h2>
 <p id="section-19-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-19-1" class="pilcrow">¶</a></p>
-<p id="section-19-2">There are no known implementations of this specification at the time of writing.<a href="#section-19-2" class="pilcrow">¶</a></p>
+<p id="section-19-2">Known implementations are listed at <a href="https://github.com/openid/aauth/blob/main/resources.md#implementations">https://github.com/openid/aauth/blob/main/resources.md#implementations</a>.<a href="#section-19-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="document-history">
@@ -2566,7 +2579,35 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 <p id="section-20-1"><em>Note: This section is to be removed before publishing as an RFC.</em><a href="#section-20-1" class="pilcrow">¶</a></p>
 <ul class="compact">
 <li class="compact" id="section-20-2.1">
-          <strong>-00</strong>: Initial version. Supervisor metadata, connect, three endpoints, supervision decisions, events, replay, signed decisions.<a href="#section-20-2.1" class="pilcrow">¶</a>
+          <p id="section-20-2.1.1"><strong>-00</strong>: Initial version. Supervisor metadata, connect, three endpoints, supervision decisions, events, replay, signed decisions.<a href="#section-20-2.1.1" class="pilcrow">¶</a></p>
+<ul class="compact">
+<li class="compact" id="section-20-2.1.2.1">An <code>auth_token</code> supervision request carries the R3 document or per-call proposal the PS fetched and verified, as <code>r3_document</code>. Issue #256.<a href="#section-20-2.1.2.1" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.2">A repeated supervision request under an answered <code>sdi</code> gets the same decision, signed for the repeated request, and the SS keeps the signed response it first gave as the record. A request under an answered <code>sdi</code> that differs from the one answered is rejected with <code>invalid_request</code>. Issue #258.<a href="#section-20-2.1.2.2" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.3">The PS retries a supervision request until it gets a terminal response or the SS becomes unavailable for that decision. Issue #280.<a href="#section-20-2.1.2.3" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.4">When the agent's request expires while the PS polls the SS, the act ends unanswered, and the PS reports <code>decision.resolved</code> with <code>answer</code> <code>abandoned</code> and <code>supervisor</code> <code>unavailable</code>. Issue #281.<a href="#section-20-2.1.2.4" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.5">
+              <code>revocation.received</code> <code>token_type</code> is <code>agent_token</code> or <code>resource_token</code>. Issue #283.<a href="#section-20-2.1.2.5" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.6">A PS that cannot convey a narrowed <code>scope</code> or <code>exp</code> to the AS treats the <code>allow</code> as an <code>ask</code>. Issue #284.<a href="#section-20-2.1.2.6" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.7">
+              <code>interaction.requested</code> is sent for an interaction request of any <code>type</code>. Issue #285.<a href="#section-20-2.1.2.7" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.8">Signed Decisions: the signature covers <code>signature-key</code>, as HTTP Signature Keys requires of a signed response that carries <code>Signature-Key</code>.<a href="#section-20-2.1.2.8" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.9">A <code>deny</code> becomes the AAuth Protocol's <code>403</code> <code>denied</code> for a mission proposal, update, or completion and for a person token or auth token request, with the <code>reason</code> as the error's <code>detail</code>. A <code>deny</code> for an update leaves the mission active.<a href="#section-20-2.1.2.9" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.10">Replay and Recovery: on a routing change the PS sends the new SS only what it holds authoritatively, <code>agent.bound</code>, each active mission's <code>action: approved</code>, and the issued events for outstanding tokens, and no longer replays log entries. The SS's own state, including its decisions, the person's <code>apply</code> choices, and what it learned from an R3 <code>result</code>, moves from SS to SS by a mechanism outside this document, and an SS SHOULD offer export and import. Issues #257, #282.<a href="#section-20-2.1.2.10" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.11">A <code>deny</code>'s Markdown <code>reason</code> reaches the agent unchanged as the <code>detail</code> of the <code>denied</code> error, which the AAuth Protocol makes a Markdown string.<a href="#section-20-2.1.2.11" class="pilcrow">¶</a>
+</li>
+            <li class="compact" id="section-20-2.1.2.12">Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.<a href="#section-20-2.1.2.12" class="pilcrow">¶</a>
+</li>
+          </ul>
 </li>
       </ul>
 </section>
@@ -2580,31 +2621,47 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
 </section>
 </div>
 <section id="section-22">
-      <h2 id="name-normative-references">
-<a href="#section-22" class="section-number selfRef">22. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+      <h2 id="name-references">
+<a href="#section-22" class="section-number selfRef">22. </a><a href="#name-references" class="section-name selfRef">References</a>
       </h2>
+<section id="section-22.1">
+        <h3 id="name-normative-references">
+<a href="#section-22.1" class="section-number selfRef">22.1. </a><a href="#name-normative-references" class="section-name selfRef">Normative References</a>
+        </h3>
 <dl class="references">
 <dt id="I-D.hardt-httpbis-signature-key">[I-D.hardt-httpbis-signature-key]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Hardt, D.</span> and <span class="refAuthor">T. Meunier</span>, <span class="refTitle">"HTTP Signature Keys"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-httpbis-signature-key">https://datatracker.ietf.org/doc/draft-hardt-httpbis-signature-key</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="I-D.hardt-oauth-aauth-protocol">[I-D.hardt-oauth-aauth-protocol]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Protocol"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol">https://datatracker.ietf.org/doc/draft-hardt-oauth-aauth-protocol</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC7240">[RFC7240]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Snell, J.</span>, <span class="refTitle">"Prefer Header for HTTP"</span>, <span class="seriesInfo">RFC 7240</span>, <span class="seriesInfo">DOI 10.17487/RFC7240</span>, <time datetime="2014-06" class="refDate">June 2014</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc7240">https://www.rfc-editor.org/info/rfc7240</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8615">[RFC8615]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Nottingham, M.</span>, <span class="refTitle">"Well-Known Uniform Resource Identifiers (URIs)"</span>, <span class="seriesInfo">RFC 8615</span>, <span class="seriesInfo">DOI 10.17487/RFC8615</span>, <time datetime="2019-05" class="refDate">May 2019</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc8615">https://www.rfc-editor.org/info/rfc8615</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC9421">[RFC9421]</dt>
-    <dd>
+      <dd>
 <span class="refAuthor">Backman, A., Ed.</span>, <span class="refAuthor">Richer, J., Ed.</span>, and <span class="refAuthor">M. Sporny</span>, <span class="refTitle">"HTTP Message Signatures"</span>, <span class="seriesInfo">RFC 9421</span>, <span class="seriesInfo">DOI 10.17487/RFC9421</span>, <time datetime="2024-02" class="refDate">February 2024</time>, <span>&lt;<a href="https://www.rfc-editor.org/info/rfc9421">https://www.rfc-editor.org/info/rfc9421</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
+</section>
+<section id="section-22.2">
+        <h3 id="name-informative-references">
+<a href="#section-22.2" class="section-number selfRef">22.2. </a><a href="#name-informative-references" class="section-name selfRef">Informative References</a>
+        </h3>
+<dl class="references">
+<dt id="I-D.hardt-aauth-r3">[I-D.hardt-aauth-r3]</dt>
+      <dd>
+<span class="refAuthor">Hardt, D.</span>, <span class="refTitle">"AAuth Rich Resource Requests (R3)"</span>, <time datetime="2026" class="refDate">2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/draft-hardt-aauth-r3">https://datatracker.ietf.org/doc/draft-hardt-aauth-r3</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+</dl>
+</section>
 </section>
 <div id="design-rationale">
 <section id="appendix-A">
@@ -2616,7 +2673,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-why-the-ps-never-decides">
 <a href="#appendix-A.1" class="section-number selfRef">A.1. </a><a href="#name-why-the-ps-never-decides" class="section-name selfRef">Why the PS Never Decides</a>
         </h3>
-<p id="appendix-A.1-1">A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer <a href="#apply" class="auto internal xref">Section 12.2</a> is therefore delivered to the SS and applied there, and a person with no SS gets none.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.1-1">A PS that applied some of the person's standing decisions itself and forwarded the rest would hold part of the person's policy, and the SS the other part. The person could then not change their supervisor without losing what the PS held, and neither party would have the full record of how a decision was reached. Routing every act to the SS keeps the policy in one place, and makes the PS what the protocol wants it to be: the party that verifies, issues, and records, with no judgment of its own. The reach of an answer <a href="#apply" class="auto internal xref">Section 12.2</a> is therefore delivered to the SS and applied there, and a person with no SS gets none. When the person changes supervisor, that policy moves from the old SS to the new one, not through the PS <a href="#replay" class="auto internal xref">Section 14</a>.<a href="#appendix-A.1-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-three-endpoints">
@@ -2632,7 +2689,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-why-the-ps-is-authoritative">
 <a href="#appendix-A.3" class="section-number selfRef">A.3. </a><a href="#name-why-the-ps-is-authoritative" class="section-name selfRef">Why the PS Is Authoritative</a>
         </h3>
-<p id="appendix-A.3-1">A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay makes any SS current from the PS's record. An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.3-1">A person may have no SS, one, or several, one per agent. Only the PS sees every act for the person, so only the PS can hold the whole record. The SS holds what it needs, and may drop a mission when it ends. Replay gives any SS the missions and tokens in the PS's record; the SS's own decisions and the reach of the person's answers move from SS to SS <a href="#replay" class="auto internal xref">Section 14</a>. An SS-held record would also require the PS to read from the SS, and the SS is a party the PS trusts to answer, not one it trusts to be reachable.<a href="#appendix-A.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-ss-never-calls">
@@ -2664,7 +2721,7 @@ Signature-Key: sig=jwks_uri;id="https://ps.example";
         <h3 id="name-why-interaction-relay-is-an">
 <a href="#appendix-A.7" class="section-number selfRef">A.7. </a><a href="#name-why-interaction-relay-is-an" class="section-name selfRef">Why Interaction Relay Is an Event</a>
         </h3>
-<p id="appendix-A.7-1">When an agent asks the PS to relay an interaction, a resource or an AS has already decided the person is needed; the relay is not authorization. A <code>deny</code> from the SS could stop the PS relaying, but the protocol then has the agent direct the person itself, so the deny would remove the person's better channel and stop nothing. The SS is told, so an agent that keeps sending the person to interaction pages is visible in its record.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
+<p id="appendix-A.7-1">An interaction request is not authorization. For <code>interaction</code> and <code>payment</code>, a resource or an AS has already decided the person is needed. For <code>question</code>, the agent has decided to ask the person. A <code>deny</code> from the SS could stop the PS relaying, but the protocol then has the agent direct the person itself, so the deny would remove the person's better channel and stop nothing. The SS is told, so an agent that keeps sending the person to interaction pages is visible in its record.<a href="#appendix-A.7-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="why-routing-only">
