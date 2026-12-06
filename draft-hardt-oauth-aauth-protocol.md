@@ -1252,6 +1252,8 @@ Errors use the error response format (#error-response-format).
 | Error | Status | Meaning |
 |-------|--------|---------|
 | `interaction_unavailable` | 424 | The PS has no channel available to relay this `interaction` or `payment` to the user. Non-terminal: the agent directs the user to the `url`/`code` itself (#interaction-relay). Distinct from the terminal `user_unreachable` (#token-endpoint-error-codes). |
+| `mission_not_found` | 404 | The mission named by `mission_s256` does not exist or the requesting agent does not own it (#mission-status-errors) |
+| `mission_terminated` | 403 | The mission is no longer active (#mission-status-errors) |
 
 ## Permission Endpoint {#permission-endpoint}
 
@@ -1579,7 +1581,7 @@ The agent proposes completion; it does not declare it. Only the person's accepta
 A mission has one of two states:
 
 - **active**: The mission is in progress. The agent can make requests against it.
-- **terminated**: The mission is permanently ended. The PS MUST reject requests with `mission_terminated`.
+- **terminated**: The mission is permanently ended. The PS MUST reject requests that name it, per (#mission-status-errors).
 
 A terminated mission MUST NOT return to `active`. A caller that needs to continue the work proposes a new mission.
 
@@ -2858,7 +2860,7 @@ A request whose signature does not verify is answered with `401` and the `Signat
 - **PS terminates access it federated** (four-party): The PS revokes the person token it presented with the token request (#ps-to-as-token-request), and the AS cascades to the auth tokens it issued against that person token.
 - **PS revokes a person token it issued**: The PS calls the revocation endpoint of the resource named in the token's `aud`, and of every AS it presented that person token to. The resource MUST refuse subsequent requests presenting the person token and MUST NOT issue a resource token naming it. The AS MUST NOT issue further auth tokens against it, and MUST revoke the auth tokens it already issued against it by calling the revocation endpoint of the resource each names in `aud`. The PS MUST NOT present a revoked person token to an AS, and rejects a token request whose `presented_token` is one with `revoked_presented_token` (#token-endpoint-error-codes). Where the revoked person token, or an auth token issued against it, was later presented as an `upstream_token` (#call-chaining), the PS SHOULD revoke the person tokens it issued from it in the same cascade, at their resources and at the ASes it presented them to.
 - **Resource revokes a resource token it issued**: The resource calls the revocation endpoint of the party named in the token's `aud`, and in four-party that of the `ps` as well. The recipient MUST NOT issue an auth token against that resource token, rejects a token request naming it with `revoked_resource_token` (#token-endpoint-error-codes), and SHOULD terminate a pending request it started for it, which the agent reads as `revoked` (#polling-error-codes). The recipient records the `(iss, jti)` whether or not it has seen the token, and MAY discard the entry once the current time is past the `exp` the revocation named plus clock skew.
-- **PS terminates a mission**: The PS terminates the mission with a termination reason (#mission-management), such as `revoked` or `completed`. All subsequent token requests referencing that mission's `s256` are rejected with `mission_terminated` (#mission-status-errors). For every reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission, and terminate what it federated by the four-party path above. Only tokens carrying that mission's `s256` are affected. Tokens issued under a mission that reached its `expires_at` have already expired (#mission-approval).
+- **PS terminates a mission**: The PS terminates the mission with a termination reason (#mission-management), such as `revoked` or `completed`. The PS answers subsequent requests naming that mission's `s256` per (#mission-status-errors). For every reason, the PS SHOULD revoke the person tokens and auth tokens it issued under the mission, and terminate what it federated by the four-party path above. Only tokens carrying that mission's `s256` are affected. Tokens issued under a mission that reached its `expires_at` have already expired (#mission-approval).
 - **Agent provider revokes an agent token it issued**: The agent provider calls the PS's revocation endpoint. The PS MUST deny subsequent requests presenting that agent token, and SHOULD revoke the person tokens and auth tokens it issued for that agent, and terminate what it federated by the four-party path above. The cascade is by agent identity: the PS revokes every person token and auth token it issued to that agent's `sub`, whichever agent token the agent presented when it asked. For a parent agent, that includes the tokens the PS issued in parent-mediated requests the parent made (#parent-mediated-authorization), although they are bound to its sub-agents' keys: the parent requested them. The revocation does not alter the agent-person binding (#agent-person-binding). An agent token the same provider issues later is verified on its own terms. The PS answers the agent provider with an empty `200` once its cascade is terminal.
 - **Agent provider stops issuing agent tokens**: Existing agent tokens expire naturally.
 
@@ -3308,6 +3310,7 @@ Known implementations are listed at <https://github.com/openid/aauth/blob/main/r
   - A request whose target has a query MUST cover `@query`. Added the OPTIONAL `nonce` signature parameter. The replay cache key adds `nonce` and `@query`. Issue #222.
   - `requirement=agent-token` takes an OPTIONAL `agent-claims` parameter naming claims the agent token must carry. Issue #145.
   - Mission nondisclosure applies at every PS endpoint that accepts a mission: the PS checks ownership before checking that the mission is active, so an agent that does not own the mission receives `mission_not_found`, never `mission_terminated`. `mission_not_found` and `mission_terminated` are token endpoint errors. Call chaining is exempt from the ownership check. Issue #226.
+  - Revocation Cascade and Mission Management point to Mission Status Errors for a request naming a terminated mission, rather than naming `mission_terminated`. Interaction Endpoint Errors lists `mission_not_found` and `mission_terminated`. Issue #226.
   - Implementation Status points to the list of known implementations in the OpenID AAuth repository. Issue #265.
   - Error Response Format: `detail` is a Markdown string, sanitized before rendering.
   - Verification (Server): a request's `Signature-Key` carries exactly one member, and the server verifies the signature that member's label names. A `Signature-Key` with more than one member is `invalid_signature`. Other signatures, such as a proxy's, are not AAuth signatures. Issue #275.
