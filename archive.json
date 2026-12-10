@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-08T08:58:33.188871+00:00",
+  "timestamp": "2026-12-10T11:59:25.117206+00:00",
   "repo": "dickhardt/AAuth",
   "labels": [
     {
@@ -4888,6 +4888,102 @@
           "body": "Moved to https://github.com/openid/aauth-bootstrap/issues/1 now that the AAuth drafts are with the OpenID Foundation AAuth Working Group. Please continue the discussion there.",
           "createdAt": "2026-12-06T17:37:39Z",
           "updatedAt": "2026-12-06T17:37:39Z"
+        }
+      ]
+    },
+    {
+      "number": 312,
+      "id": "I_kwDOQJKwSc8AAAABmf99Vg",
+      "title": "A repeated request while one is pending: same pending URL and code, and derived interaction codes",
+      "url": "https://github.com/dickhardt/AAuth/issues/312",
+      "state": "CLOSED",
+      "author": "rsharath",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "## Context\n\nThe draft does not say what a PS does when an agent repeats a person token or auth token request while an earlier one for the same agent, resource and scope is still pending. An agent that times out on the `202` and retries is the common case. If the PS opens a second pending request with a new interaction code, the code the person may already be holding (from the first `202`, shown by the agent before it timed out) leads nowhere, or to a request the agent no longer polls.\n\n\u00a711.6.3.1 Interaction Code Format (-11, \"Entropy and length\") says a code MUST be \"drawn from a cryptographically secure random source\". That rules out the simplest way to give a repeat the same code without storing the code itself. A PS that keeps only a hash of each code, so that a database read does not reveal live codes, cannot hand back a random code a second time.\n\naauth-go opens a new pending request with a new code on every request. It caps open requests per agent instead.\n\n## Proposal\n\n1. In \u00a7Deferred Responses (or \u00a7Person Token Request / \u00a7Auth Token Request), say that a PS MAY answer a repeat of a request that is still pending, from the same agent for the same resource (and scope), with the same pending URL and the same interaction requirement, including the same code. Say also that it MUST NOT prompt the person a second time for it.\n2. In \u00a711.6.3.1, allow a code derived with a keyed pseudorandom function from a value that is itself drawn from a cryptographically secure random source. For example, HMAC-SHA-256 under a server secret over the pending request's random id, truncated to at least 40 bits. Such a code is as unpredictable to anyone without the key as a random draw. The \"Correlation only\" paragraph already makes clear that a code is not a credential.\n\n## Encountered while\n\nImplementing a Person Server. Its pending requests are unique per agent, token kind, resource and scope. Interaction codes are derived from the pending id as in (2), so a retrying agent gets the code its person already has. Only a hash of each code is stored, and it is cleared once the request is decided.\n",
+      "createdAt": "2026-12-08T18:53:57Z",
+      "updatedAt": "2026-12-08T18:59:31Z",
+      "closedAt": "2026-12-08T18:59:31Z",
+      "comments": [
+        {
+          "author": "rsharath",
+          "authorAssociation": "NONE",
+          "body": "Moved to https://github.com/openid/aauth-protocol/issues/27, now that the working group has adopted the spec at the OpenID Foundation.",
+          "createdAt": "2026-12-08T18:59:31Z",
+          "updatedAt": "2026-12-08T18:59:31Z"
+        }
+      ]
+    },
+    {
+      "number": 313,
+      "id": "I_kwDOQJKwSc8AAAABmf9-8g",
+      "title": "Denials: how long a PS remembers one, and whether a person-token denial blocks auth tokens at that resource",
+      "url": "https://github.com/dickhardt/AAuth/issues/313",
+      "state": "CLOSED",
+      "author": "rsharath",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "## Context\n\n\u00a76.7.1 Resource Token Structure (-11) says a PS \"SHOULD remember prior consent decisions within a mission so the user is not re-prompted for the same resource and scope\". Appendix B (\"Long waits\") says the PS \"remembers the decision it already has and applies it to the resubmission\". Both are about approvals. Nothing says:\n\n1. whether a *denial* is remembered, and for how long. If it isn't, an agent can re-ask at once and prompt the person again, which makes repeated prompting a nuisance vector. If it is remembered too long, a person who said no by mistake is stuck.\n2. what a denial covers. Say the person denies an agent a **person token** at a resource. The agent may still hold an unexpired person token for that resource from an earlier approval, which can last up to an hour. Can it present that token in an auth token request there? A remembered auth-token approval, or scopes the PS's policy pre-approves, would then issue auth tokens without anyone being asked, after the person said no.\n3. whether a denial revokes anything already issued. \u00a711.12.4 Revocation Cascade names its triggers (binding, mission, resource token), and only mission revocation says the PS SHOULD revoke outstanding auth tokens. A person's denial is not among them.\n\n## Proposal\n\nAdd a short paragraph, perhaps in \u00a7Person Server or next to the \"SHOULD remember\" sentence:\n\n- A PS SHOULD remember a denial for a bounded time and refuse a repeat at once with `403` `denied` while it lasts, without prompting.\n- While a person-level denial of an agent at a resource is in force, a PS MUST NOT issue auth tokens to that agent for that resource, whether from remembered approvals or from policy. This holds even when the agent presents a person token issued before the denial.\n- Whether a denial revokes person or auth tokens already issued is left to the PS. This could be stated, given that resources verify those tokens offline and they are short-lived.\n\n## Encountered while\n\nImplementing a Person Server. It remembers a denial for 10 minutes per agent, person, resource, token kind and scope, and lets a person-token denial block every auth token at that resource, pre-approved scopes included. It revokes nothing on denial. aauth-go remembers no decisions and leaves that to the application. We'd like the draft to say which behaviour implementations should converge on.\n",
+      "createdAt": "2026-12-08T18:53:59Z",
+      "updatedAt": "2026-12-08T18:59:34Z",
+      "closedAt": "2026-12-08T18:59:34Z",
+      "comments": [
+        {
+          "author": "rsharath",
+          "authorAssociation": "NONE",
+          "body": "Moved to https://github.com/openid/aauth-protocol/issues/28, now that the working group has adopted the spec at the OpenID Foundation.",
+          "createdAt": "2026-12-08T18:59:33Z",
+          "updatedAt": "2026-12-08T18:59:33Z"
+        }
+      ]
+    },
+    {
+      "number": 314,
+      "id": "I_kwDOQJKwSc8AAAABmf-Bmg",
+      "title": "Three-party: no error code for a resource whose metadata or keys the PS can't fetch or use",
+      "url": "https://github.com/dickhardt/AAuth/issues/314",
+      "state": "CLOSED",
+      "author": "rsharath",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "## Context\n\nIn three-party access the PS verifies the resource token itself (\u00a76.7.2 Resource Token Verification). To do so it fetches the resource's metadata (`/.well-known/aauth-resource.json`) and the JWKS it names. \u00a711.9.3 Token Endpoint Error Codes covers a token that is malformed or fails verification (`invalid_resource_token`). It has no code for the PS failing to obtain the resource's keys at all.\n\n#123 added `as_unreachable` (502) for the four-party case, where the PS cannot get an auth token from the AS. The three-party counterpart is missing, and there are two distinct cases:\n\n1. **The resource is unreachable** (connection failure, timeout, non-200). This may be transient, or the PS's own network. Neither `invalid_resource_token` (the token may be fine) nor `server_error` (the PS did not fail) fits, the same reasoning as #123.\n2. **The resource answers with unusable metadata.** It names a different `issuer`, has no `jwks_uri`, or names one that is not usable. That is the resource's fault and permanent, so the agent should not retry with a fresh resource token from the same resource.\n\nRelatedly, \u00a711.3.4 Verification (Server), step 5, lets a server apply an OPTIONAL bound on `iat` for signature JWTs. Nothing says whether a PS may refuse a resource token whose `iat` is ahead of its clock. A resource with a fast clock, or a bad one, can otherwise stretch a token past the 5-minute lifetime the draft recommends.\n\n## Proposal\n\n- Add `resource_unreachable` (502, PS token endpoint only): the PS could not fetch the resource's metadata or keys. The agent MAY retry after a backoff.\n- State that metadata the resource serves but that fails the checks in \u00a7Metadata Documents is `invalid_resource_token` (or name a separate code, e.g. `invalid_resource_metadata`), so agents can tell a permanent failure from a transient one.\n- Allow a PS to refuse a resource token whose `iat` is further ahead of its clock than a skew it chooses, with `invalid_resource_token`.\n\n## Encountered while\n\nImplementing a Person Server's auth token endpoint. It currently answers (1) with a 500, (2) with `400` `invalid_resource_token`, and refuses a resource token whose `iat` is more than a minute ahead.\n",
+      "createdAt": "2026-12-08T18:54:01Z",
+      "updatedAt": "2026-12-08T18:59:37Z",
+      "closedAt": "2026-12-08T18:59:37Z",
+      "comments": [
+        {
+          "author": "rsharath",
+          "authorAssociation": "NONE",
+          "body": "Moved to https://github.com/openid/aauth-protocol/issues/29, now that the working group has adopted the spec at the OpenID Foundation. The iat part is dropped: AAuth Protocol 1.0 already lets a verifier refuse an iat ahead of its clock (60 seconds by default) with clock_skew.",
+          "createdAt": "2026-12-08T18:59:36Z",
+          "updatedAt": "2026-12-08T18:59:36Z"
+        }
+      ]
+    },
+    {
+      "number": 315,
+      "id": "I_kwDOQJKwSc8AAAABmf-GmQ",
+      "title": "Bootstrap: define a request member for the evidence an agent presents (an evidence array)",
+      "url": "https://github.com/dickhardt/AAuth/issues/315",
+      "state": "CLOSED",
+      "author": "rsharath",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "## Context\n\ndraft-hardt-aauth-bootstrap describes how an agent instance gets an agent token: it presents \"whatever evidence the AP requires\" and receives a token bound to its key. It is informational and defines no request members. So every AP picks its own names for the evidence it takes, and agent libraries can't send it portably. aauth-go's client sends `attestation`; other APs may expect something else.\n\nHeadless workloads are marked TBD (SPIFFE/SPIRE SVIDs, WIMSE, cloud IMDS). For them, the evidence is a platform token: an AWS-signed request, a Kubernetes service account token, a GCP identity token, a SPIFFE JWT-SVID. An AP may want more than one.\n\n## Proposal\n\nDefine a request member for bootstrap evidence, as an array so that more than one piece can be sent:\n\n```json\n{\n  \"evidence\": [\n    { \"type\": \"urn:ietf:params:oauth:token-type:jwt\", \"value\": \"eyJ...\" }\n  ]\n}\n```\n\n- Each entry names its type (a token type URI, or a registered short name) and carries the value.\n- An AP that receives evidence it doesn't accept refuses with a defined error.\n- An AP SHOULD keep (or at least not reject) members it doesn't recognize, so that later evidence kinds and context can be added. It could also say whether an AP may record the evidence for audit and non-repudiation.\n\nEven as an informational pattern, naming the member would let agent libraries and APs interoperate.\n\n## Encountered while\n\nImplementing an Agent Provider for headless workloads. It reads `evidence` (an array, one platform token today) and accepts aauth-go's `attestation` in its place. Unknown members are logged by name and not acted on.\n",
+      "createdAt": "2026-12-08T18:54:05Z",
+      "updatedAt": "2026-12-08T18:59:39Z",
+      "closedAt": "2026-12-08T18:59:39Z",
+      "comments": [
+        {
+          "author": "rsharath",
+          "authorAssociation": "NONE",
+          "body": "Moved to https://github.com/openid/aauth-bootstrap/issues/4, now that the working group has adopted the spec at the OpenID Foundation.",
+          "createdAt": "2026-12-08T18:59:38Z",
+          "updatedAt": "2026-12-08T18:59:38Z"
         }
       ]
     }
